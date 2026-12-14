@@ -78,11 +78,23 @@
    * tetap sepenuhnya pekat — kalau opacity dipasang ke seluruh popover,
    * keterbacaannya yang jadi korban.
    */
-  --glass-bg: rgb(10 16 17 / 0.68);
-  --glass-border: rgb(255 255 255 / 0.1);
-  --glass-shadow: 0 10px 28px rgb(0 0 0 / 0.34);
-  --glass-blur: 14px;
-  --glass-saturate: 125%;
+  --glass-bg: rgb(18 24 25 / 0.26);
+  --glass-border: rgb(255 255 255 / 0.14);
+  /*
+   * Tiga lapis bayangan, dan ketiganya punya tugas berbeda:
+   *  - lapis luar: bayangan lembut supaya kacanya terasa mengambang;
+   *  - sorotan atas 1px: garis cahaya tipis di tepi atas, seperti pantulan
+   *    cahaya pada permukaan kaca;
+   *  - sorotan dalam: garis tipis di seluruh tepi dalam, yang memberi kesan
+   *    kacanya punya tebal.
+   * Ketiganya tipis dan tanpa warna: tidak ada pelangi dan tidak ada glow.
+   */
+  --glass-shadow:
+    0 12px 32px rgb(0 0 0 / 0.38),
+    inset 0 1px 0 rgb(255 255 255 / 0.1),
+    inset 0 0 0 1px rgb(255 255 255 / 0.04);
+  --glass-blur: 6px;
+  --glass-saturate: 155%;
 
   /* Bar pemberitahuan: biru malam gelap, sesuai prompt. */
   --color-announce-bg: #06121d;
@@ -161,9 +173,12 @@
      tersendiri, bukan hasil membalik versi gelap — putih 72% di atas latar
      terang masih menyisakan kontras teks yang cukup, sedangkan hasil balikan
      akan jadi kabut kelabu yang memburamkan isinya. */
-  --glass-bg: rgb(255 255 255 / 0.72);
-  --glass-border: rgb(18 22 20 / 0.1);
-  --glass-shadow: 0 10px 28px rgb(18 22 20 / 0.12);
+  --glass-bg: rgb(255 255 255 / 0.45);
+  --glass-border: rgb(18 22 20 / 0.14);
+  --glass-shadow:
+    0 12px 32px rgb(18 22 20 / 0.14),
+    inset 0 1px 0 rgb(255 255 255 / 0.75),
+    inset 0 0 0 1px rgb(255 255 255 / 0.45);
 }
 
 @layer base {
