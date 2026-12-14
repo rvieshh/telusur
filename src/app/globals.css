@@ -1451,8 +1451,16 @@
     border-color 200ms ease-out;
 }
 
-/* Jarak geser = lebar rel - tepi kiri/kanan - lebar tombol = 56 - 2 - 2 - 24 - 2(garis) */
-.theme-toggle[aria-checked="true"] .theme-toggle-thumb {
+/*
+ * Posisi tombol mengikuti atribut tema di <html>, BUKAN nilai ARIA di tombolnya.
+ *
+ * Alasannya penting untuk kedipan: atribut tema sudah benar sebelum cat
+ * pertama, sedangkan nilai ARIA baru dapat diketahui React setelah aplikasi
+ * hidup. Kalau posisinya bergantung pada ARIA, tombolnya akan mulai dari posisi
+ * bawaan lalu BERANIMASI ke posisi yang benar setiap kali halaman dimuat.
+ * Jarak geser = lebar rel - tepi - lebar tombol = 56 - 2 - 2 - 24 - 2(garis).
+ */
+html[data-theme="dark"] .theme-toggle-thumb {
   transform: translateX(26px);
 }
 
@@ -1472,11 +1480,11 @@
   height: 14px;
 }
 
-/* Ikon yang sedang berlaku memakai warna aksen. Tombolnya sendiri sengaja
-   tidak diberi warna lime: satu aksi utama per layar sudah cukup, dan itu
-   tombol "Jelajahi Peta". */
-.theme-toggle[aria-checked="false"] .theme-toggle-sun,
-.theme-toggle[aria-checked="true"] .theme-toggle-moon {
+/* Ikon yang sedang berlaku memakai warna aksen; sumbernya sama, atribut tema
+   di <html>. Tombolnya sendiri sengaja tidak diberi warna lime: satu aksi utama
+   per layar sudah cukup, dan itu tombol "Jelajahi Peta". */
+html[data-theme="light"] .theme-toggle-sun,
+html[data-theme="dark"] .theme-toggle-moon {
   color: var(--color-accent-text);
 }
 
@@ -1824,33 +1832,33 @@
  * berganti terasa seperti halaman yang bergeser, bukan seperti warna yang
  * bertukar. Perhatikan juga bahwa `transition: all` tidak dipakai di mana pun.
  * ───────────────────────────────────────────────────────────────────────── */
-body,
-.site-header,
-.site-section,
-.hero-stage,
-.hero-principles-wrap,
-.announcement,
-.surface-card,
-.surface-panel,
-.map-canvas,
-.command-panel,
-.command-item,
-.mobile-menu,
-.mobile-menu-link,
-.principle-item,
-.hero-title,
-.hero-lede,
-.hero-metric-value,
-.hero-metric-label,
-.brand,
-.brand-name,
-.map-popup-title,
-.map-popup-meta,
-.map-popup-figures dd,
-.map-popup-figures dt,
-.map-popup-budget,
-input,
-select {
+html[data-tema-siap="true"] body,
+html[data-tema-siap="true"] .site-header,
+html[data-tema-siap="true"] .site-section,
+html[data-tema-siap="true"] .hero-stage,
+html[data-tema-siap="true"] .hero-principles-wrap,
+html[data-tema-siap="true"] .announcement,
+html[data-tema-siap="true"] .surface-card,
+html[data-tema-siap="true"] .surface-panel,
+html[data-tema-siap="true"] .map-canvas,
+html[data-tema-siap="true"] .command-panel,
+html[data-tema-siap="true"] .command-item,
+html[data-tema-siap="true"] .mobile-menu,
+html[data-tema-siap="true"] .mobile-menu-link,
+html[data-tema-siap="true"] .principle-item,
+html[data-tema-siap="true"] .hero-title,
+html[data-tema-siap="true"] .hero-lede,
+html[data-tema-siap="true"] .hero-metric-value,
+html[data-tema-siap="true"] .hero-metric-label,
+html[data-tema-siap="true"] .brand,
+html[data-tema-siap="true"] .brand-name,
+html[data-tema-siap="true"] .map-popup-title,
+html[data-tema-siap="true"] .map-popup-meta,
+html[data-tema-siap="true"] .map-popup-figures dd,
+html[data-tema-siap="true"] .map-popup-figures dt,
+html[data-tema-siap="true"] .map-popup-budget,
+html[data-tema-siap="true"] input,
+html[data-tema-siap="true"] select {
   transition:
     background-color 200ms ease-out,
     color 200ms ease-out,
@@ -1858,28 +1866,33 @@ select {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  body,
-  .site-header,
-  .site-section,
-  .hero-stage,
-  .hero-principles-wrap,
-  .announcement,
-  .surface-card,
-  .surface-panel,
-  .map-canvas,
-  .command-panel,
-  .command-item,
-  .mobile-menu,
-  .mobile-menu-link,
-  .principle-item,
-  .hero-title,
-  .hero-lede,
-  .hero-metric-value,
-  .hero-metric-label,
-  .brand,
-  .brand-name,
-  input,
-  select {
+  html[data-tema-siap="true"] body,
+  html[data-tema-siap="true"] .site-header,
+  html[data-tema-siap="true"] .site-section,
+  html[data-tema-siap="true"] .hero-stage,
+  html[data-tema-siap="true"] .hero-principles-wrap,
+  html[data-tema-siap="true"] .announcement,
+  html[data-tema-siap="true"] .surface-card,
+  html[data-tema-siap="true"] .surface-panel,
+  html[data-tema-siap="true"] .map-canvas,
+  html[data-tema-siap="true"] .command-panel,
+  html[data-tema-siap="true"] .command-item,
+  html[data-tema-siap="true"] .mobile-menu,
+  html[data-tema-siap="true"] .mobile-menu-link,
+  html[data-tema-siap="true"] .principle-item,
+  html[data-tema-siap="true"] .hero-title,
+  html[data-tema-siap="true"] .hero-lede,
+  html[data-tema-siap="true"] .hero-metric-value,
+  html[data-tema-siap="true"] .hero-metric-label,
+  html[data-tema-siap="true"] .brand,
+  html[data-tema-siap="true"] .brand-name,
+  html[data-tema-siap="true"] .map-popup-title,
+  html[data-tema-siap="true"] .map-popup-meta,
+  html[data-tema-siap="true"] .map-popup-figures dd,
+  html[data-tema-siap="true"] .map-popup-figures dt,
+  html[data-tema-siap="true"] .map-popup-budget,
+  html[data-tema-siap="true"] input,
+  html[data-tema-siap="true"] select {
     transition: none;
   }
 }

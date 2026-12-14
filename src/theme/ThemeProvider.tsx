@@ -6,34 +6,50 @@ import type { ReactNode } from "react";
 /**
  * Sistem tema Telusur.
  *
- * Ditulis sendiri, tanpa pustaka tambahan: kebutuhan di sini hanya dua tema dan
- * satu atribut di <html>, sedangkan pustaka tema pihak ketiga menambah satu
- * dependensi yang harus dijelaskan ke juri tanpa menambah kemampuan apa pun.
+ * ─── Aturan yang menentukan seluruh rancangan berkas ini ──────────────────
  *
- * Cara kerjanya bisa dijelaskan dalam satu tarikan napas:
- *  - tema berlaku ditulis sebagai `data-theme` di <html>;
- *  - seluruh warna berasal dari token CSS, jadi mengganti satu atribut itu
- *    mengganti warna seluruh aplikasi tanpa satu pun komponen diubah.
+ * Tema yang benar harus sudah terpasang SEBELUM cat pertama. Karena itu tema
+ * awal ditentukan oleh skrip kecil di dalam <head> (`themeInitScript`), bukan
+ * oleh React: React baru berjalan setelah HTML pertama tercetak, dan apa pun
+ * yang ditulis React pada saat itu sudah terlambat.
  *
- * Aturan pemilihannya:
- *  - pengunjung baru mengikuti pengaturan sistem (`prefers-color-scheme`), dan
- *    tetap mengikutinya selama ia belum memilih sendiri;
- *  - begitu pengguna menekan tombol tema, pilihannya disimpan dan sejak itu
- *    pengaturan sistem TIDAK lagi menimpanya;
- *  - menghapus simpanan itu mengembalikan perilaku mengikuti sistem.
+ * Versi sebelumnya melanggar aturan itu. Alurnya begini:
+ *   1. skrip pra-cat memasang tema tersimpan, mis. `light`;
+ *   2. React memasang dirinya, lalu sebuah efek menulis ulang `data-theme`
+ *      memakai keadaan AWAL komponen — yang saat itu masih menebak `dark`,
+ *      karena pilihan tersimpan baru dibaca di efek yang berjalan setelahnya;
+ *   3. efek itu membaca localStorage dan menulis `light` kembali.
+ * Di antara langkah 2 dan 3 ada jendela waktu di mana halaman benar-benar
+ * berwarna gelap di layar terang. Tergantung apakah cat pertama jatuh di dalam
+ * jendela itu, kedipannya muncul — dan itulah sebabnya kedipan ini hanya
+ * "kadang-kadang" muncul, bukan selalu.
  *
- * Perhatikan: pengguna baru TIDAK dianggap sudah memilih. Sistem tidak menulis
- * apa pun ke localStorage hanya karena tema yang tampil berasal dari sistem —
- * kalau ditulis, pengunjung yang belum memilih apa-apa akan terkunci pada tema
- * yang kebetulan sedang berlaku di perangkatnya.
+ * Perbaikan arsitekturnya:
+ *   - skrip pra-cat adalah SATU-SATUNYA penentu tema awal;
+ *   - React MEMBACA tema yang sudah terpasang (bukan menebaknya) secara sinkron
+ *     di penginisialisasian state, jadi render pertama React sudah benar;
+ *   - React hanya menulis ke <html> saat pengguna mengubah tema, atau saat
+ *     pengaturan sistem berubah DAN pengguna belum pernah memilih;
+ *   - tidak ada satu pun efek yang menulis tema saat mount.
+ *
+ * Pilihan tema:
+ *   - pengguna baru mengikuti pengaturan sistem, dan tetap mengikutinya selama
+ *     belum memilih sendiri;
+ *   - setelah menekan tombol tema, pilihannya disimpan dan sistem tidak lagi
+ *     menimpanya;
+ *   - menghapus simpanan itu mengembalikan perilaku mengikuti sistem.
+ *
+ * Pengunjung baru TIDAK dianggap sudah memilih: tidak ada yang ditulis ke
+ * localStorage hanya karena tema yang tampil berasal dari sistem.
  */
 
-/** Pilihan yang mungkin tersimpan. Tombol tema tidak pernah menulis "sistem",
- *  tetapi nilai itu tetap dibaca supaya simpanan dari versi sebelumnya dipahami. */
 export type ThemeMode = "terang" | "gelap" | "sistem";
 export type ResolvedTheme = "light" | "dark";
 
 export const THEME_STORAGE_KEY = "telusur-tema";
+/** Atribut penanda bahwa aplikasi sudah hidup; dipakai CSS untuk menyalakan
+ *  peralihan warna. Lihat blok "Peralihan saat tema berganti" di globals.css. */
+export const THEME_READY_ATTRIBUTE = "temaSiap";
 
 type ThemeContextValue = {
   /** null berarti pengguna belum memilih: tema mengikuti sistem. */
@@ -67,46 +83,89 @@ function resolve(mode: ThemeMode | null, system: ResolvedTheme): ResolvedTheme {
 }
 
 /**
+ * Membaca tema yang SUDAH terpasang di <html>, bukan menebaknya.
+ *
+ * Di browser, skrip di <head> sudah menuliskannya sebelum cat pertama, jadi
+ * nilai ini selalu benar sejak render pertama. Di server tidak ada `document`,
+ * dan yang dikembalikan adalah tema bawaan CSS (`:root` = gelap) — nilai yang
+ * sama dengan yang dilihat browser sebelum skrip berjalan.
+ */
+function documentTheme(): ResolvedTheme {
+  if (typeof document === "undefined") {
+    return "dark";
+  }
+  return document.documentElement.dataset.theme === "light" ? "light" : "dark";
+}
+
+function applyTheme(theme: ResolvedTheme): void {
+  document.documentElement.dataset.theme = theme;
+  document.documentElement.style.colorScheme = theme;
+}
+
+/**
  * Skrip yang dijalankan sebelum halaman dicat.
  *
- * Ditaruh di <head> dan bukan di komponen: React baru berjalan setelah HTML
- * pertama tercetak, jadi tema dari komponen selalu terlambat dan pengunjung
- * melihat kedipan terang-gelap. Skrip ini membaca pilihan tersimpan — atau
- * pengaturan sistem bila belum ada pilihan — dan menuliskan `data-theme` lebih dulu.
+ * Ditaruh di <head> dan bukan di komponen. Ia membaca pilihan tersimpan — atau
+ * pengaturan sistem bila belum ada pilihan — lalu menuliskan `data-theme` dan
+ * `color-scheme` di <html>. Karena <head> diproses sebelum cat pertama, tema
+ * yang terlihat sudah benar sejak bingkai gambar pertama.
  */
 export const themeInitScript = `(function(){try{var mode=localStorage.getItem('${THEME_STORAGE_KEY}');var explicit=mode==='terang'||mode==='gelap';var resolved=explicit?(mode==='terang'?'light':'dark'):(window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');document.documentElement.dataset.theme=resolved;document.documentElement.style.colorScheme=resolved;}catch(error){document.documentElement.dataset.theme='dark';}})();`;
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   /*
-   * Nilai awal: belum ada pilihan, tema mengikuti sistem. State sistem dimulai
-   * dari "dark" supaya render pertama di browser sama dengan HTML dari server —
-   * itu yang mencegah peringatan hidrasi. Tema yang benar-benar terlihat sudah
-   * dipasang oleh skrip di <head> sebelum cat pertama.
+   * Kedua nilai awal dibaca sinkron di browser:
+   *   - `resolvedTheme` dari atribut yang sudah dipasang skrip pra-cat;
+   *   - `mode` dari localStorage.
+   *
+   * Keduanya TIDAK mempengaruhi HTML yang dirender provider ini (provider hanya
+   * meneruskan `children`), jadi tidak ada ketidakcocokan hidrasi. Komponen yang
+   * memakai tema untuk MARKUP menunggu sampai aplikasi hidup — lihat
+   * `components/site/ThemeToggle.tsx`.
    */
-  const [mode, setModeState] = useState<ThemeMode | null>(null);
-  const [system, setSystem] = useState<ResolvedTheme>("dark");
+  const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>(documentTheme);
+  const [mode, setModeState] = useState<ThemeMode | null>(() =>
+    typeof window === "undefined" ? null : readStoredMode(),
+  );
 
+  /*
+   * Perubahan pengaturan sistem.
+   *
+   * Hanya berlaku bila pengguna belum memilih. Karena tidak pernah dipanggil
+   * saat mount, tidak ada penulisan tema di awal — inilah bedanya dengan versi
+   * yang berkedip.
+   */
   useEffect(() => {
-    setModeState(readStoredMode());
-    setSystem(systemTheme());
-
     const query = window.matchMedia("(prefers-color-scheme: light)");
-    const sync = () => setSystem(query.matches ? "light" : "dark");
+    const sync = () => {
+      if (mode !== null && mode !== "sistem") {
+        return;
+      }
+      const next: ResolvedTheme = query.matches ? "light" : "dark";
+      setResolvedTheme(next);
+      applyTheme(next);
+    };
     query.addEventListener("change", sync);
     return () => query.removeEventListener("change", sync);
+  }, [mode]);
+
+  /*
+   * Penanda "aplikasi sudah hidup".
+   *
+   * CSS memakai penanda ini untuk menyalakan peralihan warna. Selama halaman
+   * pertama dimuat, tidak ada satu pun warna yang beranimasi: temanya sudah
+   * benar sebelum cat pertama, dan menyalakan transisi sejak awal membuat
+   * perubahan tema saat pemuatan ikut beranimasi.
+   */
+  useEffect(() => {
+    document.documentElement.dataset[THEME_READY_ATTRIBUTE] = "true";
   }, []);
 
-  const resolvedTheme = resolve(mode, system);
-
-  // Satu tempat yang menulis atribut tema. Komponen lain tidak pernah menyentuh
-  // <html> maupun localStorage sendiri-sendiri.
-  useEffect(() => {
-    document.documentElement.dataset.theme = resolvedTheme;
-    document.documentElement.style.colorScheme = resolvedTheme;
-  }, [resolvedTheme]);
-
   const setMode = useCallback((next: ThemeMode | null) => {
+    const resolved = resolve(next, systemTheme());
     setModeState(next);
+    setResolvedTheme(resolved);
+    applyTheme(resolved);
     try {
       if (next === null || next === "sistem") {
         // Tidak ada pilihan tersimpan: kembali mengikuti sistem.

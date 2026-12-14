@@ -34,13 +34,17 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     /*
-     * `data-theme` ditulis di sini sebagai nilai awal, lalu ditimpa oleh skrip
-     * di bawah SEBELUM halaman dicat. `suppressHydrationWarning` diperlukan
-     * karena skrip itu mengubah atribut <html> sebelum React mengambil alih —
-     * tanpa itu React melaporkan ketidakcocokan hidrasi untuk perubahan yang
-     * memang disengaja.
+     * `data-theme` TIDAK ditulis di sini, dan itu disengaja: satu-satunya
+     * penentu tema awal adalah skrip pra-cat di bawah. Kalau React ikut
+     * menuliskannya, React akan menimpanya dengan nilai tebakannya setelah
+     * halaman tercetak — persis penyebab kedipan tema yang sebelumnya terjadi.
+     *
+     * `suppressHydrationWarning` tetap diperlukan karena skrip itu menulis
+     * atribut dan `style` pada <html> sebelum React mengambil alih. Itu bukan
+     * penambal: keliru membaca tema sudah diperbaiki di arsitekturnya, dan ini
+     * hanya menandai perubahan atribut yang memang disengaja.
      */
-    <html lang="id" className={jakarta.variable} data-theme="dark" suppressHydrationWarning>
+    <html lang="id" className={jakarta.variable} suppressHydrationWarning>
       <head>
         {/* Skrip anti-kedip: memasang tema tersimpan sebelum cat pertama. */}
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />

@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
 import { useTheme } from "@/theme/ThemeProvider";
 
 /**
@@ -17,20 +19,36 @@ import { useTheme } from "@/theme/ThemeProvider";
  *    menghasilkan terang walaupun simpanannya masih kosong.
  *  - keadaannya diumumkan lewat `role="switch"` dan `aria-checked`, jadi
  *    pembaca layar menyebut "aktif"/"tidak aktif", bukan sekadar "tombol".
+ *
+ * Markah yang dirender TIDAK bergantung tema, dan itu disengaja. Tampilan
+ * tombolnya diatur CSS dari atribut `data-theme` di <html> — yang sudah benar
+ * sebelum cat pertama — sehingga tombolnya langsung berada di posisi yang benar
+ * dan tidak pernah beranimasi dari posisi yang salah saat halaman dimuat.
+ * Nilai `aria-checked` baru disinkronkan setelah aplikasi hidup, karena HTML
+ * pertama harus sama antara server dan browser; ARIA tidak terlihat sehingga
+ * pembetulannya tidak pernah berkedip.
  */
 export function ThemeToggle() {
   const { resolvedTheme, toggleTheme } = useTheme();
   const isDark = resolvedTheme === "dark";
 
+  /* Sebelum aplikasi hidup, HTML pertama memakai nilai bawaan (gelap) supaya
+     sama dengan yang dirender server. Setelah itu nilainya dibetulkan. */
+  const [sudahSiap, setSudahSiap] = useState(false);
+  useEffect(() => setSudahSiap(true), []);
+  const keadaanTerbaca = sudahSiap ? isDark : true;
+
   return (
     <button
       type="button"
       role="switch"
-      aria-checked={isDark}
+      aria-checked={keadaanTerbaca}
       aria-label={
-        isDark ? "Tema gelap aktif. Ganti ke tema terang." : "Tema terang aktif. Ganti ke tema gelap."
+        keadaanTerbaca
+          ? "Tema gelap aktif. Ganti ke tema terang."
+          : "Tema terang aktif. Ganti ke tema gelap."
       }
-      title={isDark ? "Ganti ke tema terang" : "Ganti ke tema gelap"}
+      title={keadaanTerbaca ? "Ganti ke tema terang" : "Ganti ke tema gelap"}
       className="theme-toggle"
       onClick={toggleTheme}
       onKeyDown={(event) => {

@@ -163,3 +163,34 @@ ditanya juri.
   buka di atas peta, di atas header lengket, dan di atas grafik, di dua tema.
   Buktikan dengan `elementsFromPoint` bahwa elemen teratas di titik itu memang
   isi mengambangnya.
+
+---
+
+## 10. Tema: kedipan salah tema (FOWT) tidak boleh ada
+
+- **Tema awal ditentukan SEBELUM cat pertama**, oleh skrip di dalam `<head>`
+  (`themeInitScript` di `src/theme/ThemeProvider.tsx`). Tema harus sudah benar
+  pada bingkai pertama yang berisi konten.
+- ⛔ **Jangan pernah menentukan tema awal lewat `useEffect` atau pembaruan state
+  setelah hidrasi.** React baru berjalan setelah HTML pertama tercetak; apa pun
+  yang ditulisnya sudah terlambat, dan menulis tema "tebakan" dari state awal
+  akan menimpa tema yang sudah benar — itulah penyebab kedipan yang pernah
+  terjadi di proyek ini.
+- **React MEMBACA tema yang sudah terpasang** (`document.documentElement.dataset.theme`)
+  secara sinkron di penginisialisasian state, bukan menebaknya.
+- **React hanya menulis tema** saat pengguna mengubahnya, atau saat pengaturan
+  sistem berubah DAN pengguna belum pernah memilih. Tidak ada penulisan saat mount.
+- **Markah yang dirender tidak boleh bergantung tema.** Kalau bergantung, HTML
+  dari server akan berbeda dari render pertama di browser dan memicu
+  ketidakcocokan hidrasi. Tampilan tema diatur CSS dari `data-theme` di `<html>`;
+  nilai ARIA yang bergantung tema disinkronkan setelah aplikasi hidup
+  (`components/site/ThemeToggle.tsx`).
+- **Peralihan warna hanya menyala setelah aplikasi hidup** (penanda
+  `data-tema-siap` di `<html>`, diatur `ThemeProvider`). Saat pemuatan tidak ada
+  satu pun warna yang beranimasi; saat pengguna mengganti tema, animasinya tetap.
+- `suppressHydrationWarning` di `<html>` hanya untuk perubahan atribut yang
+  memang dilakukan skrip pra-cat — **bukan** penambal tema yang salah.
+- **Verifikasi wajib dengan peramban sungguhan**: muat ulang beruntun, muat ulang
+  paksa, CPU diperlambat, keempat kombinasi sistem × pilihan tersimpan, dan
+  perekaman bingkai layar. Hitung berapa kali `data-theme` ditulis SETELAH cat
+  pertama — harus nol.
