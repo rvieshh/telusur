@@ -1,13 +1,14 @@
-import { HeroGeospatial } from "@/components/HeroGeospatial";
-import { HeroParticles } from "@/components/HeroParticles";
+import { CategoryStrip } from "@/components/hero/CategoryStrip";
+import { HeroStage } from "@/components/hero/HeroStage";
 import { ProjectExplorer } from "@/components/ProjectExplorer";
 import { StatusSummary } from "@/components/StatusSummary";
 import { buildHeroMap } from "@/geospatial/shapes";
+import type { ProjectCategory } from "@/domain/types";
 import { formatBudgetShort } from "@/projects/format";
 import { listProjects } from "@/projects/queries";
 
 /**
- * Halaman ini selalu dirender ulang dari database, tidak dibekukan saat build.
+ * Halaman ini selalu dirender ulang dari basis data, tidak dibekukan saat build.
  * Alasannya: status pemantauan berubah setiap ada laporan warga baru, dan angka
  * basi di halaman depan akan menyesatkan.
  */
@@ -24,123 +25,106 @@ export default async function HomePage() {
     (project) => project.status === "MENUNGGU_VERIFIKASI",
   ).length;
 
+  const categoryCounts: Record<ProjectCategory, number> = {
+    JALAN: 0,
+    DRAINASE: 0,
+    SEKOLAH: 0,
+    DANA_DESA: 0,
+  };
+  for (const project of projects) {
+    categoryCounts[project.category] += 1;
+  }
+
   /*
    * Bentuk kepulauan, jalur provinsi, dan koordinat penanda dihitung di server
-   * (lihat src/geospatial/shapes.ts). Halaman ini hanya menerima hasil jadinya,
+   * (src/geospatial/shapes.ts). Halaman ini hanya menerima hasil jadinya,
    * sehingga browser tidak perlu mengunduh data geografis mentah.
    */
   const heroMap = buildHeroMap(projects);
 
   return (
     <>
-      <section className="hero">
-        {/*
-          Peta dan partikel berbagi satu lapisan di belakang teks. Peta sengaja
-          tidak diletakkan di dalam kolom: ia memakai lebar penuh hero supaya
-          tidak terlihat seperti gambar yang ditempel di sisi kanan.
-        */}
-        <div className="hero-visual">
-          <HeroGeospatial map={heroMap} />
-          <HeroParticles />
-        </div>
+      <section className="hero-stage">
+        <div className="hero-stage-inner">
+          {/*
+            Peta dan simpul menempati seluruh hero; konten editorial duduk di
+            atasnya dengan masker gradien. Tidak ada dua kolom terpisah dan
+            tidak ada kotak pembatas di sekitar visualisasinya.
+          */}
+          <HeroStage map={heroMap} />
 
-        {/* Masker arah: menjaga judul terbaca tanpa menutup peta dengan kotak. */}
-        <div className="hero-text-mask" aria-hidden="true" />
+          <div className="shell hero-editorial">
+            <h1 className="hero-title">
+              Pantau pembangunan.
+              <br />
+              Telusuri buktinya.
+            </h1>
 
-        <div className="shell">
-          <div className="hero-inner">
-            <div className="hero-copy">
-              <p className="eyebrow">Transparansi pembangunan publik</p>
+            <p className="hero-lede">
+              Hubungkan data proyek publik dengan bukti lapangan untuk memahami progres pembangunan
+              dan menemukan indikasi ketidaksesuaian.
+            </p>
 
-              <h1 className="hero-title">
-                Pantau pembangunan.
-                <br />
-                Telusuri buktinya.
-              </h1>
-
-              <p className="hero-lede">
-                Telusur menghubungkan data proyek publik dengan dokumentasi warga, membantu
-                masyarakat memahami progres pembangunan dan menemukan indikasi ketidaksesuaian.
-              </p>
-
-              <div className="hero-actions">
-                <a href="#peta" className="btn-primary">
-                  Jelajahi peta
-                  <ArrowIcon />
-                </a>
-                <a href="#cara-kerja" className="btn-secondary">
-                  Cara Telusur bekerja
-                </a>
-              </div>
-
-              {/* Statistik menyambung langsung dari CTA, dengan nilai dari basis data. */}
-              <dl className="hero-stats">
-                <div>
-                  <dt>Proyek dipantau</dt>
-                  <dd>{projects.length}</dd>
-                </div>
-                <div>
-                  <dt>Total pagu</dt>
-                  <dd>{formatBudgetShort(totalBudget)}</dd>
-                </div>
-                <div className="is-alert">
-                  <dt>Perlu perhatian</dt>
-                  <dd className="is-alert">{attentionCount}</dd>
-                </div>
-                <div>
-                  <dt>Menunggu verifikasi</dt>
-                  <dd>{waitingCount}</dd>
-                </div>
-              </dl>
+            <div className="hero-actions">
+              <a href="#peta" className="btn btn-primary">
+                Jelajahi peta
+                <ArrowIcon />
+              </a>
+              <a href="#cara-kerja" className="btn btn-secondary">
+                Cara Telusur bekerja
+              </a>
             </div>
+
+            {/* Tiga angka dari basis data, sebaris di bawah CTA seperti referensi. */}
+            <dl className="hero-metrics">
+              <div>
+                <dd className="hero-metric-value">{projects.length}</dd>
+                <dt className="hero-metric-label">Proyek dipantau</dt>
+              </div>
+              <div>
+                <dd className="hero-metric-value">{formatBudgetShort(totalBudget)}</dd>
+                <dt className="hero-metric-label">Total pagu</dt>
+              </div>
+              <div>
+                <dd className="hero-metric-value is-alert">{attentionCount}</dd>
+                <dt className="hero-metric-label">Perlu perhatian</dt>
+              </div>
+            </dl>
+          </div>
+
+          <div className="shell hero-category-strip">
+            <CategoryStrip counts={categoryCounts} />
           </div>
         </div>
       </section>
 
-      <section id="peta" className="border-b border-hairline py-12 md:py-16">
+      <section id="peta" className="site-section">
         <div className="shell">
-          <div className="max-w-[72ch]">
-            <h2 className="text-[26px] font-semibold tracking-[-0.01em] text-ink md:text-[32px]">
-              Peta proyek yang dipantau
-            </h2>
-            <p className="mt-3 text-[15px] leading-relaxed">
-              Warna penanda menunjukkan status pemantauan, bukan kesimpulan hukum. Klik satu
-              proyek, atau pilih dari daftar di sebelahnya.
-            </p>
-          </div>
-
+          <SectionHeading title="Peta proyek yang dipantau">
+            Warna penanda menunjukkan status pemantauan, bukan kesimpulan hukum. Klik satu proyek,
+            atau pilih dari daftar di sebelahnya.
+          </SectionHeading>
           <ProjectExplorer projects={projects} />
         </div>
       </section>
 
-      <section id="ringkasan" className="border-b border-hairline py-12 md:py-16">
+      <section id="ringkasan" className="site-section">
         <div className="shell">
-          <div className="max-w-[72ch]">
-            <h2 className="text-[26px] font-semibold tracking-[-0.01em] text-ink md:text-[32px]">
-              Ringkasan pemantauan
-            </h2>
-            <p className="mt-3 text-[15px] leading-relaxed">
-              Rekap dari data yang sama dengan yang ada di peta, supaya tidak ada dua angka yang
-              berbeda untuk hal yang sama.
-            </p>
-          </div>
-
+          <SectionHeading title="Ringkasan pemantauan">
+            Rekap dari data yang sama dengan yang ada di peta, supaya tidak ada dua angka yang
+            berbeda untuk hal yang sama.
+          </SectionHeading>
           <StatusSummary projects={projects} />
         </div>
       </section>
 
-      <section id="cara-kerja" className="py-12 md:py-16">
+      <section id="cara-kerja" className="site-section">
         <div className="shell">
-          <div className="max-w-[72ch]">
-            <h2 className="text-[26px] font-semibold tracking-[-0.01em] text-ink md:text-[32px]">
-              Cara Telusur bekerja
-            </h2>
-            <p className="mt-3 text-[15px] leading-relaxed">
-              Empat langkah, semuanya bisa diperiksa ulang oleh juri maupun warga.
-            </p>
-          </div>
+          <SectionHeading title="Cara Telusur bekerja">
+            Empat langkah, semuanya bisa diperiksa ulang oleh juri maupun warga.
+          </SectionHeading>
 
-          <ol className="mt-8 grid gap-6 md:grid-cols-2 xl:grid-cols-4">
+          <ol className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
             <Step
               number="1"
               title="Warga mengirim bukti"
@@ -163,8 +147,13 @@ export default async function HomePage() {
             />
           </ol>
 
-          <div className="mt-8 grid gap-4 rounded-panel border border-hairline bg-surface p-5 md:grid-cols-2 md:gap-8 md:p-6">
-            <div>
+          {/*
+            Bagian ini juga sasaran tautan "Pelajari metodologi" di bar
+            pemberitahuan dan tautan "Metodologi" di navigasi, jadi keduanya
+            menuju isi nyata — bukan tautan mati.
+          */}
+          <div id="metodologi" className="mt-6 grid gap-4 md:grid-cols-2">
+            <article className="surface-panel p-5 md:p-6">
               <h3 className="text-[15px] font-semibold text-ink">Batas yang kami nyatakan terbuka</h3>
               <p className="mt-2 text-[14px] leading-relaxed">
                 Bukti foto tidak membuktikan keaslian waktu dan tempat. Hash gambar hanya menandai
@@ -172,19 +161,43 @@ export default async function HomePage() {
                 Dua laporan dianggap cukup independen bila datang dari dua perangkat berbeda, dan
                 itu heuristik, bukan bukti dua orang yang berbeda.
               </p>
-            </div>
-            <div>
-              <h3 className="text-[15px] font-semibold text-ink">Riwayat yang tidak bisa diedit diam-diam</h3>
+              <p className="mt-3 text-[14px] leading-relaxed">
+                Peta di halaman ini menampilkan {projects.length} proyek demo yang semuanya berada di
+                Kota Semarang. Bentuk kepulauan dipakai sebagai konteks geografis; tidak ada klaim
+                bahwa Telusur sudah memantau proyek di seluruh Indonesia.
+              </p>
+            </article>
+            <article className="surface-panel p-5 md:p-6">
+              <h3 className="text-[15px] font-semibold text-ink">
+                Riwayat yang tidak bisa diedit diam-diam
+              </h3>
               <p className="mt-2 text-[14px] leading-relaxed">
                 Setiap laporan dan setiap perubahan status dicatat dalam rantai hash berurutan.
                 Mengubah satu entri lama akan memutus rantainya, dan halaman verifikasi akan
                 menunjuk entri pertama yang tidak lagi cocok.
               </p>
-            </div>
+              <p className="mt-3 text-[14px] leading-relaxed">
+                Sebelum sebuah laporan dihitung, ia harus lolos syarat kelayakan. Laporan yang tidak
+                lolos tetap tersimpan dan tetap bisa diperiksa, tetapi tidak mengubah angka publik.
+                Status yang masih menunggu verifikasi ada {waitingCount} proyek saat ini.
+              </p>
+            </article>
           </div>
         </div>
       </section>
     </>
+  );
+}
+
+function SectionHeading({ title, children }: { title: string; children: string }) {
+  return (
+    /* Rata kiri mengikuti kolom hero. Sebelumnya blok ini dipusatkan pada
+       lebar 1180px, sehingga pada layar lebar judulnya terlihat melayang di
+       tengah dan tidak sejajar dengan apa pun di atasnya. */
+    <div>
+      <h2 className="text-[26px] font-bold tracking-[-0.02em] text-ink md:text-[32px]">{title}</h2>
+      <p className="mt-3 max-w-[68ch] text-[15px] leading-relaxed">{children}</p>
+    </div>
   );
 }
 
@@ -205,7 +218,7 @@ function ArrowIcon() {
 
 function Step({ number, title, body }: { number: string; title: string; body: string }) {
   return (
-    <li className="rounded-panel border border-hairline p-5">
+    <li className="surface-card p-5">
       <span className="text-[13px] font-semibold text-accent tabular-nums">{number}</span>
       <h3 className="mt-1 text-[15px] font-semibold text-ink">{title}</h3>
       <p className="mt-2 text-[14px] leading-relaxed">{body}</p>
