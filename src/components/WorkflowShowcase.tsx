@@ -522,7 +522,7 @@ export function TransparencyNotes({ waitingCount }: { waitingCount: number }) {
         </section>
       </div>
 
-      <a className="notes-link" href="#metodologi-cara-kerja">
+      <a className="notes-link" href="#metodologi">
         Baca metodologi lengkap
         <span aria-hidden="true">&rarr;</span>
       </a>
