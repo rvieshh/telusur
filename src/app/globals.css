@@ -184,6 +184,9 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    /* Ruang di atas bagian yang dituju oleh tautan: header 56px + bar
+       pemberitahuan 44px di layar lebar, 64px di layar sempit. 120px menutupi
+       keduanya, jadi judul bagian tidak pernah tersembunyi di balik header. */
     scroll-padding-top: 120px;
     color-scheme: dark;
   }
@@ -494,8 +497,19 @@
  * Bukan navbar pemasaran — tidak ada tinggi berlebih, tidak ada bayangan.
  * ───────────────────────────────────────────────────────────────────────── */
 .site-header {
-  position: relative;
-  z-index: 30;
+  /*
+   * Lengket di puncak layar: header tetap terlihat saat halaman digulir,
+   * termasuk saat bagian peta sedang dibaca.
+   *
+   * Angka 1200 bukan sembarang: kontrol peta Leaflet memakai z-index sampai
+   * 1000, dan tombol peta buatan sendiri 900. Header harus berada di atas
+   * keduanya, kalau tidak tombol zoom peta akan menembus header saat digulir.
+   * Latarnya pekat — tanpa itu, isi halaman yang lewat di belakangnya akan
+   * terbaca menembus header.
+   */
+  position: sticky;
+  top: 0;
+  z-index: 1200;
   background: var(--color-canvas);
   border-bottom: 1px solid var(--color-hairline);
 }
@@ -574,6 +588,16 @@
  * Bar pemberitahuan — DI BAWAH header, sesuai referensi.
  * ───────────────────────────────────────────────────────────────────────── */
 .announcement {
+  /*
+   * Ikut lengket, menempel tepat di bawah header (tinggi header 56px).
+   *
+   * Dua elemen lengket berdampingan lebih sederhana daripada satu pembungkus
+   * lengket: bar pemberitahuan tidak perlu tahu apa pun soal header, dan
+   * tingginya boleh berubah di layar sempit tanpa menggeser header.
+   */
+  position: sticky;
+  top: 56px;
+  z-index: 1190;
   background: var(--color-announce-bg);
   border-bottom: 1px solid var(--color-announce-border);
 }
@@ -1395,7 +1419,9 @@
 .command-layer {
   position: fixed;
   inset: 0;
-  z-index: 90;
+  /* Di atas header lengket (1200): palet adalah lapisan modal, jadi ia harus
+     menutupi header, bukan sebaliknya. */
+  z-index: 1300;
   display: flex;
   align-items: flex-start;
   justify-content: center;
