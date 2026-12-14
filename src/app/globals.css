@@ -176,6 +176,94 @@
     inset 0 0 0 1px rgb(255 255 255 / 0.45);
 }
 
+/*
+ * ─── Sistem lapisan tumpukan ──────────────────────────────────────────────
+ *
+ * Sebelum ini setiap komponen memilih z-index-nya sendiri (1, 3, 4, 30, 90, 900,
+ * 1190, 1200, 1300), dan angka-angka itu saling bertabrakan tanpa aturan. Yang
+ * paling merugikan: daftar pilihan select memakai 40 sementara pane Leaflet
+ * memakai 200 sampai 1000, dan karena tidak ada satu pun leluhur yang membentuk
+ * konteks tumpukan, keduanya bertarung langsung di akar halaman — daftarnya
+ * selalu kalah.
+ *
+ * Sekarang urutannya ditetapkan sekali di sini, dan setiap komponen memakai
+ * nama, bukan angka. Angkanya sengaja berjarak lebar supaya bisa menyisipkan
+ * satu lapisan baru tanpa menomori ulang semuanya.
+ */
+:root {
+  /* Isi halaman biasa. */
+  --z-base: 0;
+  /* Lapisan dekoratif di dalam satu bagian (kanvas hero dan lapisan simpulnya). */
+  --z-raised: 1;
+  /* Peta dan seluruh isi internalnya, termasuk kontrol peta. Dikurung dengan
+     `isolation: isolate` supaya angka-angka Leaflet (200-1000) tidak lagi
+     bocor ke halaman. */
+  --z-map: 10;
+  /* Kontrol peta di dalam konteks tumpukannya sendiri. */
+  --z-map-control: 900;
+  /* Navigasi lengket: header dan bar pemberitahuan. */
+  --z-sticky: 40;
+  /* Daftar pilihan yang mengambang (select). */
+  --z-dropdown: 50;
+  /* Popover, mis. ringkasan lokasi di peta hero. */
+  --z-popover: 60;
+  /* Tooltip. */
+  --z-tooltip: 70;
+  /* Dialog dan panel modal. */
+  --z-dialog: 80;
+  /* Palet perintah: di atas dialog, karena ia mengambil alih seluruh halaman. */
+  --z-palette: 90;
+  /* Pemberitahuan sekilas. */
+  --z-toast: 100;
+}
+
+/*
+ * ─── Kontainer lebar konten ───────────────────────────────────────────────
+ *
+ * Satu wadah untuk seluruh bagian halaman depan. Nilainya bukan pilihan bebas:
+ * jarak 96px dan lebar maksimum 1728px diambil dari komposisi hero yang sudah
+ * disetujui (pada 1920, 1920 - 2x96 = 1728). Sebelum ini hero memakai jarak
+ * 96px sementara bagian 3 memakai wadah 1425px sehingga tepi kontennya berbeda
+ * 183px di layar yang sama — dan itu yang membuat bagian 3 terlihat seperti
+ * dasbor, bukan bagian dari halaman yang sama.
+ *
+ * Pengecualian yang disengaja: header, bar pemberitahuan, latar bagian, peta
+ * hero, dan efek visual dekoratif boleh melebar penuh.
+ */
+:root {
+  /*
+   * Lebar maksimum dihitung, bukan dipilih: 1728px isi + 2x96px jarak = 1920px
+   * (`box-sizing: border-box` sudah berlaku menyeluruh, jadi angka ini termasuk
+   * paddingnya). Dengan begitu pada 1920 tepi isinya tepat 96px — persis
+   * komposisi hero yang sudah disetujui — dan di layar yang lebih lebar isinya
+   * berhenti di 1728px lalu dipusatkan.
+   *
+   * Versi pertama memakai 1728px langsung, dan itu salah: tepi isinya jadi
+   * 96 + 96 = 192px, menggeser seluruh konten termasuk hero.
+   */
+  --layout-max: 1920px;
+  --layout-gutter: 96px;
+}
+
+.layout {
+  width: 100%;
+  max-width: var(--layout-max);
+  margin-inline: auto;
+  padding-inline: var(--layout-gutter);
+}
+
+@media (max-width: 1024px) {
+  :root {
+    --layout-gutter: 32px;
+  }
+}
+
+@media (max-width: 700px) {
+  :root {
+    --layout-gutter: 20px;
+  }
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
@@ -495,15 +583,15 @@
    * Lengket di puncak layar: header tetap terlihat saat halaman digulir,
    * termasuk saat bagian peta sedang dibaca.
    *
-   * Angka 1200 bukan sembarang: kontrol peta Leaflet memakai z-index sampai
-   * 1000, dan tombol peta buatan sendiri 900. Header harus berada di atas
-   * keduanya, kalau tidak tombol zoom peta akan menembus header saat digulir.
+   * Lapisannya `--z-sticky`. Angka itu hanya perlu melewati isi halaman dan
+   * peta, karena pane Leaflet (sampai 1000) sekarang dikurung di dalam konteks
+   * tumpukan petanya sendiri lewat `isolation: isolate`.
    * Latarnya pekat — tanpa itu, isi halaman yang lewat di belakangnya akan
    * terbaca menembus header.
    */
   position: sticky;
   top: 0;
-  z-index: 1200;
+  z-index: var(--z-sticky);
   background: var(--color-canvas);
   border-bottom: 1px solid var(--color-hairline);
 }
@@ -591,7 +679,7 @@
    */
   position: sticky;
   top: 56px;
-  z-index: 1190;
+  z-index: var(--z-sticky);
   background: var(--color-announce-bg);
   border-bottom: 1px solid var(--color-announce-border);
 }
@@ -650,11 +738,15 @@
   min-height: clamp(620px, calc(100vh - 200px), 800px);
 }
 
-/* Lapisan visual: cahaya suasana, kanvas partikel, dan simpul interaktif. */
+/* Lapisan visual: cahaya suasana, kanvas titik, dan penanda lokasi.
+   `isolation: isolate` mengurung seluruh isinya — termasuk popover lokasi —
+   di dalam konteks tumpukannya sendiri, sehingga tidak ada lapisan hero yang
+   ikut bertarung dengan pane peta di bagian bawah halaman. */
 .hero-visual {
   position: absolute;
   inset: 0;
-  z-index: 1;
+  z-index: var(--z-raised);
+  isolation: isolate;
 }
 
 .hero-atmosphere {
@@ -716,9 +808,8 @@
  */
 .hero-editorial {
   position: relative;
-  z-index: 3;
-  max-width: none;
-  padding: 80px 96px 32px;
+  z-index: calc(var(--z-raised) + 1);
+  padding-block: 80px 32px;
   pointer-events: none;
 }
 
@@ -822,7 +913,6 @@
    * masuk rentang 140-160px yang diminta.
    */
   margin-top: 56px;
-  padding: 0 96px 0;
 }
 
 @media (min-width: 1024px) {
@@ -880,7 +970,7 @@
   position: absolute;
   width: 0;
   height: 0;
-  z-index: 4;
+  z-index: var(--z-popover);
 }
 
 /* Tombol penanda: yang terlihat hanya titiknya, tetapi daerah kliknya 36px
@@ -1137,7 +1227,6 @@
 
   .hero-principles-wrap {
     margin-top: 48px;
-    padding: 0 32px 0;
   }
 
   .hero-principles {
@@ -1172,7 +1261,6 @@
   .hero-principles-wrap {
     order: 3;
     margin-top: 40px;
-    padding: 0 20px 0;
   }
 
   /* Dua kolom seimbang di ponsel; jaraknya lega supaya tidak terasa sesak,
@@ -1370,7 +1458,7 @@
 
 .theme-toggle-icon {
   position: relative;
-  z-index: 1;
+  z-index: var(--z-raised);
   display: grid;
   place-items: center;
   width: 24px;
@@ -1413,9 +1501,8 @@
 .command-layer {
   position: fixed;
   inset: 0;
-  /* Di atas header lengket (1200): palet adalah lapisan modal, jadi ia harus
-     menutupi header, bukan sebaliknya. */
-  z-index: 1300;
+  /* Lapisan palet: lapisan modal tertinggi, jadi ia menutupi header lengket. */
+  z-index: var(--z-palette);
   display: flex;
   align-items: flex-start;
   justify-content: center;
@@ -1980,11 +2067,16 @@ select {
 }
 
 .select-list {
-  position: absolute;
-  left: 0;
-  z-index: 40;
-  min-width: 100%;
-  max-height: 264px;
+  /*
+   * Daftar ini dirender lewat portal ke <body>, bukan di dalam komponennya.
+   * Dua alasan:
+   *  - ia lolos dari setiap leluhur yang memotong isi (`overflow: hidden` pada
+   *    wadah penjelajah dan kartu lain) dan dari setiap konteks tumpukan lokal;
+   *  - lapisannya menjadi `--z-dropdown` di akar halaman, di atas peta yang
+   *    sudah dikurung, tanpa perlu angka besar seperti 999999.
+   * Koordinatnya dihitung dari kotak pemicu dan ditulis sebagai gaya sebaris.
+   */
+  position: fixed;
   margin: 0;
   padding: 5px;
   list-style: none;
@@ -1993,15 +2085,8 @@ select {
   border-radius: var(--radius-card);
   background: var(--color-surface-raised);
   box-shadow: 0 10px 26px rgb(0 0 0 / 0.28);
+  z-index: var(--z-dropdown);
   animation: menu-in 160ms ease-out;
-}
-
-.select-list[data-arah="bawah"] {
-  top: calc(100% + 6px);
-}
-
-.select-list[data-arah="atas"] {
-  bottom: calc(100% + 6px);
 }
 
 .select-list:focus-visible {
@@ -2070,6 +2155,16 @@ select {
   min-width: 0;
   min-height: 0;
   border-right: 1px solid var(--color-hairline);
+  /*
+   * Peta dikurung di konteks tumpukannya sendiri.
+   *
+   * Tanpa ini, pane Leaflet (200 sampai 1000) ikut bertarung di akar halaman
+   * melawan apa pun yang mengambang — daftar pilihan select selalu kalah dan
+   * tertutup peta. Dengan `isolation: isolate`, seluruh angka internal Leaflet
+   * berhenti di sini, dan petanya cukup menempati lapisan `--z-map`.
+   */
+  z-index: var(--z-map);
+  isolation: isolate;
 }
 
 .explorer-map-loading {
@@ -2318,7 +2413,7 @@ select {
   position: absolute;
   top: 10px;
   left: 10px;
-  z-index: 900;
+  z-index: var(--z-map-control);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -2371,7 +2466,7 @@ select {
   bottom: 18px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 900;
+  z-index: var(--z-map-control);
   padding: 6px 10px;
   border: 1px solid var(--color-hairline);
   border-radius: var(--radius-control);

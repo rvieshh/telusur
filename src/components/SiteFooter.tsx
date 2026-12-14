@@ -6,7 +6,7 @@
 export function SiteFooter() {
   return (
     <footer className="mt-16 border-t border-hairline bg-surface">
-      <div className="mx-auto max-w-[1298px] px-4 py-10 md:px-6">
+      <div className="layout py-10">
         <div className="grid gap-8 md:grid-cols-[1.5fr_1fr]">
           <div>
             <p className="text-[15px] font-medium text-ink">Telusur</p>

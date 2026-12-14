@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 /**
  * Select kustom yang bisa dipakai ulang.
@@ -15,8 +16,23 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
  * elemen semantik — `button` untuk pemicu dan `ul[role=listbox]` dengan
  * `aria-activedescendant` untuk daftarnya — jadi panah, Enter, Escape, Home,
  * dan End bekerja seperti pada pilihan bawaan, sementara tampilannya milik kita.
+ *
+ * Mengapa daftarnya dirender lewat portal ke `<body>`:
+ *   Hasil pemeriksaan DOM: tidak ada satu pun leluhur antara daftar dan <html>
+ *   yang membentuk konteks tumpukan. Akibatnya `z-index` daftar bertarung
+ *   langsung di akar halaman melawan pane Leaflet (200 sampai 1000), dan
+ *   daftarnya selalu kalah — tertutup peta. Menaikkan angkanya sampai menang
+ *   hanya menambal gejala: setiap komponen baru akan mengulang perang yang sama.
+ *   Lewat portal, daftarnya keluar dari rantai itu: posisinya `fixed`, tidak
+ *   bisa dipotong `overflow: hidden` milik leluhur mana pun, dan lapisannya
+ *   memakai satu token semantik (`--z-dropdown`).
  */
 export type SelectOption<T extends string> = { value: T; label: string };
+
+/** Perkiraan tinggi daftar terpanjang di aplikasi ini (kecamatan), untuk
+ *  menentukan apakah daftar perlu dibuka ke atas. */
+const LIST_MAXIMUM_HEIGHT = 264;
+const VIEWPORT_MARGIN = 8;
 
 export function Select<T extends string>({
   label,
@@ -34,7 +50,18 @@ export function Select<T extends string>({
 }) {
   const [isOpen, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
-  const [opensUpward, setOpensUpward] = useState(false);
+  /*
+   * Letak daftar dihitung dari kotak pemicu dalam koordinat jendela, karena
+   * daftarnya `fixed` dan tidak berada di dalam komponen ini.
+   * `bawah` dipakai saat daftar dibuka ke atas.
+   */
+  const [position, setPosition] = useState<{
+    left: number;
+    top?: number;
+    bottom?: number;
+    width: number;
+    maxHeight: number;
+  } | null>(null);
 
   const rootRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
@@ -47,39 +74,74 @@ export function Select<T extends string>({
   );
   const selected = options[selectedIndex];
 
+  /**
+   * Menghitung letak daftar.
+   *
+   * Dipanggil saat dibuka dan setiap kali halaman digulir atau jendela diubah
+   * ukurannya — kalau tidak, daftar yang `fixed` akan tertinggal di tempat
+   * lamanya begitu halaman bergeser.
+   */
+  const updatePosition = useCallback(() => {
+    const trigger = triggerRef.current;
+    if (trigger === null) {
+      return;
+    }
+    const rect = trigger.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - rect.bottom - VIEWPORT_MARGIN;
+    const spaceAbove = rect.top - VIEWPORT_MARGIN;
+    // Daftar dibuka ke atas hanya bila ruang bawah memang tidak cukup.
+    const opensUpward = spaceBelow < Math.min(LIST_MAXIMUM_HEIGHT, 180) && spaceAbove > spaceBelow;
+
+    setPosition({
+      left: Math.min(Math.max(VIEWPORT_MARGIN, rect.left), window.innerWidth - rect.width - VIEWPORT_MARGIN),
+      top: opensUpward ? undefined : rect.bottom + 6,
+      bottom: opensUpward ? window.innerHeight - rect.top + 6 : undefined,
+      width: rect.width,
+      maxHeight: Math.max(120, Math.min(LIST_MAXIMUM_HEIGHT, opensUpward ? spaceAbove : spaceBelow)),
+    });
+  }, []);
+
   const openList = useCallback(() => {
     setActiveIndex(selectedIndex);
+    updatePosition();
     setOpen(true);
-  }, [selectedIndex]);
+  }, [selectedIndex, updatePosition]);
 
   const closeList = useCallback(() => {
     setOpen(false);
     triggerRef.current?.focus();
   }, []);
 
-  /*
-   * Arah buka ditentukan saat daftar dibuka, bukan disetel tetap: kalau ruang
-   * di bawah pemicu kurang, daftarnya dibuka ke atas supaya tidak terpotong
-   * tepi jendela. Tinggi 280px adalah perkiraan daftar terpanjang di sini
-   * (kecamatan), bukan angka sembarang.
-   */
   useEffect(() => {
     if (!isOpen) {
       return;
     }
-    const trigger = triggerRef.current;
-    if (trigger !== null) {
-      const rect = trigger.getBoundingClientRect();
-      setOpensUpward(window.innerHeight - rect.bottom < 280 && rect.top > 280);
-    }
+    updatePosition();
+
     function handlePointerDown(event: PointerEvent) {
-      if (!rootRef.current?.contains(event.target as Node)) {
-        setOpen(false);
+      const target = event.target as Node;
+      // Klik di dalam pemicu atau di dalam daftar BUKAN klik di luar, walaupun
+      // daftarnya berada di tempat lain di dalam dokumen.
+      if (rootRef.current?.contains(target) || listRef.current?.contains(target)) {
+        return;
       }
+      setOpen(false);
     }
+
+    function handleViewportChange() {
+      updatePosition();
+    }
+
     document.addEventListener("pointerdown", handlePointerDown);
-    return () => document.removeEventListener("pointerdown", handlePointerDown);
-  }, [isOpen]);
+    // `capture` dipakai supaya gulir dari wadah mana pun tetap terpantau.
+    window.addEventListener("scroll", handleViewportChange, { passive: true, capture: true });
+    window.addEventListener("resize", handleViewportChange);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      window.removeEventListener("scroll", handleViewportChange, true);
+      window.removeEventListener("resize", handleViewportChange);
+    };
+  }, [isOpen, updatePosition]);
 
   /*
    * Fokus dipindahkan ke daftar saat terbuka. Tanpa ini, panah dan Enter tetap
@@ -91,6 +153,26 @@ export function Select<T extends string>({
       return;
     }
     listRef.current?.focus();
+  }, [isOpen]);
+
+  // Lebar daftar mengikuti isinya; kalau ternyata melewati tepi kanan jendela,
+  // posisinya digeser masuk. Diukur setelah daftarnya benar-benar dirender.
+  useEffect(() => {
+    if (!isOpen) {
+      return;
+    }
+    const list = listRef.current;
+    if (list === null) {
+      return;
+    }
+    const width = list.offsetWidth;
+    const maximumLeft = window.innerWidth - width - VIEWPORT_MARGIN;
+    setPosition((current) => {
+      if (current === null || current.left <= maximumLeft) {
+        return current;
+      }
+      return { ...current, left: Math.max(VIEWPORT_MARGIN, maximumLeft) };
+    });
   }, [isOpen]);
 
   // Pilihan yang sedang ditandai selalu ikut terlihat saat berpindah dengan panah.
@@ -152,6 +234,52 @@ export function Select<T extends string>({
     }
   }
 
+  const list =
+    isOpen && position !== null ? (
+      <ul
+        ref={listRef}
+        id={listId}
+        role="listbox"
+        aria-label={label}
+        aria-activedescendant={`${listId}-pilihan-${activeIndex}`}
+        tabIndex={-1}
+        className="select-list"
+        style={{
+          left: `${position.left}px`,
+          top: position.top === undefined ? undefined : `${position.top}px`,
+          bottom: position.bottom === undefined ? undefined : `${position.bottom}px`,
+          minWidth: `${position.width}px`,
+          maxHeight: `${position.maxHeight}px`,
+        }}
+        onKeyDown={handleListKeyDown}
+      >
+        {options.map((option, index) => {
+          const isSelected = option.value === value;
+          const isActive = index === activeIndex;
+          return (
+            <li key={option.value} role="none">
+              <button
+                type="button"
+                role="option"
+                id={`${listId}-pilihan-${index}`}
+                aria-selected={isSelected}
+                data-index={index}
+                className="select-option"
+                data-active={isActive ? "true" : "false"}
+                onMouseEnter={() => setActiveIndex(index)}
+                onClick={() => choose(index)}
+              >
+                <span className="select-option-check" aria-hidden="true">
+                  {isSelected ? <CheckIcon /> : null}
+                </span>
+                {option.label}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    ) : null;
+
   return (
     <div className="select" ref={rootRef}>
       <button
@@ -171,44 +299,8 @@ export function Select<T extends string>({
         <ChevronIcon />
       </button>
 
-      {isOpen && (
-        <ul
-          ref={listRef}
-          id={listId}
-          role="listbox"
-          aria-label={label}
-          aria-activedescendant={`${listId}-pilihan-${activeIndex}`}
-          tabIndex={-1}
-          className="select-list"
-          data-arah={opensUpward ? "atas" : "bawah"}
-          onKeyDown={handleListKeyDown}
-        >
-          {options.map((option, index) => {
-            const isSelected = option.value === value;
-            const isActive = index === activeIndex;
-            return (
-              <li key={option.value} role="none">
-                <button
-                  type="button"
-                  role="option"
-                  id={`${listId}-pilihan-${index}`}
-                  aria-selected={isSelected}
-                  data-index={index}
-                  className="select-option"
-                  data-active={isActive ? "true" : "false"}
-                  onMouseEnter={() => setActiveIndex(index)}
-                  onClick={() => choose(index)}
-                >
-                  <span className="select-option-check" aria-hidden="true">
-                    {isSelected ? <CheckIcon /> : null}
-                  </span>
-                  {option.label}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      {/* Daftarnya di luar pohon komponen ini: menempel langsung ke <body>. */}
+      {list !== null && createPortal(list, document.body)}
     </div>
   );
 }

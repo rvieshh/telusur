@@ -42,7 +42,7 @@ export default async function HomePage() {
           */}
           <HeroStage map={heroMap} />
 
-          <div className="shell hero-editorial">
+          <div className="layout hero-editorial">
             <h1 className="hero-title">
               Pantau pembangunan.
               <br />
@@ -86,14 +86,14 @@ export default async function HomePage() {
             sini. Kategorinya tetap tersedia di bilah filter bagian peta — di
             tempatnya memang berfungsi — bukan di halaman depan.
           */}
-          <div className="shell hero-principles-wrap">
+          <div className="layout hero-principles-wrap">
             <ProductPrinciples />
           </div>
         </div>
       </section>
 
       <section id="peta" className="site-section">
-        <div className="shell">
+        <div className="layout">
           <SectionHeading title="Peta proyek yang dipantau">
             Cari, saring, lalu pilih proyek di peta atau di daftar. Keduanya menunjuk proyek yang
             sama, dan keterangan warna penandanya ada di bawah penjelajah.
@@ -103,7 +103,7 @@ export default async function HomePage() {
       </section>
 
       <section id="ringkasan" className="site-section">
-        <div className="shell">
+        <div className="layout">
           <SectionHeading title="Ringkasan pemantauan">
             Rekap dari data yang sama dengan yang ada di peta, supaya tidak ada dua angka yang
             berbeda untuk hal yang sama.
@@ -113,7 +113,7 @@ export default async function HomePage() {
       </section>
 
       <section id="cara-kerja" className="site-section">
-        <div className="shell">
+        <div className="layout">
           <SectionHeading title="Cara Telusur bekerja">
             Empat langkah, semuanya bisa diperiksa ulang oleh juri maupun warga.
           </SectionHeading>

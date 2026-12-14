@@ -118,3 +118,48 @@ Komentar menjelaskan **mengapa**, bukan apa. Kalau sebuah nilai atau cara
 tertentu dipilih karena alasan teknis (batas z-index peta, koordinat kanvas,
 ambang kontras), tuliskan alasannya di komentar — itu bagian yang paling sering
 ditanya juri.
+
+---
+
+## 8. Keseragaman tata letak
+
+- **Setiap bagian halaman wajib memakai wadah `.layout`** (`src/app/globals.css`):
+  lebar maksimum `--layout-max`, jarak mendatar `--layout-gutter` (96px di layar
+  lebar, 32px ≤1024px, 20px ≤700px), dan dipusatkan.
+- ⛔ **Jangan membuat `max-width` dan padding mendatar sendiri-sendiri per bagian.**
+  Itu penyebab tepi konten antar bagian tidak sejajar, dan halaman terlihat
+  seperti gabungan beberapa produk. Sebelum ini hero memakai jarak 96px sementara
+  bagian 3 memakai wadah 1425px — selisih 183px pada layar yang sama.
+- Nilai wadah **dihitung, bukan dipilih**: 1728px isi + 2x96px jarak = 1920px,
+  diambil dari komposisi hero yang sudah disetujui. Mengubahnya berarti menggeser
+  seluruh halaman.
+- **Pengecualian melebar penuh yang disengaja:** header global, bar pemberitahuan,
+  latar bagian, peta hero, dan efek visual dekoratif. Elemen dekoratif boleh
+  melewati batas wadah **tanpa** menimbulkan gulir mendatar.
+- Verifikasi dengan **kotak pembatas**: pada satu ukuran layar, tepi kiri isi
+  hero, deretan prinsip, judul bagian 3, bilah alat, penjelajah, bagian
+  berikutnya, dan footer harus **satu nilai**. Ukur, jangan dikira-kira.
+
+## 9. Arsitektur lapisan mengambang
+
+- **Semua z-index memakai token semantik** di `:root` (`globals.css`):
+  `--z-base` · `--z-raised` · `--z-map` · `--z-map-control` · `--z-sticky` ·
+  `--z-dropdown` · `--z-popover` · `--z-tooltip` · `--z-dialog` ·
+  `--z-palette` · `--z-toast`.
+- ⛔ **Jangan pernah menulis angka z-index langsung di komponen**, dan jangan
+  menaikkannya sampai menang (mis. 999999) — itu menambal gejala, bukan sebabnya.
+- **Komponen pihak ketiga yang punya sistem z-index sendiri harus dikurung.**
+  Peta Leaflet memakai pane bernilai 200-1000; tanpa `contain`, pane itu ikut
+  bertarung di akar halaman. `.explorer-map` dan `.hero-visual` memakai
+  `isolation: isolate`, jadi seluruh angka internalnya berhenti di situ.
+- **Konten mengambang dirender lewat portal ke `<body>`** (mis.
+  `components/ui/Select.tsx` memakai `createPortal`): ia lolos dari `overflow: hidden`
+  dan dari konteks tumpukan leluhurnya, lalu memakai satu token lapisan.
+- **Posisi mengambang yang `fixed` wajib dihitung ulang saat halaman digulir dan
+  jendela diubah ukurannya** — kalau tidak, daftarnya tertinggal di tempat lama.
+- **Pembalikan arah dan penepian tepi layar wajib ada**: buka ke atas bila ruang
+  bawah kurang, dan jepit kiri/kanan supaya tidak terpotong.
+- ⛔ Sebuah komponen mengambang **belum selesai sebelum lapisan rendernya diuji**:
+  buka di atas peta, di atas header lengket, dan di atas grafik, di dua tema.
+  Buktikan dengan `elementsFromPoint` bahwa elemen teratas di titik itu memang
+  isi mengambangnya.
