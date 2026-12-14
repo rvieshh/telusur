@@ -2,6 +2,7 @@ import { HeroStage } from "@/components/hero/HeroStage";
 import { ProductPrinciples } from "@/components/hero/ProductPrinciples";
 import { ProjectExplorer } from "@/components/ProjectExplorer";
 import { StatusSummary } from "@/components/StatusSummary";
+import { TransparencyNotes, WorkflowShowcase } from "@/components/WorkflowShowcase";
 import { buildHeroMap } from "@/geospatial/shapes";
 import { formatBudgetShort } from "@/projects/format";
 import { listProjects } from "@/projects/queries";
@@ -113,70 +114,18 @@ export default async function HomePage() {
 
       <section id="cara-kerja" className="site-section">
         <div className="layout">
-          <SectionHeading title="Cara Telusur bekerja">
-            Empat langkah, semuanya bisa diperiksa ulang oleh juri maupun warga.
+          <SectionHeading title="Dari bukti lapangan menjadi informasi publik.">
+            Setiap laporan melewati proses yang terukur, transparan, dan dapat diperiksa kembali.
           </SectionHeading>
 
-          <ol className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-            <Step
-              number="1"
-              title="Warga mengirim bukti"
-              body="Warga memilih proyek, memotret kondisi lapangan, mengisi perkiraan progress yang dilihat, dan memilih tampil dengan nama samaran atau anonim."
-            />
-            <Step
-              number="2"
-              title="Server memvalidasi"
-              body="Ukuran dan jenis berkas diperiksa, metadata foto dibaca, jarak ke koordinat proyek dihitung, dan foto dicari duplikatnya memakai hash gambar."
-            />
-            <Step
-              number="3"
-              title="Hanya bukti layak dihitung"
-              body="Progress warga adalah rata-rata berbobot dari laporan yang lolos syarat. Bobotnya dari kedekatan lokasi dan kebaruan bukti, bukan dari jumlah kiriman."
-            />
-            <Step
-              number="4"
-              title="Selisih diterjemahkan"
-              body="Selisih di bawah 15 poin persentase dinilai wajar, 15 sampai 30 poin waspada, dan di atas 30 poin ditandai perlu verifikasi lebih lanjut."
-            />
-          </ol>
+          <WorkflowShowcase projects={projects} />
 
           {/*
-            Bagian ini juga sasaran tautan "Pelajari metodologi" di bar
-            pemberitahuan dan tautan "Metodologi" di navigasi, jadi keduanya
-            menuju isi nyata — bukan tautan mati.
+            Pengungkapan batasan dan riwayat. `id="metodologi"` ada di sini
+            karena bagian ini yang menjadi sasaran tautan "Metodologi" di
+            navigasi dan "Pelajari metodologi" di bar pemberitahuan.
           */}
-          <div id="metodologi" className="mt-6 grid gap-4 md:grid-cols-2">
-            <article className="surface-panel p-5 md:p-6">
-              <h3 className="text-[15px] font-semibold text-ink">Batas yang kami nyatakan terbuka</h3>
-              <p className="mt-2 text-[14px] leading-relaxed">
-                Bukti foto tidak membuktikan keaslian waktu dan tempat. Hash gambar hanya menandai
-                berkas yang sama atau mirip, bukan memastikan siapa atau di mana foto itu diambil.
-                Dua laporan dianggap cukup independen bila datang dari dua perangkat berbeda, dan
-                itu heuristik, bukan bukti dua orang yang berbeda.
-              </p>
-              <p className="mt-3 text-[14px] leading-relaxed">
-                Peta di halaman ini menampilkan {projects.length} proyek demo yang semuanya berada di
-                Kota Denpasar dan kabupaten di sekitarnya. Bentuk kepulauan dipakai sebagai konteks
-                geografis; tidak ada klaim
-                bahwa Telusur sudah memantau proyek di seluruh Indonesia.
-              </p>
-            </article>
-            <article className="surface-panel p-5 md:p-6">
-              <h3 className="text-[15px] font-semibold text-ink">
-                Riwayat yang tidak bisa diedit diam-diam
-              </h3>
-              <p className="mt-2 text-[14px] leading-relaxed">
-                Setiap laporan dan setiap perubahan status dicatat dalam rantai hash berurutan.
-                Mengubah satu entri lama akan memutus rantainya, dan halaman verifikasi akan
-                menunjuk entri pertama yang tidak lagi cocok.
-              </p>
-              <p className="mt-3 text-[14px] leading-relaxed">
-                Sebelum sebuah laporan dihitung, ia harus lolos syarat kelayakan. Laporan yang tidak
-                lolos tetap tersimpan dan tetap bisa diperiksa, tetapi tidak mengubah angka publik.
-                Status yang masih menunggu verifikasi ada {waitingCount} proyek saat ini.
-              </p>
-            </article>
-          </div>
+          <TransparencyNotes waitingCount={waitingCount} />
         </div>
       </section>
     </>
@@ -210,12 +159,3 @@ function ArrowIcon() {
   );
 }
 
-function Step({ number, title, body }: { number: string; title: string; body: string }) {
-  return (
-    <li className="surface-card p-5">
-      <span className="text-[13px] font-semibold text-accent-text tabular-nums">{number}</span>
-      <h3 className="mt-1 text-[15px] font-semibold text-ink">{title}</h3>
-      <p className="mt-2 text-[14px] leading-relaxed">{body}</p>
-    </li>
-  );
-}

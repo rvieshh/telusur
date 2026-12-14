@@ -2717,6 +2717,17 @@ html[data-tema-siap="true"] select {
   gap: 8px;
 }
 
+/*
+ * Deret metrik ada di sisi kiri sampai kanan layar, jadi keterangannya
+ * digantung dari tepi KANAN pemicunya. Digantung dari kiri, metrik paling
+ * kanan akan membuat halaman melebar mendatar di layar sempit (terukur 42px
+ * pada 390px) — dan gelembung yang tersembunyi tetap memakan ruang gulir.
+ */
+.monitor-metric .tip-bubble {
+  left: auto;
+  right: 0;
+}
+
 .monitor-metric-value {
   font-size: 32px;
   /* Tinggi baris dipatok: tanpa ini, nilai yang berada di dalam pembungkus
@@ -3067,6 +3078,8 @@ html[data-tema-siap="true"] select {
   position: absolute;
   bottom: calc(100% + 8px);
   left: 0;
+  /* Tidak pernah lebih lebar dari layar. */
+  max-width: min(240px, calc(100vw - 32px));
   z-index: var(--z-tooltip);
   width: max-content;
   max-width: 240px;
@@ -3138,6 +3151,620 @@ html[data-tema-siap="true"] .tip-bubble {
     transition: none;
     animation: none;
   }
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+ * Cara Telusur bekerja (bagian 05)
+ *
+ * Deret tahap memakai garis sambung tipis di atas tiap tahap, bukan kartu atau
+ * tombol besar: urutannya yang perlu terbaca, bukan kotaknya.
+ * ───────────────────────────────────────────────────────────────────────── */
+
+.flow {
+  margin-top: 56px;
+}
+
+.flow-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  /* Tanpa jarak antar kolom supaya garis sambung di atas tiap tahap
+     benar-benar menyambung menjadi satu garis. */
+  gap: 0;
+  margin-bottom: 44px;
+}
+
+.flow-step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 22px 18px 0 0;
+  border: 0;
+  background: none;
+  font-family: var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+
+.flow-step:focus-visible {
+  border-radius: var(--radius-control);
+  outline: 2px solid var(--color-accent);
+  outline-offset: 6px;
+}
+
+.flow-step-rail {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--color-hairline);
+  transition: background-color 180ms ease-out;
+}
+
+.flow-step[data-aktif="true"] .flow-step-rail {
+  background: var(--color-accent);
+}
+
+.flow-step-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-muted);
+  transition: color 180ms ease-out;
+}
+
+.flow-step[data-aktif="true"] .flow-step-head {
+  color: var(--color-accent-text);
+}
+
+.flow-step-number {
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+}
+
+.flow-step-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.flow-step-label {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--color-body);
+  transition: color 180ms ease-out;
+}
+
+.flow-step[data-aktif="true"] .flow-step-label {
+  color: var(--color-ink);
+}
+
+.flow-step:hover .flow-step-head {
+  color: var(--color-body);
+}
+
+.flow-step:hover .flow-step-label {
+  color: var(--color-ink);
+}
+
+/* Demo 60%, penjelasan 40%. */
+.flow-body {
+  display: grid;
+  gap: 40px;
+}
+
+@media (min-width: 1024px) {
+  .flow-body {
+    grid-template-columns: minmax(0, 60fr) minmax(0, 40fr);
+    gap: 72px;
+    align-items: start;
+  }
+}
+
+/* Satu permukaan demo dengan batas tipis — bukan jendela palsu, bukan kartu. */
+.flow-demo {
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-card);
+  background: var(--color-canvas);
+}
+
+@media (min-width: 1024px) {
+  .flow-demo {
+    /*
+     * Tinggi minimum disamakan dengan tahap terpanjang (tahap 02, sekitar
+     * 470px) supaya berpindah tahap tidak menggeser halaman. Kalau angkanya
+     * lebih kecil dari tahap terpanjang, halaman tetap melompat - dan itu
+     * terukur: tahap 02 sempat 469px sementara tahap lain 384px.
+     */
+    min-height: 470px;
+  }
+}
+
+.flow-panel {
+  display: flex;
+  flex-direction: column;
+  animation: flow-masuk 220ms ease-out;
+}
+
+@media (min-width: 1024px) {
+  /*
+   * Panel mengisi tinggi permukaan. `min-height: 100%` tidak bisa dipakai di
+   * sini: tinggi permukaan ditentukan `min-height`, jadi belum tentu, dan
+   * persentase terhadap tinggi tak tentu diabaikan peramban.
+   */
+  .flow-panel {
+    flex: 1 1 auto;
+  }
+
+  /* Isi tahap ikut mengisi tinggi panel supaya keterangannya bisa menempel
+     di dasar permukaan, bukan menyisakan ruang kosong di bawahnya. */
+  .flow-panel > .flow-stack {
+    flex: 1 1 auto;
+  }
+
+  /*
+   * Keterangan proses ditaruh di dasar permukaan. Permukaan demo tingginya
+   * disamakan supaya halaman tidak melompat antar tahap; kalau isinya lebih
+   * pendek, sisa ruangnya jadi menganggur di bawah. Ditempel di bawah, sisa
+   * itu terbaca sebagai jarak, bukan kekosongan.
+   */
+  .flow-panel .flow-caption:last-child {
+    margin-top: auto;
+    padding-top: 24px;
+  }
+}
+
+@keyframes flow-masuk {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.flow-note-title {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--color-ink);
+}
+
+.flow-note-body {
+  margin-top: 8px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--color-body);
+}
+
+.flow-note-detail {
+  margin-top: 12px;
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--color-muted);
+}
+
+.flow-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.flow-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.flow-card-kicker {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-ink);
+}
+
+.flow-chip {
+  flex: none;
+  padding: 2px 9px;
+  border: 1px solid var(--color-hairline);
+  border-radius: 9999px;
+  font-size: 11.5px;
+  color: var(--color-muted);
+}
+
+.flow-facts {
+  display: grid;
+  gap: 12px 28px;
+  margin: 0;
+}
+
+@media (min-width: 700px) {
+  .flow-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.flow-fact {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.flow-fact dt {
+  font-size: 11.5px;
+  color: var(--color-muted);
+}
+
+.flow-fact dd {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--color-body);
+}
+
+.flow-fact dd[data-utama="true"] {
+  font-weight: 500;
+  color: var(--color-ink);
+}
+
+.flow-fact-note {
+  margin-top: 2px;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-hairline);
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--color-muted);
+}
+
+.flow-caption {
+  max-width: 74ch;
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--color-muted);
+}
+
+.flow-checks {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.flow-check {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 14px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--color-hairline);
+}
+
+.flow-check:first-child {
+  border-top: 1px solid var(--color-hairline);
+}
+
+.flow-check-icon {
+  width: 18px;
+  height: 18px;
+  color: var(--color-status-wajar);
+}
+
+.flow-check-icon[data-lolos="false"] {
+  color: var(--color-status-menunggu);
+}
+
+.flow-check-name {
+  font-size: 13px;
+  color: var(--color-ink);
+}
+
+.flow-check-criteria {
+  grid-column: 2 / 3;
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+.flow-check-result {
+  grid-row: 1 / 2;
+  grid-column: 3 / 4;
+  font-size: 12.5px;
+  color: var(--color-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.flow-verdicts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.flow-verdict {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--color-body);
+}
+
+.flow-verdict strong {
+  font-weight: 500;
+  color: var(--color-ink);
+}
+
+.flow-verdict[data-gagal="true"] {
+  color: var(--color-muted);
+}
+
+.flow-table {
+  width: 100%;
+  /*
+   * Lebar kolom dibagi tetap, bukan mengikuti isi terpanjang: dengan lebar
+   * otomatis, judul kolom yang panjang membuat tabel lebih lebar dari layar
+   * dan halaman jadi bisa digulir mendatar.
+   */
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.flow-table th:first-child,
+.flow-table td:first-child {
+  width: 32%;
+}
+
+.flow-table th,
+.flow-table td {
+  padding: 10px 12px 10px 0;
+  border-bottom: 1px solid var(--color-hairline);
+  text-align: left;
+  vertical-align: baseline;
+}
+
+.flow-table thead th {
+  border-bottom-color: var(--color-control-border);
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--color-muted);
+}
+
+.flow-table tbody th {
+  font-weight: 400;
+}
+
+.flow-table-name {
+  display: block;
+  font-size: 12.5px;
+  color: var(--color-ink);
+}
+
+.flow-table-meta {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: var(--color-muted);
+}
+
+.flow-table td {
+  color: var(--color-body);
+}
+
+.flow-table td[data-tebal="true"] {
+  color: var(--color-ink);
+}
+
+.flow-result {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.flow-result-label {
+  font-size: 12.5px;
+  color: var(--color-muted);
+}
+
+.flow-result-value {
+  font-size: 26px;
+  font-weight: 500;
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.flow-result-note {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+.flow-compare {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.flow-compare-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.flow-status {
+  flex: none;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.flow-gap {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--color-body);
+}
+
+.flow-gap strong {
+  font-weight: 500;
+}
+
+/* ── Transparansi sejak awal ─────────────────────────────────────────────── */
+
+.notes {
+  margin-top: 96px;
+}
+
+.notes-title {
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--color-ink);
+}
+
+.notes-lede {
+  margin-top: 8px;
+  font-size: 13.5px;
+  color: var(--color-muted);
+}
+
+.notes-columns {
+  display: grid;
+  gap: 40px;
+  margin-top: 36px;
+}
+
+@media (min-width: 1024px) {
+  .notes-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 72px;
+  }
+}
+
+.notes-column-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-ink);
+}
+
+.notes-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--color-muted);
+}
+
+.notes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notes-list li {
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--color-body);
+}
+
+.notes-list strong {
+  font-weight: 500;
+  color: var(--color-ink);
+}
+
+.notes-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 36px;
+  color: var(--color-accent-text);
+  font-size: 13.5px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: color 160ms ease-out;
+}
+
+.notes-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 700px) {
+  .flow-table {
+    font-size: 11.5px;
+  }
+
+  .flow-table th,
+  .flow-table td {
+    padding-right: 6px;
+    /* Angka panjang dipotong rapi daripada melebarkan tabel. */
+    overflow-wrap: anywhere;
+  }
+
+  /* Dua kolom: keempat tahap tetap terbaca tanpa gulir mendatar. */
+  .flow-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 26px;
+  }
+
+  .flow-demo {
+    padding: 18px;
+  }
+
+  .notes {
+    margin-top: 72px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flow-panel {
+    animation: none;
+  }
+
+  .flow-step-rail,
+  .flow-step-head,
+  .flow-step-label,
+  .notes-link {
+    transition: none;
+  }
+}
+
+/* Peralihan warna saat tema bertukar, seperti bagian lain halaman. */
+html[data-tema-siap="true"] .flow-step-head,
+html[data-tema-siap="true"] .flow-step-label,
+html[data-tema-siap="true"] .flow-step-rail,
+html[data-tema-siap="true"] .flow-note-title,
+html[data-tema-siap="true"] .flow-note-body,
+html[data-tema-siap="true"] .flow-note-detail,
+html[data-tema-siap="true"] .flow-demo,
+html[data-tema-siap="true"] .flow-card-kicker,
+html[data-tema-siap="true"] .flow-chip,
+html[data-tema-siap="true"] .flow-fact dt,
+html[data-tema-siap="true"] .flow-fact dd,
+html[data-tema-siap="true"] .flow-caption,
+html[data-tema-siap="true"] .flow-check,
+html[data-tema-siap="true"] .flow-check-name,
+html[data-tema-siap="true"] .flow-check-criteria,
+html[data-tema-siap="true"] .flow-check-result,
+html[data-tema-siap="true"] .flow-verdict,
+html[data-tema-siap="true"] .flow-table th,
+html[data-tema-siap="true"] .flow-table td,
+html[data-tema-siap="true"] .flow-result-value,
+html[data-tema-siap="true"] .flow-gap,
+html[data-tema-siap="true"] .notes-title,
+html[data-tema-siap="true"] .notes-lede,
+html[data-tema-siap="true"] .notes-column-title,
+html[data-tema-siap="true"] .notes-list li,
+html[data-tema-siap="true"] .notes-link {
+  transition:
+    background-color 200ms ease-out,
+    color 200ms ease-out,
+    border-color 200ms ease-out;
 }
 
 /* ═════════════════════════════════════════════════════════════════════════
