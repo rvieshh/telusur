@@ -303,3 +303,43 @@ Aturannya:
   yang DIBUAT (harus nol), atribut `d` penanda sebelum/sesudah (harus identik),
   jumlah popup di DOM (maksimal satu), jumlah baris terpilih (tepat satu), dan
   apakah penanda + popup selalu masuk area peta untuk setiap proyek.
+
+---
+
+## 14. Menjaga agar perbaikan perilaku tidak jadi desain ulang
+
+- **Perbaikan perilaku TIDAK boleh mengubah tampilan yang sudah disetujui.**
+  Saat memperbaiki bug interaksi, hanya sentuh apa yang menyebabkan bug. Kalau
+  sebuah gaya terpaksa berubah, tulis alasannya di laporan.
+- **Jangan pernah mencabut kendali yang sudah ada sebagai efek samping
+  refactor.** Sebelum menutup tugas yang menyentuh kamera/tata letak, periksa
+  ulang bahwa tombol, tautan, dan label yang sudah ada masih ada dan berfungsi.
+- **Pakai `git diff` sebelum menyimpulkan "tidak ada yang berubah"** — termasuk
+  untuk berkas yang tidak sengaja tersentuh.
+- **Jangan menyamakan hierarki visual dengan bobot huruf besar.** Judul 500,
+  isi 400, angka 400-500, tombol/tautan 500. 600-700 hanya untuk penekanan yang
+  benar-benar perlu. Huruf besar semua (`text-transform: uppercase`) bukan alat
+  hierarki — pakai ukuran dan warna.
+
+### CSS Leaflet: dua jebakan yang sudah pernah menggigit
+
+1. **`@layer` kalah dari CSS tanpa layer.** Seluruh CSS aplikasi ada di
+   `@layer base`, sedangkan CSS Leaflet (dari `leaflet/dist/leaflet.css`) tanpa
+   layer. Aturan berlayer kalah dari aturan tanpa layer **berapa pun
+   spesifisitasnya**. Karena itu semua penyesuaian ke elemen milik Leaflet
+   dikumpulkan di bagian **"Penyesuaian Leaflet"** di akhir `globals.css`, DI LUAR
+   `@layer`. ⛔ Jangan memindahkannya kembali ke dalam layer.
+2. **Spesifisitas harus benar-benar lebih tinggi.** Leaflet memakai
+   `.leaflet-container .leaflet-control-attribution` (dua kelas). Menulis
+   `.map-canvas .leaflet-control-attribution` berbobot SAMA, jadi yang menang
+   adalah yang urutannya belakangan — dan CSS Leaflet dimuat setelah CSS
+   aplikasi. Karena itu selektornya digandakan jadi
+   `.map-canvas.leaflet-container .leaflet-control-attribution`.
+
+Selain itu: `.map-canvas` (elemen yang juga berkelas `.leaflet-container`) WAJIB
+punya `isolation: isolate` — tanpa itu pane internal Leaflet (ubin 200, penanda
+600, popup 700, kontrol 1000) lolos ke konteks tumpukan luar dan melukis di atas
+tombol kontrol peta. Dan saat memindahkan blok CSS dengan skrip: **periksa baris
+komentar yang jadi yatim** (`*/` tanpa pembuka) — pada percobaan pertama satu
+baris yatim membunuh aturan `.map-canvas`, tinggi peta jadi 0, dan seluruh
+bingkai peta salah tanpa satu pun galat konsol.

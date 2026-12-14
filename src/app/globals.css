@@ -32,6 +32,9 @@
   /* Rasio di latar #060A0C: ink 18,9:1 · body 9,6:1 · muted 5,9:1. */
   --color-ink: #fafafa;
   --color-body: #a1a1a1;
+  /* Permukaan kotak atribusi peta: permukaan tema yang agak tembus, supaya
+     menyatu dengan peta tapi tetap terbaca. */
+  --color-attribution-surface: rgb(13 17 19 / 0.82);
   --color-muted: #737779;
 
   --color-hairline: #202629;
@@ -153,6 +156,7 @@
 
   --color-ink: #121614;
   --color-body: #4b5250;
+  --color-attribution-surface: rgb(251 251 250 / 0.88);
   --color-muted: #6f7775;
 
   --color-hairline: #e3e5e3;
@@ -482,18 +486,8 @@
  * Peta Leaflet di halaman peta proyek. Ini satu-satunya bagian yang tetap
  * memakai ubin peta pilihan lama (proxy CARTO + cadangan Esri); yang berubah
  * hanya penyajian kerangkanya supaya menyatu dengan tema gelap.
- */
-.map-canvas {
-  height: 100%;
-  width: 100%;
-  background-color: var(--color-surface);
-  overflow: hidden;
-}
 
-.map-canvas .leaflet-container {
-  font-family: var(--font-sans);
-  background-color: var(--color-surface);
-}
+
 
 /*
  * Ubin peta TIDAK disaring dengan CSS. Versi sebelumnya membalik ubin terang
@@ -508,99 +502,63 @@
  * aplikasi ini — tokennya sama, jadi tidak ada gaya kaca kedua yang harus
  * dijelaskan ke juri. Opasitasnya milik dropdown (bukan popover peta hero):
  * isinya teks, jadi keterbacaan menang.
- */
-.map-canvas .leaflet-popup-content-wrapper,
-.map-canvas .leaflet-popup-tip {
-  background: var(--glass-dropdown-bg);
-  color: var(--color-ink);
-  border: 1px solid var(--glass-dropdown-border);
-  box-shadow: var(--glass-dropdown-shadow);
-  -webkit-backdrop-filter: blur(var(--glass-dropdown-blur)) saturate(var(--glass-dropdown-saturate));
-  backdrop-filter: blur(var(--glass-dropdown-blur)) saturate(var(--glass-dropdown-saturate));
-}
 
-@supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
-  .map-canvas .leaflet-popup-content-wrapper,
-  .map-canvas .leaflet-popup-tip {
-    background: var(--color-surface-raised);
-  }
-}
 
-.map-canvas .leaflet-popup-content-wrapper {
-  border-radius: var(--radius-card);
-}
+
 
 /*
  * Cincin pilihan berada di SVG Leaflet, jadi yang bisa dianimasikan hanya
  * atribut presentasinya — bukan posisinya. `stroke-opacity` aman: ia tidak
  * menyentuh transform yang dipakai Leaflet untuk memindahkan penanda.
- */
-.map-canvas .leaflet-interactive {
-  transition: stroke-opacity 120ms ease-out;
-}
 
+
+/*
+ * Aksi popup: tautan teks, bukan tombol selebar popup.
+ *
+ * Sebelumnya kotak selebar isi popup dengan latar dan garis — terlalu berat
+ * untuk satu tindakan, dan membuat popupnya terlihat seperti kartu penuh.
+ * Sekarang hanya teks beraksen dengan tanda panah, seperti tautan lain di
+ * aplikasi ini.
+ */
 .map-popup-action {
-  margin-top: 10px;
-  width: 100%;
-  padding: 7px 10px;
-  border: 1px solid var(--glass-dropdown-border);
-  border-radius: var(--radius-control, 6px);
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
   background: none;
   color: var(--color-accent-text);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  text-align: center;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-align: left;
   cursor: pointer;
-  transition: background-color 120ms ease-out;
+  transition: color 120ms ease-out;
 }
 
 .map-popup-action:hover {
-  background: var(--color-surface-hover);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
-.map-canvas .leaflet-popup-content {
-  margin: 12px 14px;
-  line-height: 1.5;
-}
 
-.map-canvas .leaflet-popup-close-button {
-  color: var(--color-muted);
-}
 
-.map-canvas .leaflet-control-zoom a,
-.map-canvas .leaflet-bar a {
-  background: var(--color-surface-raised);
-  color: var(--color-ink);
-  border-color: var(--color-hairline);
-}
 
-.map-canvas .leaflet-control-zoom a:hover,
-.map-canvas .leaflet-bar a:hover {
-  background: var(--color-surface);
-  color: var(--color-ink);
-}
 
-.map-canvas .leaflet-control-attribution {
-  /* Latar atribusi memakai permukaan tema, bukan warna gelap tetap: di tema
-     terang, pita gelap di sudut peta terlihat seperti cacat. */
-  background: color-mix(in srgb, var(--color-surface) 82%, transparent);
-  color: var(--color-muted);
-}
 
 /* Isi popup peta. Warnanya dari token tema; satu-satunya warna tetap adalah
    warna status, karena status tidak boleh berubah antar tema. */
 .map-popup-status {
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: uppercase;
+  font-size: 11.5px;
+  /* Bobot sedang, tanpa huruf besar semua: label status cukup jadi keterangan
+     kecil, bukan judul. */
+  font-weight: 500;
+  text-transform: none;
   letter-spacing: 0.04em;
 }
 
 .map-popup-title {
   margin-top: 2px;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--color-ink);
 }
 
@@ -631,9 +589,6 @@
   color: var(--color-body);
 }
 
-.map-canvas .leaflet-control-attribution a {
-  color: var(--color-accent-text);
-}
 
 /*
  * Ubin peta TIDAK disaring dengan CSS.
@@ -1189,7 +1144,7 @@
 
 .marker-popover-title {
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--color-ink);
 }
 
@@ -2412,9 +2367,12 @@ html[data-tema-siap="true"] select {
  * baris sementara pilihan ada di baris lain, keduanya tampak terpilih. Sekarang
  * yang terpilih punya garis aksen di tepi kiri, dan hovernya tidak.
  */
+/* Terpilih ditandai permukaan yang terangkat — sama seperti versi yang sudah
+   disetujui. Garis aksen tegak sempat dipakai sebagai penanda, tapi terlalu
+   mencolok untuk daftar selebar ini. Hover memakai permukaan yang lebih tipis,
+   jadi keduanya tetap terbaca berbeda. */
 .project-row[data-selected="true"] {
   background: var(--color-surface-raised);
-  box-shadow: inset 3px 0 0 var(--color-accent);
 }
 
 .project-row:focus-visible {
@@ -2452,7 +2410,7 @@ html[data-tema-siap="true"] select {
 
 .project-row-name {
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.35;
   color: var(--color-ink);
   /* Nama panjang membungkus, bukan memaksa daftar menggulir mendatar. */
@@ -2704,5 +2662,110 @@ html[data-tema-siap="true"] select {
 
   .explorer-results {
     max-height: 360px;
+  }
+}
+
+/* ═════════════════════════════════════════════════════════════════════════
+ * Penyesuaian Leaflet — WAJIB DI LUAR @layer
+ *
+ * Seluruh CSS aplikasi berada di dalam `@layer base`. Aturan berlayer SELALU
+ * kalah dari aturan tanpa layer, berapa pun spesifisitasnya — dan CSS Leaflet
+ * (dari leaflet/dist/leaflet.css) tanpa layer. Akibatnya setiap penyesuaian ke
+ * elemen milik Leaflet (font popup, latar atribusi, kontrol zoom, permukaan kaca
+ * popup) tidak pernah benar-benar terpasang, walau ada di berkas ini.
+ *
+ * Dua hal yang membuat penyesuaian di sini benar-benar terpasang:
+ *  1. berada di luar @layer (aturan berlayer kalah dari aturan tanpa layer);
+ *  2. spesifisitasnya lebih tinggi daripada aturan Leaflet yang setara —
+ *     Leaflet memakai `.leaflet-container .leaflet-control-attribution` yang
+ *     berbobot sama dengan satu kelas-turunan, jadi selektornya digandakan.
+ * ⛔ Jangan memindahkan blok ini kembali ke dalam @layer base.
+ * ═════════════════════════════════════════════════════════════════════════ */
+
+.map-canvas {
+  height: 100%;
+  width: 100%;
+  background-color: var(--color-surface);
+  overflow: hidden;
+  /*
+   * Konteks tumpukan sendiri. Tanpa ini, pane internal Leaflet (ubin 200,
+   * penanda 600, popup 700, kontrol bawaan 1000) lolos ke konteks luar dan
+   * melukis DI ATAS tombol kontrol peta kita yang hanya bernomor 20 — itulah
+   * sebabnya kontrolnya terlihat "hilang" saat ada popup terbuka.
+   */
+  isolation: isolate;
+}
+
+.map-canvas.leaflet-container {
+  font-family: var(--font-sans);
+  background-color: var(--color-surface);
+}
+
+.map-canvas.leaflet-container .leaflet-control-attribution {
+  /*
+   * Permukaan tema yang eksplisit. Versi sebelumnya memakai color-mix(), dan
+   * peramban menolak nilainya di sini sehingga Leaflet kembali ke latarnya
+   * sendiri: kotak putih terang di peta gelap.
+   */
+  background: var(--color-attribution-surface);
+  color: var(--color-muted);
+  border-radius: var(--radius-control);
+  padding: 2px 8px;
+  font-size: 11.5px;
+  box-shadow: none;
+}
+
+.map-canvas.leaflet-container .leaflet-control-attribution a {
+  /* Tautan atribusi memakai warna teks biasa, bukan aksen: aksen menandai
+     tindakan, sedangkan ini keterangan wajib penyedia peta. */
+  color: var(--color-body);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.map-canvas.leaflet-container .leaflet-control-zoom a,
+.map-canvas .leaflet-bar a {
+  background: var(--color-surface-raised);
+  color: var(--color-ink);
+  border-color: var(--color-hairline);
+}
+
+.map-canvas.leaflet-container .leaflet-control-zoom a:hover,
+.map-canvas .leaflet-bar a:hover {
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+.map-canvas.leaflet-container .leaflet-popup-content-wrapper,
+.map-canvas .leaflet-popup-tip {
+  background: var(--glass-dropdown-bg);
+  color: var(--color-ink);
+  border: 1px solid var(--glass-dropdown-border);
+  box-shadow: var(--glass-dropdown-shadow);
+  -webkit-backdrop-filter: blur(var(--glass-dropdown-blur)) saturate(var(--glass-dropdown-saturate));
+  backdrop-filter: blur(var(--glass-dropdown-blur)) saturate(var(--glass-dropdown-saturate));
+}
+
+.map-canvas.leaflet-container .leaflet-popup-content-wrapper {
+  border-radius: var(--radius-card);
+}
+
+.map-canvas.leaflet-container .leaflet-popup-content {
+  margin: 12px 14px;
+  line-height: 1.5;
+}
+
+.map-canvas.leaflet-container .leaflet-popup-close-button {
+  color: var(--color-muted);
+}
+
+.map-canvas.leaflet-container .leaflet-interactive {
+  transition: stroke-opacity 120ms ease-out;
+}
+
+@supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
+  .map-canvas.leaflet-container .leaflet-popup-content-wrapper,
+  .map-canvas .leaflet-popup-tip {
+    background: var(--color-surface-raised);
   }
 }

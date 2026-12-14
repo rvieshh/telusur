@@ -686,7 +686,7 @@ function buildPopupHtml(project: MapProject): string {
       </dl>
       <p class="map-popup-budget">Pagu ${escapeHtml(formatBudgetShort(project.budgetAllocation))}</p>
       <button type="button" class="map-popup-action" data-detail-project="${escapeHtml(project.id)}">
-        Lihat detail proyek
+        Lihat detail proyek &rarr;
       </button>
     </div>
   `;
