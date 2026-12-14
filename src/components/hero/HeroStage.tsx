@@ -276,7 +276,7 @@ export function HeroStage({ map }: { map: HeroMap }) {
      */
     function nationalCameraTarget(): Camera {
       return isCompact
-        ? { centerX: map.viewWidth / 2, centerY: map.viewHeight / 2 + 62, scale: 1.45 }
+        ? { centerX: map.viewWidth / 2, centerY: map.viewHeight / 2, scale: 1.25 }
         : { centerX: map.viewWidth / 2, centerY: map.viewHeight / 2, scale: 1 };
     }
 
