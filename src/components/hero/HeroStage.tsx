@@ -291,7 +291,7 @@ export function HeroStage({ map }: { map: HeroMap }) {
           ref={canvasRef}
           className="hero-canvas"
           role="img"
-          aria-label="Peta titik kepulauan Indonesia. Lokasi yang dipantau ditandai titik aksen di Kota Semarang."
+          aria-label="Peta titik kepulauan Indonesia. Lokasi yang dipantau ditandai titik aksen di Bali."
         />
       </div>
 

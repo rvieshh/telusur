@@ -37,7 +37,11 @@ type ProjectMapProps = {
   onDismissProject: (projectId: string) => void;
 };
 
-const DEMO_CENTER: L.LatLngExpression = [-6.9696, 110.4252];
+/**
+ * Pusat awal peta sebelum bingkai dihitung dari data: Denpasar, Bali. Hanya
+ * titik mula — bingkai sebenarnya selalu dihitung fitBounds dari proyeknya.
+ */
+const DEMO_CENTER: L.LatLngExpression = [-8.656, 115.216];
 const ALL_PROJECTS_PADDING: [number, number] = [48, 48];
 /** Jari-jari penanda. Satu nilai untuk semua keadaan: penanda tidak pernah
  *  membesar. Keadaan terpilih ditandai cincin di luarnya, bukan ukurannya. */

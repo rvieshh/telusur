@@ -37,13 +37,40 @@ export type MonitoredLocation = {
 
 export const monitoredLocations: MonitoredLocation[] = [
   {
-    id: "kota-semarang",
-    name: "Kota Semarang",
-    province: "Jawa Tengah",
+    id: "kota-denpasar",
+    name: "Kota Denpasar",
+    province: "Bali",
     country: "Indonesia",
-    latitude: -6.9667,
-    longitude: 110.4167,
-    // Seluruh data demo berada dalam radius sekitar 5 km dari pusat kota.
+    latitude: -8.656,
+    longitude: 115.216,
+    // Empat kecamatan kota, semuanya dalam radius sekitar 10 km dari pusat.
+    radiusKm: 22,
+  },
+  {
+    id: "kabupaten-badung",
+    name: "Kabupaten Badung",
+    province: "Bali",
+    country: "Indonesia",
+    /*
+     * Titiknya di Kawasan Kuta Utara (Canggu), bukan di Mangupura.
+     *
+     * Pengelompokan ditentukan jarak ke titik ini, dan jarak Canggu ke pusat
+     * Kota Denpasar (sekitar 9 km) lebih dekat daripada ke Mangupura (sekitar
+     * 15 km). Kalau titiknya di Mangupura, empat proyek Kuta Utara justru
+     * terkelompok ke Kota Denpasar dan lokasi ini kosong di peta hero.
+     */
+    latitude: -8.647,
+    longitude: 115.138,
+    radiusKm: 20,
+  },
+  {
+    id: "kabupaten-gianyar",
+    name: "Kabupaten Gianyar",
+    province: "Bali",
+    country: "Indonesia",
+    latitude: -8.544,
+    longitude: 115.26,
+    // Kawasan Ubud dan sekitarnya.
     radiusKm: 30,
   },
 ];

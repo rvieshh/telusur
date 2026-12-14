@@ -157,7 +157,8 @@ export default async function HomePage() {
               </p>
               <p className="mt-3 text-[14px] leading-relaxed">
                 Peta di halaman ini menampilkan {projects.length} proyek demo yang semuanya berada di
-                Kota Semarang. Bentuk kepulauan dipakai sebagai konteks geografis; tidak ada klaim
+                Kota Denpasar dan kabupaten di sekitarnya. Bentuk kepulauan dipakai sebagai konteks
+                geografis; tidak ada klaim
                 bahwa Telusur sudah memantau proyek di seluruh Indonesia.
               </p>
             </article>
