@@ -1,0 +1,872 @@
+@import "tailwindcss";
+
+/*
+ * Token desain Telusur.
+ *
+ * Sumber: DESIGN.md Stripe. Hue-nya dipertahankan, tapi tingkat keterangan
+ * (lightness) diperbaiki karena palet aslinya gagal WCAG AA:
+ *   body #7D8BA4 di putih = 3.44:1, muted #A3B5D6 = 2.07:1 (butuh minimal 4.5:1)
+ * Nilai di bawah semuanya sudah dihitung ulang dan lulus minimal 4.97:1.
+ *
+ * Yang tidak diambil dari DESIGN.md: gradien dekoratif, bobot huruf 300 untuk
+ * teks badan, dan warna status -- dokumen itu menyatakan sendiri bahwa ia
+ * tidak punya semantic color ramp, sementara seluruh produk ini soal status.
+ */
+@theme {
+  --color-canvas: #ffffff;
+  --color-surface: #eef2f7;
+  --color-surface-raised: #e4eaf2;
+
+  --color-ink: #101828;
+  --color-body: #475467;
+  --color-muted: #667085;
+
+  --color-hairline: #e4e7ec;
+  --color-control-border: #98a2b3;
+
+  --color-accent: #4b33e0;
+  --color-accent-strong: #3d2bb8;
+  --color-accent-soft: #ece9ff;
+
+  /* Warna status pemantauan. Setiap nilai lulus AA sebagai teks di atas putih. */
+  --color-status-wajar: #0b7a4b;
+  --color-status-waspada: #9a5b00;
+  --color-status-anomali: #b42318;
+  --color-status-menunggu: #475467;
+
+  --radius-control: 4px;
+  --radius-card: 6px;
+  --radius-panel: 8px;
+
+  --font-sans: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+@layer base {
+  html {
+    /* Menghindari lompatan layout saat pindah ke bagian dengan anchor. */
+    scroll-behavior: smooth;
+    scroll-padding-top: 88px;
+  }
+
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-body);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  /* Scrollbar selalu diganti tampilannya, tema terang maupun gelap. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-control-border) transparent;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background-color: var(--color-control-border);
+    border: 2px solid transparent;
+    border-radius: 9999px;
+    background-clip: content-box;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--color-muted);
+    background-clip: content-box;
+  }
+}
+
+/*
+ * Wadah isi: 1720px di layar lebar, yang berarti margin luar sekitar 100px pada
+ * 1920px. Padding dalam dihilangkan pada layar selebar itu supaya tidak terjadi
+ * jarak berlapis yang membuat komposisinya terasa mengecil.
+ */
+.shell {
+  width: 100%;
+  max-width: 1720px;
+  margin: 0 auto;
+  padding: 0 32px;
+}
+
+@media (min-width: 1800px) {
+  .shell {
+    padding: 0;
+  }
+}
+
+.hero {
+  position: relative;
+  overflow: hidden;
+  border-bottom: 1px solid var(--color-hairline);
+  background: linear-gradient(118deg, #ffffff 0%, #fbfcff 44%, #f3f6fe 100%);
+}
+
+/*
+ * Peta mengisi seluruh hero, bukan duduk di dalam kolom. Text dan peta
+ * menempati ruang yang sama; yang memisahkannya hanya masker arah di bawah,
+ * bukan garis batas.
+ */
+.hero-map {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+/* Pembungkus peta + partikel. Di desktop keduanya menempati seluruh hero; di
+   layar sempit pembungkus ini menjadi blok tersendiri di bawah kolom teks. */
+.hero-visual {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.hero-map-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Partikel suasana: titik kecil tanpa warna status, jadi tidak pernah tertukar
+   dengan penanda proyek yang sesungguhnya. */
+.hero-particles {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+/*
+ * Masker arah di belakang teks. Di sisi kiri pekat supaya judul tetap terbaca,
+ * lalu menghilang sebelum bagian tengah peta. Inilah pengganti "kotak" yang
+ * membuat visualisasi terasa ditempel.
+ */
+.hero-text-mask {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(
+    97deg,
+    #ffffff 0%,
+    #ffffff 30%,
+    rgb(255 255 255 / 0.94) 40%,
+    rgb(255 255 255 / 0.45) 50%,
+    rgb(255 255 255 / 0) 62%
+  );
+}
+
+.hero-inner {
+  position: relative;
+  z-index: 4;
+  display: grid;
+  align-items: center;
+  /*
+   * Lapisan teks tembus klik; hanya blok teksnya yang menerima klik. Tanpa
+   * ini, seluruh lebar hero menjadi penghalang dan penanda proyek di dalam
+   * peta tidak bisa ditekan sama sekali.
+   */
+  pointer-events: none;
+  /*
+   * Tinggi hero mengikuti tinggi layar dengan batas bawah dan batas atas.
+   * Tanpa batas atas, layar tinggi menyisakan ruang kosong menganga; tanpa
+   * batas bawah, kepulauannya mengecil sampai tidak terbaca.
+   */
+  min-height: clamp(600px, calc(100vh - 232px), 800px);
+}
+
+.hero-copy {
+  pointer-events: auto;
+}
+
+/*
+ * Lebar kolom teks mengikuti proporsi layar, bukan angka tetap.
+ *
+ * Dengan lebar tetap 780px, di layar 1440-1600 kolom teks menempati 54-48%
+ * lebar layar sementara Jawa berada di sekitar 51% — blok statistik bertabrakan
+ * dengan gugus proyek, dan tabrakan itu bukan cuma soal tampilan: lapisan teks
+ * benar-benar menahan klik pada penanda di bawahnya. Pada 46vw kolom teks selalu
+ * berhenti sebelum Jawa, dan pada 1920px batasnya tetap 780px supaya baris
+ * judul tidak melebar tanpa kendali.
+ */
+.hero-copy {
+  max-width: min(780px, 46vw);
+  pointer-events: auto;
+  padding: 80px 0;
+}
+
+.eyebrow {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: var(--color-muted);
+}
+
+/*
+ * Ukuran judul dibatasi oleh lebar kolomnya, bukan oleh selera. Pada 86px,
+ * "Pantau pembangunan." butuh sekitar 935px; pada 76px ia butuh 829px. Kolom
+ * selebar 780px hanya muat sampai 70px, dan di angka itu judul tetap dua baris.
+ */
+.hero-title {
+  margin: 18px 0 0;
+  font-size: clamp(38px, 4.05vw, 70px);
+  font-weight: 600;
+  line-height: 1.04;
+  letter-spacing: -0.03em;
+  color: var(--color-ink);
+}
+
+.hero-lede {
+  margin: 22px 0 0;
+  font-size: clamp(17px, 1.04vw, 20px);
+  line-height: 1.62;
+  max-width: 46ch;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-top: 30px;
+}
+
+/* Tombol: proporsi sengaja, sudut 4px sesuai DESIGN.md, dan gerak hover hanya
+   pada transform serta warna supaya tidak memicu perhitungan tata letak. */
+.btn-primary,
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 52px;
+  padding: 0 26px;
+  border-radius: 4px;
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.btn-primary {
+  background: var(--color-accent);
+  color: #ffffff;
+  transition: background-color 0.18s ease;
+}
+
+.btn-primary:hover {
+  background: var(--color-accent-strong);
+}
+
+.btn-primary .btn-arrow {
+  transition: transform 0.18s ease;
+}
+
+.btn-primary:hover .btn-arrow {
+  transform: translateX(3px);
+}
+
+.btn-secondary {
+  border: 1px solid var(--color-control-border);
+  color: var(--color-ink);
+  transition:
+    border-color 0.18s ease,
+    color 0.18s ease;
+}
+
+.btn-secondary:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+/*
+ * Peta geospasial.
+ *
+ * Warna dan garis dipisahkan per peran supaya bisa dibaca satu per satu:
+ * laut, negara tetangga (konteks pucat), daratan Indonesia, garis provinsi,
+ * garis pantai, titik koordinat asli, dan penanda interaktif.
+ */
+.hero-map-neighbours path {
+  fill: #eef3fb;
+  stroke: #d7dfee;
+  stroke-width: 0.6;
+}
+
+.hero-map-land-mass {
+  fill: url(#land-fill);
+}
+
+.hero-map-province {
+  fill: none;
+  stroke: #b0c2e0;
+  stroke-width: 0.85;
+}
+
+/* Garis pantai: satu jalur tipis tajam di atas satu jalur lebih lebar yang
+   lembut. Yang lebar berperan sebagai cahaya tepi, bukan sebagai bayangan. */
+.hero-map-coastline {
+  fill: none;
+  stroke: #5f80f5;
+  stroke-width: 1.6;
+  stroke-opacity: 0.7;
+  filter: drop-shadow(0 0 5px rgb(75 51 224 / 0.4));
+}
+
+.hero-map-anchors circle {
+  fill: #2f3a52;
+  fill-opacity: 0.75;
+}
+
+.hero-map-leaders line {
+  stroke: #7d8fb5;
+  stroke-width: 0.7;
+  stroke-dasharray: 3 3;
+  stroke-opacity: 0.85;
+}
+
+/* Gugus proyek: satu tombol untuk 18 proyek yang menempati satu titik. */
+.hero-map-cluster {
+  cursor: pointer;
+}
+
+.cluster-ring-outer {
+  fill: rgb(75 51 224 / 0.06);
+  stroke: rgb(75 51 224 / 0.35);
+  stroke-width: 1;
+}
+
+.cluster-ring-inner {
+  fill: rgb(75 51 224 / 0.1);
+  stroke: rgb(75 51 224 / 0.5);
+  stroke-width: 1;
+}
+
+.cluster-core {
+  fill: var(--color-accent);
+}
+
+.cluster-count {
+  fill: #ffffff;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  text-anchor: middle;
+  font-variant-numeric: tabular-nums;
+}
+
+.cluster-caption {
+  fill: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  text-anchor: middle;
+}
+
+.cluster-hint {
+  fill: var(--color-muted);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  text-anchor: middle;
+}
+
+.hero-map-cluster:focus-visible .cluster-ring-outer,
+.hero-map-cluster:hover .cluster-ring-outer {
+  stroke: var(--color-accent);
+  stroke-width: 1.6;
+}
+
+.hero-map-nodes .hero-map-node {
+  cursor: pointer;
+}
+
+.node-focus-ring {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 2;
+  opacity: 0;
+  transition: opacity 0.16s ease;
+}
+
+.hero-map-node[data-active="true"] .node-focus-ring,
+.hero-map-node:focus-visible .node-focus-ring {
+  opacity: 1;
+}
+
+.hero-map-node .node-halo {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 2;
+}
+
+.hero-map-node:focus {
+  outline: none;
+}
+
+/* Keterangan dan legenda peta. Ditempatkan di dalam hero, bukan di luar,
+   supaya terbaca sebagai bagian dari visualisasi. */
+.hero-map-overlay {
+  position: absolute;
+  right: 32px;
+  bottom: 26px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  max-width: 560px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.hero-map-legend {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--color-body);
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.hero-map-caption {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  /* Warna badan, bukan warna terpudar: kalimat ini menyatakan bahwa posisi
+     penanda digeser dan bahwa cakupan datanya satu kota. Keterangan yang
+     menentukan tafsir tidak boleh jadi teks paling sulit dibaca di halaman. */
+  color: var(--color-body);
+  max-width: 46ch;
+}
+
+.hero-map-close {
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--color-control-border);
+  border-radius: 4px;
+  background: #ffffff;
+  font-size: 12.5px;
+  color: var(--color-ink);
+  cursor: pointer;
+  transition:
+    border-color 0.16s ease,
+    color 0.16s ease;
+}
+
+.hero-map-close:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+/* Keterangan saat satu penanda disorot atau difokuskan. */
+.hero-map-hover {
+  position: absolute;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  z-index: 5;
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 14px;
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-card);
+  background: rgb(255 255 255 / 0.96);
+  font-size: 12.5px;
+  box-shadow: 0 4px 14px rgb(16 24 40 / 0.08);
+}
+
+.hero-map-hover[data-visible="true"] {
+  display: flex;
+}
+
+/*
+ * Panel detail proyek: menempati ruang kosong di kanan bawah peta, bukan
+ * menempel pada penandanya. Kartu yang mengikuti penanda selalu menutupi
+ * penanda lain di kipasan — dan penanda yang tertutup itu justru bagian dari
+ * data yang sedang dijelaskan.
+ */
+.hero-map-popover {
+  position: absolute;
+  right: 32px;
+  bottom: 88px;
+  z-index: 6;
+  width: 300px;
+  padding: 14px 16px 16px;
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-panel);
+  background: #ffffff;
+  box-shadow: 0 10px 28px rgb(16 24 40 / 0.14);
+}
+
+.popover-close {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  background: none;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+
+.popover-close:hover {
+  color: var(--color-ink);
+}
+
+.popover-kecamatan {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--color-muted);
+}
+
+.popover-title {
+  margin: 4px 0 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--color-ink);
+  padding-right: 18px;
+}
+
+.popover-status {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.popover-values {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-hairline);
+}
+
+.popover-values dt {
+  font-size: 11px;
+  color: var(--color-muted);
+}
+
+.popover-values dd {
+  margin: 3px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.popover-link {
+  display: inline-block;
+  margin-top: 12px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-accent);
+}
+
+.popover-link:hover {
+  color: var(--color-accent-strong);
+  text-decoration: underline;
+}
+
+/* Header: ringan, sejajar dengan lebar hero, dengan pemisah tipis saja. */
+.site-header {
+  position: relative;
+  z-index: 20;
+  border-bottom: 1px solid var(--color-hairline);
+  /* Latar pekat, bukan kaca: header ini tidak melayang di atas konten, jadi
+     efek blur hanya akan menambah biaya render tanpa menambah arti. */
+  background: var(--color-canvas);
+}
+
+.site-header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  height: 72px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  text-decoration: none;
+  color: var(--color-ink);
+}
+
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 4px;
+  background: var(--color-accent);
+}
+
+.brand-name {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.site-nav {
+  display: flex;
+  align-items: center;
+  gap: 30px;
+  margin-left: auto;
+}
+
+.nav-link {
+  font-size: 14.5px;
+  color: var(--color-body);
+  text-decoration: none;
+  transition: color 0.16s ease;
+}
+
+.nav-link:hover {
+  color: var(--color-ink);
+}
+
+/* Tombol utama versi ringkas untuk header: proporsi dan warna yang sama
+   dengan tombol di hero, hanya tingginya yang menyesuaikan baris navigasi. */
+.btn-compact {
+  height: 40px;
+  padding: 0 18px;
+  font-size: 14px;
+}
+
+/* Pemberitahuan data simulasi: tetap ada, tapi tidak mengambil alih halaman.
+   Teksnya sejajar dengan tepi kiri wadah konten, jadi ia terbaca sebagai
+   keterangan sistem, bukan sebagai baris yang mengambang di tengah. */
+.simulation-notice {
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-hairline);
+}
+
+.simulation-notice p {
+  margin: 0;
+  padding: 7px 0;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.005em;
+  color: var(--color-muted);
+}
+
+@media (max-width: 900px) {
+  .site-nav {
+    gap: 18px;
+  }
+}
+
+/*
+ * Di ponsel, tautan navigasi disembunyikan tetapi tombol utama tetap ada.
+ * Di layar sekecil ini justru aksi utamanya yang paling dibutuhkan, bukan
+ * daftar tautan yang semuanya menuju halaman yang sama.
+ */
+@media (max-width: 640px) {
+  .site-nav {
+    display: none;
+  }
+
+  .site-header-inner {
+    height: 64px;
+  }
+}
+
+/*
+ * Statistik: satu baris tepat di bawah CTA, susunan seperti referensi.
+ * Bukan empat kartu mengambang — hanya angka yang dipisahkan garis tipis,
+ * dengan nilai asli dari basis data.
+ */
+.hero-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 34px 0 0;
+  padding-top: 22px;
+  border-top: 1px solid var(--color-hairline);
+}
+
+.hero-stats > div {
+  padding-right: 22px;
+  border-right: 1px solid var(--color-hairline);
+}
+
+.hero-stats > div:last-child {
+  border-right: 0;
+}
+
+.hero-stats dt {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--color-muted);
+}
+
+.hero-stats dd {
+  margin: 6px 0 0;
+  /*
+   * Nilai seperti "Rp16,2 miliar" tidak boleh pecah dua baris: satu nilai yang
+   * terbelah membuat keempat kolom kehilangan garis dasarnya, dan angka yang
+   * berbaris rapi adalah satu-satunya alasan susunan ini terbaca sebagai tabel.
+   */
+  white-space: nowrap;
+  font-size: clamp(22px, 1.45vw, 30px);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.hero-stats dd.is-alert {
+  color: var(--color-status-anomali);
+}
+
+/* Label statistik paling penting ikut diberi warna, bukan hanya angkanya:
+   "perlu perhatian" adalah satu-satunya angka di sini yang meminta tindakan. */
+.hero-stats > div.is-alert dt {
+  color: var(--color-status-anomali);
+  font-weight: 600;
+}
+
+/*
+ * Di bawah 1100px, peta tidak lagi berada di belakang teks: ia keluar dari
+ * lapisan belakang dan menjadi blok tersendiri di bawah kolom teks, dengan
+ * tinggi pasti. Alasannya bukan estetika — teks 13-20px di atas peta yang
+ * rapat tidak bisa dibaca di layar sempit, dan masker pekat selebar layar
+ * hanya akan menutupi seluruh visualisasinya.
+ */
+@media (max-width: 1100px) {
+  .hero {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .hero-inner {
+    order: 1;
+    align-items: start;
+    min-height: 0;
+  }
+
+  .hero-copy {
+    max-width: none;
+    padding: 36px 0 4px;
+  }
+
+  .hero-visual {
+    order: 2;
+    position: relative;
+    inset: auto;
+    height: 500px;
+  }
+
+  /* Masker arah tidak diperlukan lagi karena teks dan peta tidak lagi bertumpuk. */
+  .hero-text-mask {
+    display: none;
+  }
+
+  .hero-map-overlay {
+    right: 32px;
+    left: 32px;
+    bottom: 18px;
+    justify-content: flex-start;
+    max-width: none;
+  }
+
+  /* Di layar sempit, detail proyek tampil sebagai panel bawah: popover yang
+     mengikuti posisi penanda akan keluar dari layar. */
+  .hero-map-popover {
+    left: 12px !important;
+    right: 12px;
+    top: auto !important;
+    bottom: 12px;
+    width: auto;
+    transform: none;
+  }
+
+  .hero-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hero-stats > div {
+    padding: 0 16px 0 0;
+  }
+
+  .hero-stats > div:nth-child(2n) {
+    border-right: 0;
+  }
+
+  .hero-stats > div:nth-child(n + 3) {
+    margin-top: 18px;
+  }
+}
+
+@media (max-width: 640px) {
+  .hero-title {
+    font-size: clamp(32px, 8.6vw, 40px);
+  }
+
+  .hero-visual {
+    height: 430px;
+  }
+
+  .hero-map-overlay {
+    left: 20px;
+    right: 20px;
+  }
+
+  .hero-map-caption {
+    font-size: 11px;
+  }
+}
+
+/*
+ * Peta Leaflet. Wadahnya harus punya tinggi pasti, karena Leaflet menghitung
+ * ukuran ubin dari tinggi elemen induknya.
+ */
+.map-canvas {
+  height: 100%;
+  width: 100%;
+  background-color: var(--color-surface);
+}
+
+.map-canvas .leaflet-container {
+  font-family: var(--font-sans);
+}
+
+.map-canvas .leaflet-popup-content-wrapper {
+  border-radius: var(--radius-card);
+  color: var(--color-body);
+}
+
+.map-canvas .leaflet-popup-content {
+  margin: 12px 14px;
+  line-height: 1.45;
+}
+
+.map-canvas .leaflet-control-attribution {
+  background: rgb(255 255 255 / 0.82);
+  color: var(--color-muted);
+  font-size: 11px;
+}

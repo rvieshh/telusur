@@ -1,0 +1,190 @@
+import { sql } from "drizzle-orm";
+import {
+  bigint,
+  boolean,
+  check,
+  doublePrecision,
+  index,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  smallint,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+
+export const projectCategory = pgEnum("project_category", [
+  "JALAN",
+  "DRAINASE",
+  "SEKOLAH",
+  "DANA_DESA",
+]);
+
+export const monitoringStatus = pgEnum("monitoring_status", [
+  "MENUNGGU_VERIFIKASI",
+  "WAJAR",
+  "WASPADA",
+  "ANOMALI",
+]);
+
+export const evidenceClass = pgEnum("evidence_class", ["LAYAK", "PERLU_TINJAUAN", "LEMAH"]);
+
+export const sourceVerificationStatus = pgEnum("source_verification_status", [
+  "SIMULASI",
+  "TERVERIFIKASI",
+  "BELUM_TERVERIFIKASI",
+]);
+
+export const auditEventType = pgEnum("audit_event_type", [
+  "PROJECT_CREATED",
+  "SOURCE_UPDATED",
+  "REPORT_SUBMITTED",
+  "REPORT_HIDDEN",
+  "REPORT_RESTORED",
+  "STATUS_CHANGED",
+]);
+
+export const projects = pgTable(
+  "projects",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    slug: text("slug").notNull(),
+    name: text("name").notNull(),
+    category: projectCategory("category").notNull(),
+    kecamatan: text("kecamatan").notNull(),
+    desa: text("desa").notNull(),
+    latitude: doublePrecision("latitude").notNull(),
+    longitude: doublePrecision("longitude").notNull(),
+    budgetAllocation: bigint("budget_allocation", { mode: "number" }).notNull(),
+    paymentRealization: bigint("payment_realization", { mode: "number" }).notNull(),
+    contractor: text("contractor").notNull(),
+    fundingSource: text("funding_source").notNull(),
+    startDate: timestamp("start_date", { withTimezone: true }).notNull(),
+    endDate: timestamp("end_date", { withTimezone: true }).notNull(),
+    officialProgress: smallint("official_progress").notNull(),
+    description: text("description").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("projects_slug_key").on(table.slug),
+    index("projects_kecamatan_index").on(table.kecamatan),
+    index("projects_category_index").on(table.category),
+    check("projects_official_progress_range", sql`${table.officialProgress} between 0 and 100`),
+    check("projects_budget_positive", sql`${table.budgetAllocation} > 0`),
+    check("projects_realization_within_budget", sql`${table.paymentRealization} between 0 and ${table.budgetAllocation}`),
+    check("projects_end_after_start", sql`${table.endDate} > ${table.startDate}`),
+  ],
+);
+
+export const projectSources = pgTable(
+  "project_sources",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    sourceName: text("source_name").notNull(),
+    sourceUrl: text("source_url").notNull(),
+    publishedAt: timestamp("published_at", { withTimezone: true }),
+    lastVerifiedAt: timestamp("last_verified_at", { withTimezone: true }).notNull(),
+    verificationStatus: sourceVerificationStatus("verification_status").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("project_sources_project_index").on(table.projectId)],
+);
+
+export const reports = pgTable(
+  "reports",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    claimedProgress: smallint("claimed_progress").notNull(),
+    latitude: doublePrecision("latitude"),
+    longitude: doublePrecision("longitude"),
+    distanceMeters: doublePrecision("distance_meters"),
+    takenAt: timestamp("taken_at", { withTimezone: true }),
+    note: text("note"),
+    isAnonymous: boolean("is_anonymous").notNull().default(false),
+    pseudonym: text("pseudonym"),
+    evidenceClass: evidenceClass("evidence_class").notNull(),
+    evidenceWeight: doublePrecision("evidence_weight").notNull(),
+    duplicateOfReportId: uuid("duplicate_of_report_id"),
+    deviceTokenHash: text("device_token_hash").notNull(),
+    isPubliclyVisible: boolean("is_publicly_visible").notNull().default(true),
+    moderationNote: text("moderation_note"),
+    submittedAt: timestamp("submitted_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("reports_project_index").on(table.projectId),
+    index("reports_project_device_index").on(table.projectId, table.deviceTokenHash),
+    check("reports_claimed_progress_range", sql`${table.claimedProgress} between 0 and 100`),
+  ],
+);
+
+export const reportPhotos = pgTable(
+  "report_photos",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    reportId: uuid("report_id")
+      .notNull()
+      .references(() => reports.id, { onDelete: "cascade" }),
+    storageKey: text("storage_key").notNull(),
+    byteSize: integer("byte_size").notNull(),
+    sha256Hash: text("sha256_hash").notNull(),
+    perceptualHash: text("perceptual_hash").notNull(),
+    metadataJson: jsonb("metadata_json").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("report_photos_report_index").on(table.reportId),
+    index("report_photos_sha256_index").on(table.sha256Hash),
+    uniqueIndex("report_photos_storage_key_key").on(table.storageKey),
+  ],
+);
+
+export const monitoringSnapshots = pgTable(
+  "monitoring_snapshots",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    officialProgress: smallint("official_progress").notNull(),
+    expectedProgress: smallint("expected_progress").notNull(),
+    communityProgress: doublePrecision("community_progress"),
+    progressGap: doublePrecision("progress_gap"),
+    status: monitoringStatus("status").notNull(),
+    eligibleReportCount: integer("eligible_report_count").notNull(),
+    eligibleDeviceCount: integer("eligible_device_count").notNull(),
+    flags: text("flags").array().notNull(),
+    explanation: text("explanation").notNull(),
+    computedAt: timestamp("computed_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("monitoring_snapshots_project_index").on(table.projectId, table.computedAt)],
+);
+
+export const statusLog = pgTable(
+  "status_log",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    sequence: bigint("sequence", { mode: "number" }).notNull(),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "restrict" }),
+    eventType: auditEventType("event_type").notNull(),
+    payload: jsonb("payload").notNull(),
+    previousHash: text("previous_hash").notNull(),
+    entryHash: text("entry_hash").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("status_log_project_sequence_key").on(table.projectId, table.sequence),
+    index("status_log_project_index").on(table.projectId, table.sequence),
+  ],
+);

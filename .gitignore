@@ -1,0 +1,20 @@
+# dependencies
+node_modules/
+
+# next build output
+.next/
+out/
+next-env.d.ts
+
+# environment
+.env
+.env.local
+.env.*.local
+
+# evidence storage (local adapter)
+storage/
+
+# misc
+*.log
+.DS_Store
+tsconfig.tsbuildinfo
