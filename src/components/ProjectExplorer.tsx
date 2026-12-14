@@ -64,6 +64,14 @@ export function ProjectExplorer({ projects }: { projects: ProjectListItem[] }) {
    * dilepas, bukan sebagai kendali yang selalu memakan ruang.
    */
   const [locationFilter, setLocationFilter] = useState("SEMUA");
+  /*
+   * Penyaring status jamak dari bagian ringkasan ("perlu perhatian" = anomali +
+   * waspada). Kotak pilih status hanya bisa satu nilai, jadi permintaan jamak
+   * disimpan terpisah dan ditampilkan sebagai penanda yang bisa dilepas — sama
+   * seperti penyaring lokasi di atas. Dengan begitu tampilan kotak pilih yang
+   * sudah disetujui tidak berubah, dan tidak ada sistem penyaring kedua.
+   */
+  const [statusSetFilter, setStatusSetFilter] = useState<MonitoringStatus[] | null>(null);
 
   useEffect(() => {
     function handleProjectSelected(event: Event) {
@@ -106,6 +114,28 @@ export function ProjectExplorer({ projects }: { projects: ProjectListItem[] }) {
   }, [selectedProjectId]);
 
   useEffect(() => {
+    function handleStatusFilter(event: Event) {
+      const detail = (event as CustomEvent<{ statuses?: MonitoringStatus[] }>).detail;
+      const statuses = detail?.statuses;
+      if (!Array.isArray(statuses) || statuses.length === 0) {
+        return;
+      }
+      const tunggal = statuses[0];
+      if (statuses.length === 1 && tunggal !== undefined) {
+        // Satu status: pakai penyaring yang sudah ada, tanpa penanda tambahan.
+        setStatusFilter(tunggal);
+        setStatusSetFilter(null);
+        return;
+      }
+      // Lebih dari satu: kotak pilih dikosongkan, penanda yang berlaku.
+      setStatusFilter("SEMUA");
+      setStatusSetFilter(statuses);
+    }
+    window.addEventListener("telusur:filter-status", handleStatusFilter);
+    return () => window.removeEventListener("telusur:filter-status", handleStatusFilter);
+  }, []);
+
+  useEffect(() => {
     function handleLocationFilter(event: Event) {
       const detail = (event as CustomEvent<{ locationId: string }>).detail;
       if (detail?.locationId) {
@@ -125,6 +155,8 @@ export function ProjectExplorer({ projects }: { projects: ProjectListItem[] }) {
     const needle = searchText.trim().toLowerCase();
 
     return projects.filter((project) => {
+      const matchesStatusSet =
+        statusSetFilter === null || statusSetFilter.includes(project.status);
       const matchesSearch =
         needle.length === 0 ||
         project.name.toLowerCase().includes(needle) ||
@@ -139,9 +171,16 @@ export function ProjectExplorer({ projects }: { projects: ProjectListItem[] }) {
       const matchesLocation =
         locationFilter === "SEMUA" || locationForProject(project)?.id === locationFilter;
 
-      return matchesSearch && matchesStatus && matchesCategory && matchesKecamatan && matchesLocation;
+      return (
+        matchesSearch &&
+        matchesStatus &&
+        matchesStatusSet &&
+        matchesCategory &&
+        matchesKecamatan &&
+        matchesLocation
+      );
     });
-  }, [projects, searchText, statusFilter, categoryFilter, kecamatanFilter, locationFilter]);
+  }, [projects, searchText, statusFilter, statusSetFilter, categoryFilter, kecamatanFilter, locationFilter]);
 
   const mapProjects: MapProject[] = visibleProjects.map((project) => ({
     id: project.id,
@@ -161,7 +200,8 @@ export function ProjectExplorer({ projects }: { projects: ProjectListItem[] }) {
     statusFilter !== "SEMUA" ||
     categoryFilter !== "SEMUA" ||
     kecamatanFilter !== "SEMUA" ||
-    locationFilter !== "SEMUA";
+    locationFilter !== "SEMUA" ||
+    statusSetFilter !== null;
 
   const activeLocation = monitoredLocations.find((location) => location.id === locationFilter);
 
@@ -180,6 +220,7 @@ export function ProjectExplorer({ projects }: { projects: ProjectListItem[] }) {
     setCategoryFilter("SEMUA");
     setKecamatanFilter("SEMUA");
     setLocationFilter("SEMUA");
+    setStatusSetFilter(null);
   }
 
   return (
@@ -236,6 +277,23 @@ export function ProjectExplorer({ projects }: { projects: ProjectListItem[] }) {
             ]}
           />
         </div>
+
+        {statusSetFilter !== null && (
+          <div className="filter-chip">
+            <span className="filter-chip-label">Perlu perhatian</span>
+            <span className="filter-chip-value">
+              {statusSetFilter.map((status) => statusPresentation[status].label).join(" + ")}
+            </span>
+            <button
+              type="button"
+              className="filter-chip-clear"
+              onClick={() => setStatusSetFilter(null)}
+              aria-label="Hapus filter perlu perhatian"
+            >
+              Hapus
+            </button>
+          </div>
+        )}
 
         {activeLocation !== undefined && (
           <div className="filter-chip">

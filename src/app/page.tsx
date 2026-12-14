@@ -105,8 +105,7 @@ export default async function HomePage() {
       <section id="ringkasan" className="site-section">
         <div className="layout">
           <SectionHeading title="Ringkasan pemantauan">
-            Rekap dari data yang sama dengan yang ada di peta, supaya tidak ada dua angka yang
-            berbeda untuk hal yang sama.
+            Lihat kondisi proyek publik dan selisih antara progres resmi dengan bukti lapangan.
           </SectionHeading>
           <StatusSummary projects={projects} />
         </div>

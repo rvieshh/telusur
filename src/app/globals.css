@@ -2665,6 +2665,442 @@ html[data-tema-siap="true"] select {
   }
 }
 
+/* ─────────────────────────────────────────────────────────────────────────
+ * Ringkasan pemantauan (bagian 04)
+ *
+ * Bagian ini menyajikan angka, bukan kartu. Batas antarblok ditandai jarak dan
+ * ukuran huruf, bukan garis atau kotak: kotak pembungkus di sini hanya akan
+ * menambah garis yang tidak menjelaskan apa pun.
+ * ───────────────────────────────────────────────────────────────────────── */
+
+.monitor {
+  margin-top: 56px;
+}
+
+/* Tiga angka pokok sebagai satu deret mendatar, tanpa kotak masing-masing. */
+.monitor-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 32px 72px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.monitor-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* Keterangan di dalam metrik tidak boleh mengubah susunannya: nilai dan
+   labelnya tetap bertumpuk seperti tanpa keterangan. */
+.monitor-metric .tip,
+.monitor-metric .tip-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.monitor-metric-value {
+  font-size: 32px;
+  /* Tinggi baris dipatok: tanpa ini, nilai yang berada di dalam pembungkus
+     keterangan mendapat tinggi baris warisan yang berbeda, sehingga ketiga
+     angka pokok tidak sejajar. */
+  line-height: 1.15;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.monitor-metric-label {
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
+/*
+ * Dua kolom analitis: sebaran status (sekitar 35%) dan selisih terbesar
+ * (sekitar 65%). Di layar sempit keduanya bertumpuk dengan jarak yang sama
+ * seperti jarak antarbagian, jadi tidak terasa seperti panel terpisah.
+ */
+.monitor-columns {
+  display: grid;
+  gap: 56px;
+  margin-top: 64px;
+}
+
+@media (min-width: 1024px) {
+  .monitor-columns {
+    grid-template-columns: minmax(0, 35fr) minmax(0, 65fr);
+    gap: 80px;
+    margin-top: 80px;
+  }
+}
+
+.monitor-block {
+  min-width: 0;
+}
+
+.monitor-block-title {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--color-ink);
+}
+
+.monitor-block-note {
+  margin-top: 6px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--color-muted);
+}
+
+.monitor-link {
+  color: var(--color-accent-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* ── Batang sebaran bersegmen ────────────────────────────────────────────── */
+
+.distribution {
+  display: flex;
+  gap: 2px;
+  height: 12px;
+  margin-top: 18px;
+  border-radius: 9999px;
+  overflow: hidden;
+  background: var(--color-control-border);
+}
+
+/* Lebar tiap segmen mengikuti jumlah proyeknya lewat flex-grow pada tombolnya. */
+.distribution-segment {
+  flex: 1 1 auto;
+  min-width: 3px;
+  display: flex;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transition: opacity 160ms ease-out;
+}
+
+/* Keterangan mengisi tombolnya, jadi bentuknya tidak mengubah lebar segmen. */
+.distribution-segment .tip,
+.distribution-segment .tip-inner {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.distribution-segment-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.distribution-segment:hover {
+  opacity: 0.82;
+}
+
+.distribution-segment:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.distribution-legend {
+  display: flex;
+  flex-direction: column;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.distribution-item {
+  display: flex;
+  width: 100%;
+  padding: 7px 10px;
+  margin-inline: -10px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  font-family: var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 160ms ease-out;
+}
+
+.distribution-item .tip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.distribution-item .tip-inner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.distribution-item:hover:not(:disabled) {
+  background: var(--color-surface-hover);
+}
+
+.distribution-item[disabled] {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.distribution-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+}
+
+.distribution-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 13px;
+  /* Nama status tidak boleh patah baris: satu baris legenda = satu status. */
+  white-space: nowrap;
+  color: var(--color-ink);
+}
+
+.distribution-count {
+  font-size: 13px;
+  color: var(--color-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.distribution-share {
+  min-width: 40px;
+  font-size: 12.5px;
+  color: var(--color-muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Selisih progres terbesar ────────────────────────────────────────────── */
+
+.gap-list {
+  display: flex;
+  flex-direction: column;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/*
+ * Barisnya tombol, bukan kartu: seluruh baris bisa ditekan untuk membuka
+ * proyeknya di peta. Batas antar baris ditandai jarak dan sorotan latar saat
+ * penunjuk mengarah, bukan garis pemisah.
+ */
+.gap-row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: calc(100% + 24px);
+  margin-inline: -12px;
+  padding: 16px 12px;
+  border: 0;
+  border-radius: var(--radius-card);
+  background: none;
+  font-family: var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 160ms ease-out;
+}
+
+.gap-row:hover {
+  background: var(--color-surface-hover);
+}
+
+.gap-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.gap-name {
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-ink);
+}
+
+.gap-value {
+  flex: none;
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.gap-meta {
+  margin-top: -4px;
+  font-size: 12.5px;
+  color: var(--color-muted);
+}
+
+.gap-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.gap-bar-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.gap-bar-label {
+  font-size: 11.5px;
+  color: var(--color-muted);
+}
+
+.gap-bar-value {
+  font-size: 11.5px;
+  color: var(--color-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.gap-bar-track {
+  display: block;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--color-control-border);
+  overflow: hidden;
+}
+
+.gap-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 9999px;
+  transition: width 180ms ease-out;
+}
+
+/* Progres resmi netral; estimasi warga memakai aksen. Aksen tidak dipakai untuk
+   angka selisih, karena warna status yang menjelaskan tingkat persoalan. */
+.gap-bar-fill-resmi {
+  background: var(--color-body);
+}
+
+.gap-bar-fill-warga {
+  background: var(--color-accent);
+}
+
+/* Tautan tindakan, bukan tombol besar. */
+.section-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 22px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent-text);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 160ms ease-out;
+}
+
+.section-action:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ── Keterangan kecil (tooltip) ──────────────────────────────────────────── */
+
+.tip {
+  position: relative;
+  display: inline-flex;
+}
+
+.tip-bubble {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: var(--z-tooltip);
+  width: max-content;
+  max-width: 240px;
+  padding: 7px 10px;
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-raised);
+  color: var(--color-ink);
+  font-size: 12px;
+  line-height: 1.45;
+  box-shadow: 0 10px 24px rgb(0 0 0 / 0.26);
+  pointer-events: none;
+  /* Tersembunyi sampai pemicunya disentuh atau difokus. */
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 160ms ease-out,
+    visibility 160ms;
+}
+
+/*
+ * Kemunculan diatur dari sisi PEMICU, bukan dari sisi keterangannya: keterangan
+ * di dalam tombol tidak akan pernah tahu tombolnya difokus.
+ *   .tip:hover / :focus-within  -> keterangan yang membungkus isi
+ *   button:hover / :focus-within > .tip -> keterangan yang ada di dalam tombol
+ */
+.tip:hover > .tip-bubble,
+.tip:focus-within > .tip-bubble,
+button:hover > .tip > .tip-bubble,
+button:focus-within > .tip > .tip-bubble {
+  opacity: 1;
+  visibility: visible;
+}
+
+/*
+ * Peralihan warna ikut tema, sama seperti bagian lain halaman. Didaftarkan
+ * terpisah supaya daftar panjang milik bagian lama tidak perlu disentuh.
+ */
+html[data-tema-siap="true"] .monitor-metric-value,
+html[data-tema-siap="true"] .monitor-metric-label,
+html[data-tema-siap="true"] .monitor-block-title,
+html[data-tema-siap="true"] .monitor-block-note,
+html[data-tema-siap="true"] .distribution-item,
+html[data-tema-siap="true"] .distribution-name,
+html[data-tema-siap="true"] .distribution-count,
+html[data-tema-siap="true"] .distribution-share,
+html[data-tema-siap="true"] .gap-row,
+html[data-tema-siap="true"] .gap-name,
+html[data-tema-siap="true"] .gap-meta,
+html[data-tema-siap="true"] .gap-bar-label,
+html[data-tema-siap="true"] .gap-bar-value,
+html[data-tema-siap="true"] .gap-bar-track,
+html[data-tema-siap="true"] .section-action,
+html[data-tema-siap="true"] .tip-bubble {
+  transition:
+    background-color 200ms ease-out,
+    color 200ms ease-out,
+    border-color 200ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .monitor-metric-value,
+  .distribution-segment,
+  .distribution-item,
+  .gap-row,
+  .gap-bar-fill,
+  .section-action,
+  .tip-bubble {
+    transition: none;
+    animation: none;
+  }
+}
+
 /* ═════════════════════════════════════════════════════════════════════════
  * Penyesuaian Leaflet — WAJIB DI LUAR @layer
  *
