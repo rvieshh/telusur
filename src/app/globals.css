@@ -251,6 +251,20 @@
   --z-modal: 60;
   --z-modal-dropdown: 70;
   --z-toast: 80;
+
+  /*
+   * Tinggi area lengket di puncak halaman: header + bar pemberitahuan.
+   *
+   * Dipakai bersama oleh header, bar pemberitahuan, dan kolom lengket di
+   * bagian ringkasan. Sebelumnya angka 56px dan 44px ditulis berulang di
+   * tempat berbeda; kalau salah satunya berubah, kolom lengket akan meleset
+   * tanpa ada yang tahu. Sekarang satu tempat.
+   */
+  --header-height: 56px;
+  --announcement-height: 44px;
+  /* Jarak napas di bawah area lengket saat kolom ringkasan berhenti. */
+  --sticky-breathing: 28px;
+  --sticky-offset: calc(var(--header-height) + var(--announcement-height) + var(--sticky-breathing));
 }
 
 /*
@@ -632,7 +646,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 24px;
-  height: 56px;
+  height: var(--header-height);
 }
 
 .brand {
@@ -709,7 +723,7 @@
    * tingginya boleh berubah di layar sempit tanpa menggeser header.
    */
   position: sticky;
-  top: 56px;
+  top: var(--header-height);
   z-index: var(--z-sticky);
   background: var(--color-announce-bg);
   border-bottom: 1px solid var(--color-announce-border);
@@ -721,7 +735,7 @@
   justify-content: center;
   flex-wrap: wrap;
   gap: 6px;
-  min-height: 44px;
+  min-height: var(--announcement-height);
   padding: 8px 32px;
   text-align: center;
   font-size: 14px;
@@ -2741,6 +2755,31 @@ html[data-tema-siap="true"] select {
 
 .monitor-block {
   min-width: 0;
+}
+
+/*
+ * Kolom sebaran status tidak direntangkan setinggi kolom kanan. Tanpa ini,
+ * kotaknya ikut setinggi daftar selisih (sekitar 870px) padahal isinya jauh
+ * lebih pendek, jadi sisi kiri tampak kosong saat halaman digulir.
+ */
+.monitor-sticky {
+  align-self: start;
+}
+
+/*
+ * Lengket hanya saat dua kolom benar-benar tampil DAN tinggi layar cukup untuk
+ * memuat seluruh isinya sekaligus. Kalau isinya tidak muat, kolom lengket
+ * justru memotong dirinya sendiri — jadi di situ kembali ke aliran dokumen
+ * biasa (dan itu termasuk tablet serta ponsel, yang memang bertumpuk).
+ *
+ * `top` memakai token tinggi area lengket, bukan angka tetap, supaya kolom ini
+ * selalu berhenti tepat di bawah bar pemberitahuan.
+ */
+@media (min-width: 1024px) and (min-height: 700px) {
+  .monitor-sticky {
+    position: sticky;
+    top: var(--sticky-offset);
+  }
 }
 
 .monitor-block-title {

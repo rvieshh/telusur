@@ -150,7 +150,7 @@ function StatusDistribution({
   const rendered = statusDisplayOrder.filter((status) => (countsByStatus.get(status) ?? 0) > 0);
 
   return (
-    <section className="monitor-block" aria-labelledby="sebaran-status-judul">
+    <section className="monitor-block monitor-sticky" aria-labelledby="sebaran-status-judul">
       <h3 className="monitor-block-title" id="sebaran-status-judul">
         Sebaran status
       </h3>
