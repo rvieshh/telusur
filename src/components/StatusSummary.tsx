@@ -63,7 +63,8 @@ export function StatusSummary({ projects }: { projects: ProjectListItem[] }) {
           })}
         </ul>
 
-        <dl className="mt-6 space-y-2 border-t border-hairline pt-5 text-[13px]">
+        {/* Tanpa garis pemisah di atas: batasnya ditandai jarak, bukan garis. */}
+        <dl className="mt-7 space-y-2 text-[13px]">
           <div className="flex items-baseline justify-between gap-3">
             <dt className="text-muted">Total pagu dipantau</dt>
             <dd className="text-ink tabular-nums">{formatRupiah(totalBudget)}</dd>

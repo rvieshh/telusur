@@ -415,17 +415,28 @@
   padding: 8px 32px;
   text-align: center;
   font-size: 14px;
-  color: var(--color-body);
+  /*
+   * Putih, bukan abu-abu pudar. Bar ini menyatakan hal yang wajib dibaca
+   * pengunjung (datanya simulasi), jadi ia harus terbaca dengan yakin.
+   * Latar, tinggi, ukuran, dan perataan tidak berubah.
+   */
+  color: var(--color-ink);
 }
 
 .announcement a {
   color: var(--color-link);
   font-weight: 500;
-  text-decoration: none;
+  /* Garis bawah tipis yang menempel pada teksnya, sesuai referensi. Warnanya
+     versi redup dari warna tautan, lalu menguat saat disentuh kursor. */
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  text-decoration-color: rgb(102 153 255 / 0.5);
+  transition: text-decoration-color 180ms ease-out;
 }
 
 .announcement a:hover {
-  text-decoration: underline;
+  text-decoration-color: var(--color-link);
 }
 
 /* ─────────────────────────────────────────────────────────────────────────
@@ -435,7 +446,10 @@
   position: relative;
   overflow: hidden;
   background: var(--color-canvas);
-  border-bottom: 1px solid var(--color-hairline);
+  /* Tanpa garis bawah: halaman depan satu kanvas, jadi batas antar bagian
+     ditandai jarak dan tipografi, bukan garis. Garis fungsional (header, bar
+     pemberitahuan, tombol, input, popover, kartu proyek, tabel, kontrol peta)
+     tetap ada. */
 }
 
 .hero-stage-inner {
@@ -589,47 +603,53 @@
   color: var(--color-status-anomali);
 }
 
-/* Strip kategori di dasar lipatan pertama — pengganti deretan logo pelanggan
-   di referensi. Ikon dan label monokrom, tanpa kartu, tanpa klaim seolah
-   ini mitra atau dukungan resmi instansi mana pun. */
-.hero-category-strip {
+/*
+ * Deretan prinsip produk di dasar lipatan pertama.
+ *
+ * Menggantikan deretan kategori proyek. Bentuknya meniru peran deretan logo
+ * mitra di referensi — satu baris mendatar, monokrom, tanpa kartu — tetapi
+ * isinya prinsip kerja Telusur, bukan logo pihak lain.
+ *
+ * Yang TIDAK ada di sini, sesuai permintaan: kartu, latar, garis, pemisah
+ * tegak, lencana, angka, judul bagian, dan efek hover. Baris ini statis.
+ */
+.hero-principles-wrap {
+  /* `auto` menahan baris ini di dasar lipatan pertama pada layar tinggi,
+     sementara jarak minimumnya diatur padding. */
   margin-top: auto;
-  max-width: none;
-  padding: 26px 96px 30px;
-  border-top: 1px solid var(--color-hairline);
-  position: relative;
-  z-index: 3;
-  /* Isinya keterangan, bukan kendali: klik diteruskan ke simpul di baliknya. */
-  pointer-events: none;
+  padding: 48px 96px 28px;
 }
 
-.hero-category-row {
+.hero-principles {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 16px 48px;
+  /* Sebaran rata sepanjang lebar konten, dengan jarak mendatar yang lega. */
+  justify-content: space-between;
+  gap: 20px 48px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.category-item {
+.principle-item {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
-  font-size: 13.5px;
+  gap: 11px;
+  /* Berat optis ikon dan teks dijaga seimbang: goresan ikon 1,6 dan bobot teks
+     650 dengan warna yang sama-sama redup. */
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
   color: var(--color-body);
   white-space: nowrap;
 }
 
-.category-item svg {
-  width: 20px;
-  height: 20px;
+.principle-item svg {
+  width: 26px;
+  height: 26px;
+  flex: none;
   stroke: currentColor;
-  color: var(--color-muted);
-  opacity: 0.95;
-}
-
-.category-count {
-  color: var(--color-muted);
-  font-variant-numeric: tabular-nums;
 }
 
 /* ─────────────────────────────────────────────────────────────────────────
@@ -802,12 +822,19 @@
    `spacing.section` (48px) dari DESIGN.md, dengan garis pemisah tipis sebagai
    satu-satunya penanda batas — tanpa bayangan dan tanpa kotak pembungkus. */
 .site-section {
-  padding: 48px 0;
-  border-bottom: 1px solid var(--color-hairline);
+  padding: 72px 0;
+}
+
+/* Bagian pertama setelah hero diberi jarak lebih besar: deretan prinsip di
+   dasar lipatan pertama butuh ruang 80-112px sebelum isi berikutnya mulai.
+   Digabung dengan padding bawah deretan prinsip (28px), jarak nyatanya
+   sekitar 108px. */
+.hero-stage + .site-section {
+  padding-top: 80px;
 }
 
 .site-section:last-of-type {
-  border-bottom: 0;
+  padding-bottom: 88px;
 }
 
 /* ─────────────────────────────────────────────────────────────────────────
@@ -832,11 +859,11 @@
     min-height: 700px;
   }
 
-  .hero-category-strip {
-    padding: 16px 32px 18px;
+  .hero-principles-wrap {
+    padding: 40px 32px 24px;
   }
 
-  .hero-category-row {
+  .hero-principles {
     justify-content: flex-start;
   }
 
@@ -865,9 +892,27 @@
     height: 300px;
   }
 
-  .hero-category-strip {
+  .hero-principles-wrap {
     order: 3;
-    padding: 16px 20px 20px;
+    padding: 32px 20px 22px;
+  }
+
+  /* Dua kolom seimbang di ponsel; jaraknya lega supaya tidak terasa sesak,
+     dan tidak ada yang melebar sampai menimbulkan gulir mendatar. */
+  .hero-principles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 20px;
+  }
+
+  .principle-item {
+    font-size: 15px;
+    white-space: normal;
+  }
+
+  .principle-item svg {
+    width: 22px;
+    height: 22px;
   }
 
   .hero-title {
@@ -889,11 +934,4 @@
     gap: 16px 20px;
   }
 
-  .hero-category-row {
-    gap: 12px 18px;
-  }
-
-  .category-item {
-    font-size: 12.5px;
-  }
 }

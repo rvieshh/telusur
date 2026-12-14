@@ -1,9 +1,8 @@
-import { CategoryStrip } from "@/components/hero/CategoryStrip";
 import { HeroStage } from "@/components/hero/HeroStage";
+import { ProductPrinciples } from "@/components/hero/ProductPrinciples";
 import { ProjectExplorer } from "@/components/ProjectExplorer";
 import { StatusSummary } from "@/components/StatusSummary";
 import { buildHeroMap } from "@/geospatial/shapes";
-import type { ProjectCategory } from "@/domain/types";
 import { formatBudgetShort } from "@/projects/format";
 import { listProjects } from "@/projects/queries";
 
@@ -24,16 +23,6 @@ export default async function HomePage() {
   const waitingCount = projects.filter(
     (project) => project.status === "MENUNGGU_VERIFIKASI",
   ).length;
-
-  const categoryCounts: Record<ProjectCategory, number> = {
-    JALAN: 0,
-    DRAINASE: 0,
-    SEKOLAH: 0,
-    DANA_DESA: 0,
-  };
-  for (const project of projects) {
-    categoryCounts[project.category] += 1;
-  }
 
   /*
    * Bentuk kepulauan, jalur provinsi, dan koordinat penanda dihitung di server
@@ -92,8 +81,13 @@ export default async function HomePage() {
             </dl>
           </div>
 
-          <div className="shell hero-category-strip">
-            <CategoryStrip counts={categoryCounts} />
+          {/*
+            Deretan prinsip produk menggantikan deretan kategori yang dulu ada di
+            sini. Kategorinya tetap tersedia di bilah filter bagian peta — di
+            tempatnya memang berfungsi — bukan di halaman depan.
+          */}
+          <div className="shell hero-principles-wrap">
+            <ProductPrinciples />
           </div>
         </div>
       </section>
