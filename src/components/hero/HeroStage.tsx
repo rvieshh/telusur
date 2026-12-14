@@ -45,6 +45,43 @@ const REGIONAL_WINDOW_RADIUS = 96;
 
 type Camera = { centerX: number; centerY: number; scale: number };
 
+/**
+ * Mengambil bidang partikel dari bentuk daratan.
+ *
+ * Dipanggil sekali saja per data peta — hasilnya tidak bergantung pada ukuran
+ * layar maupun posisi kamera. Pengujian "titik ini di dalam bentuk atau bukan"
+ * memakai kanvas penguji tersendiri, bukan kanvas yang terlihat: kanvas tampilan
+ * berubah ukuran (misalnya saat berpindah ke tata letak layar sempit), dan
+ * pengambilan ulang di tengah perubahan ukuran bisa menghasilkan bidang kosong.
+ */
+function buildFieldsForMap(
+  map: HeroMap,
+  target: { current: { national: ParticleField | null; regional: ParticleField | null } },
+): void {
+  const sampler = document.createElement("canvas");
+  sampler.width = 16;
+  sampler.height = 16;
+  const samplerContext = sampler.getContext("2d");
+  if (samplerContext === null) {
+    return;
+  }
+
+  const landPath = new Path2D(map.nationalPath);
+  target.current.national = sampleLandParticles(samplerContext, landPath, {
+    spacing: NATIONAL_PARTICLE_SPACING,
+    bounds: map.landBounds,
+  });
+  target.current.regional = sampleLandParticles(samplerContext, landPath, {
+    spacing: REGIONAL_PARTICLE_SPACING,
+    bounds: {
+      minimumX: map.cluster.x - REGIONAL_WINDOW_RADIUS,
+      minimumY: map.cluster.y - REGIONAL_WINDOW_RADIUS,
+      maximumX: map.cluster.x + REGIONAL_WINDOW_RADIUS,
+      maximumY: map.cluster.y + REGIONAL_WINDOW_RADIUS,
+    },
+  });
+}
+
 export function HeroStage({ map }: { map: HeroMap }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -58,6 +95,13 @@ export function HeroStage({ map }: { map: HeroMap }) {
   const [mode, setMode] = useState<HeroMode>("national");
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
+  /*
+   * Di layar sempit, konten editorial memakai bagian atas hero dan peta harus
+   * hidup di ruang yang tersisa di bawahnya. Karena itu peta diberi skala dan
+   * titik tengahnya sendiri di layar kecil: tanpa itu, seluruh kepulauan
+   * dipetakan ke lebar 390px — bentuknya tak terbaca — dan tertimbun tombol.
+   */
+  const [isCompact, setIsCompact] = useState(false);
 
   const openNode = useMemo(
     () => map.nodes.find((node) => node.id === openId) ?? null,
@@ -70,6 +114,15 @@ export function HeroStage({ map }: { map: HeroMap }) {
   }, []);
 
   /* Escape menutup detail proyek dari mana pun fokus berada. */
+  /* Keterangan ini yang menentukan apakah peta memakai bingkai layar sempit. */
+  useEffect(() => {
+    const query = window.matchMedia("(max-width: 700px)");
+    const sync = () => setIsCompact(query.matches);
+    sync();
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, []);
+
   useEffect(() => {
     if (openId === null) {
       return;
@@ -114,30 +167,6 @@ export function HeroStage({ map }: { map: HeroMap }) {
     let elapsedSeconds = 0;
     let cssWidth = 0;
     let cssHeight = 0;
-
-    /*
-     * Partikel diambil sekali dari bentuk daratan yang sama dengan yang
-     * digambar di peta halaman. Lapisan nasional memakai kisi lebih jarang,
-     * lapisan Jawa Tengah memakai kisi rapat pada jendela kecil di sekitar
-     * gugus — sehingga kepadatan visualnya tetap sebanding di kedua skala.
-     */
-    function buildFields() {
-      const landPath = new Path2D(map.nationalPath);
-      const bounds = map.landBounds;
-      fieldsRef.current.national = sampleLandParticles(context, landPath, {
-        spacing: NATIONAL_PARTICLE_SPACING,
-        bounds,
-      });
-      fieldsRef.current.regional = sampleLandParticles(context, landPath, {
-        spacing: REGIONAL_PARTICLE_SPACING,
-        bounds: {
-          minimumX: map.cluster.x - REGIONAL_WINDOW_RADIUS,
-          minimumY: map.cluster.y - REGIONAL_WINDOW_RADIUS,
-          maximumX: map.cluster.x + REGIONAL_WINDOW_RADIUS,
-          maximumY: map.cluster.y + REGIONAL_WINDOW_RADIUS,
-        },
-      });
-    }
 
     function resize() {
       const bounds = container.getBoundingClientRect();
@@ -240,6 +269,17 @@ export function HeroStage({ map }: { map: HeroMap }) {
       };
     }
 
+    /*
+     * Bingkai kamera untuk tampilan nasional. Di layar sempit, kepulauan
+     * diperbesar sedikit dan digeser ke bawah — ke ruang yang memang
+     * disediakan di bawah konten editorial.
+     */
+    function nationalCameraTarget(): Camera {
+      return isCompact
+        ? { centerX: map.viewWidth / 2, centerY: map.viewHeight / 2 + 62, scale: 1.45 }
+        : { centerX: map.viewWidth / 2, centerY: map.viewHeight / 2, scale: 1 };
+    }
+
     function step(timestamp: number) {
       if (isDisposed) {
         return;
@@ -252,7 +292,7 @@ export function HeroStage({ map }: { map: HeroMap }) {
       const target: Camera =
         mode === "regional"
           ? { centerX: map.regional.centerX, centerY: map.regional.centerY, scale: map.regional.scale }
-          : { centerX: map.viewWidth / 2, centerY: map.viewHeight / 2, scale: 1 };
+          : nationalCameraTarget();
 
       // Interpolasi eksponensial: nilainya mendekati target tanpa pernah
       // melompat, dan tidak ada durasi tetap yang bisa terasa tersendat.
@@ -288,7 +328,7 @@ export function HeroStage({ map }: { map: HeroMap }) {
         const target =
           mode === "regional"
             ? { centerX: map.regional.centerX, centerY: map.regional.centerY, scale: map.regional.scale }
-            : { centerX: map.viewWidth / 2, centerY: map.viewHeight / 2, scale: 1 };
+            : nationalCameraTarget();
         camera.centerX = target.centerX;
         camera.centerY = target.centerY;
         camera.scale = target.scale;
@@ -325,7 +365,7 @@ export function HeroStage({ map }: { map: HeroMap }) {
     document.addEventListener("visibilitychange", syncAnimation);
     container.addEventListener("pointermove", handlePointerMove);
 
-    buildFields();
+    buildFieldsForMap(map, fieldsRef);
     resize();
     syncAnimation();
 
@@ -340,7 +380,7 @@ export function HeroStage({ map }: { map: HeroMap }) {
       document.removeEventListener("visibilitychange", syncAnimation);
       container.removeEventListener("pointermove", handlePointerMove);
     };
-  }, [map, mode]);
+  }, [map, mode, isCompact]);
 
   /** Membuka proyek yang sama di peta proyek, bukan ke halaman yang belum ada. */
   function openInMap(projectId: string) {

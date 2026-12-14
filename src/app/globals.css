@@ -892,11 +892,13 @@
   }
 
   .hero-editorial {
-    padding: 44px 32px 24px;
+    /* Ruang bawah yang disengaja: peta partikel hidup di sini, bukan di
+       belakang tombol-tombol. */
+    padding: 44px 32px 104px;
   }
 
   .hero-stage-inner {
-    min-height: 560px;
+    min-height: 700px;
   }
 
   .hero-category-strip {
