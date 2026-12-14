@@ -254,3 +254,52 @@ Aturannya:
 - **Uji kacanya dengan piksel**: potong area yang sama saat permukaan terbuka dan
   tertutup, lalu bandingkan simpangan pikselnya. Simpangan yang tinggal seperempat
   atau lebih berarti benar tembus; mendekati nol berarti permukaannya pekat.
+
+---
+
+## 13. Peta interaktif (Leaflet): kestabilan interaksi
+
+- **Penanda digambar sekali per proyek, lalu diselaraskan — bukan dibongkar dan
+  dibuat ulang.** Yang mempertahankan identitas penanda adalah id proyek. Efek
+  penyelaras TIDAK boleh punya `selectedProjectId` di daftar dependensinya:
+  itulah yang dulu membuat satu klik membongkar 18 penanda, membuat penanda baru
+  muncul di posisi yang dihitung saat peta masih bergerak (kedipan, penanda
+  terlihat berpindah) dan penanda terpilih sesaat tampak membesar.
+- **Ukuran penanda tetap.** Keadaan terpilih ditandai **cincin di luar penanda**
+  (`circleMarker` tanpa isi), bukan radius yang diperbesar. Warna status penanda
+  tidak pernah berubah demi menandai pilihan.
+- ⛔ **Jangan pernah menganimasikan posisi/ukuran penanda lewat CSS.** Posisi
+  penanda milik Leaflet. Yang boleh dianimasikan hanya atribut presentasi seperti
+  `stroke-opacity` pada cincin. Tidak ada `transition: all`, dan tidak ada
+  `transform` di elemen yang diposisikan Leaflet.
+- **Callback disimpan di ref.** Kalau handler pilihan dipasang langsung ke
+  penanda, identitas fungsi yang berubah membuat penanda dipasang ulang. Simpan
+  di ref dan panggil dari sana.
+- **Memilih proyek tidak mengubah zoom.** Kamera hanya digeser bila penanda atau
+  popupnya keluar dari area yang terlihat. `fitBounds` hanya untuk tindakan yang
+  disengaja: bingkai awal dan tombol "Semua proyek".
+- **Satu sistem kamera saja.** `autoPan` popup dimatikan; kamera digerakkan satu
+  tempat. Dua pengendali kamera menghasilkan peta yang mendarat di tempat salah.
+- **Hitung pusat baru di ruang piksel absolut** (`project` / `unproject`),
+  hubungannya pasti: titik di layar = piksel penanda - piksel pusat + setengah
+  ukuran peta. ⛔ Jangan menebak arah `panBy`: pada dua percobaan, tanda yang
+  ditebak salah dan penanda justru bergerak menjauh.
+- **Area aman diturunkan dari ukuran popup yang sebenarnya** (diukur, bukan
+  diperkirakan), dan popup dibatasi `maxWidth`/`maxHeight` mengikuti ukuran peta
+  supaya di peta sempit popupnya masih punya ruang untuk masuk. Kotak area aman
+  yang terbalik (batas atas di bawah batas bawah) harus dibatalkan, bukan
+  diserahkan ke perhitungan.
+- **Satu instance popup dipakai ulang** untuk semua proyek. Menutup dan membuka
+  popup baru setiap kali menghasilkan popup bayangan yang saling menumpuk.
+- **Pilihan yang menang adalah yang paling baru.** Popup ditutup pengguna → yang
+  dihapus adalah pilihan yang identitasnya cocok saat itu (`current === id`), bukan
+  nilai yang tertangkap saat popup lama dibuka.
+- **Baris daftar yang terpilih digeser dengan `scrollTop` wadahnya**, bukan
+  `scrollIntoView`. Yang terakhir bisa menggeser seluruh halaman dan memulai
+  animasi baru setiap kali pilihan berubah. Hover dan terpilih harus terbaca
+  berbeda (terpilih memakai garis aksen), kalau tidak akan terlihat seperti dua
+  baris terpilih sekaligus.
+- **Uji dengan interaksi cepat dan berulang.** Yang diukur: jumlah simpul penanda
+  yang DIBUAT (harus nol), atribut `d` penanda sebelum/sesudah (harus identik),
+  jumlah popup di DOM (maksimal satu), jumlah baris terpilih (tepat satu), dan
+  apakah penanda + popup selalu masuk area peta untuk setiap proyek.

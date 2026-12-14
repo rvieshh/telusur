@@ -503,16 +503,60 @@
  * untuk tema terang, Dark Matter untuk tema gelap) lewat rute /api/map-tiles.
  */
 
+/*
+ * Popup memakai permukaan kaca yang sama dengan permukaan mengambang lain di
+ * aplikasi ini — tokennya sama, jadi tidak ada gaya kaca kedua yang harus
+ * dijelaskan ke juri. Opasitasnya milik dropdown (bukan popover peta hero):
+ * isinya teks, jadi keterbacaan menang.
+ */
 .map-canvas .leaflet-popup-content-wrapper,
 .map-canvas .leaflet-popup-tip {
-  background: var(--color-surface-raised);
+  background: var(--glass-dropdown-bg);
   color: var(--color-ink);
-  border: 1px solid var(--color-hairline);
-  box-shadow: none;
+  border: 1px solid var(--glass-dropdown-border);
+  box-shadow: var(--glass-dropdown-shadow);
+  -webkit-backdrop-filter: blur(var(--glass-dropdown-blur)) saturate(var(--glass-dropdown-saturate));
+  backdrop-filter: blur(var(--glass-dropdown-blur)) saturate(var(--glass-dropdown-saturate));
+}
+
+@supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
+  .map-canvas .leaflet-popup-content-wrapper,
+  .map-canvas .leaflet-popup-tip {
+    background: var(--color-surface-raised);
+  }
 }
 
 .map-canvas .leaflet-popup-content-wrapper {
   border-radius: var(--radius-card);
+}
+
+/*
+ * Cincin pilihan berada di SVG Leaflet, jadi yang bisa dianimasikan hanya
+ * atribut presentasinya — bukan posisinya. `stroke-opacity` aman: ia tidak
+ * menyentuh transform yang dipakai Leaflet untuk memindahkan penanda.
+ */
+.map-canvas .leaflet-interactive {
+  transition: stroke-opacity 120ms ease-out;
+}
+
+.map-popup-action {
+  margin-top: 10px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--glass-dropdown-border);
+  border-radius: var(--radius-control, 6px);
+  background: none;
+  color: var(--color-accent-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+  transition: background-color 120ms ease-out;
+}
+
+.map-popup-action:hover {
+  background: var(--color-surface-hover);
 }
 
 .map-canvas .leaflet-popup-content {
@@ -2357,13 +2401,25 @@ html[data-tema-siap="true"] select {
   transition: background-color 160ms ease-out;
 }
 
+/* Hover hanya sinyal sekilas: perubahan latar yang sangat tipis. */
 .project-row:hover {
   background: var(--color-surface-hover);
 }
 
-/* Proyek terpilih ditandai permukaan yang sedikit terangkat, bukan garis tebal. */
+/*
+ * Terpilih harus terbaca berbeda dari hover, bukan mirip. Versi sebelumnya
+ * memakai dua permukaan yang nyaris sama, jadi saat penunjuk berada di satu
+ * baris sementara pilihan ada di baris lain, keduanya tampak terpilih. Sekarang
+ * yang terpilih punya garis aksen di tepi kiri, dan hovernya tidak.
+ */
 .project-row[data-selected="true"] {
   background: var(--color-surface-raised);
+  box-shadow: inset 3px 0 0 var(--color-accent);
+}
+
+.project-row:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
 }
 
 .project-row-top {

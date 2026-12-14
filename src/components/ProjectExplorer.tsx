@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { MapProject } from "@/components/ProjectMap";
 import { Select } from "@/components/ui/Select";
@@ -50,6 +50,7 @@ type CategoryFilter = ProjectCategory | "SEMUA";
 
 export function ProjectExplorer({ projects }: { projects: ProjectListItem[] }) {
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
+  const listRef = useRef<HTMLUListElement | null>(null);
   const [searchText, setSearchText] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("SEMUA");
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>("SEMUA");
@@ -74,6 +75,35 @@ export function ProjectExplorer({ projects }: { projects: ProjectListItem[] }) {
     window.addEventListener("telusur:select-project", handleProjectSelected);
     return () => window.removeEventListener("telusur:select-project", handleProjectSelected);
   }, []);
+
+  /*
+   * Baris terpilih dijaga terlihat di dalam daftarnya sendiri.
+   *
+   * Yang digeser hanya `scrollTop` wadah daftar, bukan `scrollIntoView`: yang
+   * terakhir itu bisa menggeser seluruh halaman sekaligus dan memulai animasi
+   * gulir yang baru setiap kali pilihan berubah. Di sini tidak ada animasi sama
+   * sekali, jadi memilih proyek berturut-turut cepat tidak menumpuk gerakan.
+   */
+  useEffect(() => {
+    if (selectedProjectId === null) {
+      return;
+    }
+    const list = listRef.current;
+    if (list === null) {
+      return;
+    }
+    const row = list.querySelector<HTMLElement>(`[data-project-id="${CSS.escape(selectedProjectId)}"]`);
+    if (row === null) {
+      return;
+    }
+    const listRect = list.getBoundingClientRect();
+    const rowRect = row.getBoundingClientRect();
+    if (rowRect.top < listRect.top) {
+      list.scrollTop -= listRect.top - rowRect.top + 8;
+    } else if (rowRect.bottom > listRect.bottom) {
+      list.scrollTop += rowRect.bottom - listRect.bottom + 8;
+    }
+  }, [selectedProjectId]);
 
   useEffect(() => {
     function handleLocationFilter(event: Event) {
@@ -236,6 +266,15 @@ export function ProjectExplorer({ projects }: { projects: ProjectListItem[] }) {
             projects={mapProjects}
             selectedProjectId={selectedProjectId}
             onSelectProject={setSelectedProjectId}
+            /*
+             * Popup ditutup pengguna. Pembandingan identitas dilakukan di sini:
+             * peristiwa tutup dari popup LAMA tidak boleh menghapus pilihan yang
+             * lebih baru. Karena itu yang diubah adalah state saat ini, bukan
+             * nilai yang tertangkap saat penutupan terjadi.
+             */
+            onDismissProject={(projectId) =>
+              setSelectedProjectId((current) => (current === projectId ? null : current))
+            }
           />
         </div>
 
@@ -253,13 +292,16 @@ export function ProjectExplorer({ projects }: { projects: ProjectListItem[] }) {
               melihat proyek lainnya.
             </p>
           ) : (
-            <ul className="explorer-list">
+            <ul className="explorer-list" ref={listRef}>
               {visibleProjects.map((project) => (
                 <li key={project.id}>
                   <ProjectRow
                     project={project}
                     isSelected={project.id === selectedProjectId}
                     onSelect={() => setSelectedProjectId(project.id)}
+                    /* Penanda identitas: dipakai penyelarasan gulir dan diuji
+                       langsung oleh pengujian peramban. */
+                    projectId={project.id}
                   />
                 </li>
               ))}
@@ -305,10 +347,12 @@ function ProjectRow({
   project,
   isSelected,
   onSelect,
+  projectId,
 }: {
   project: ProjectListItem;
   isSelected: boolean;
   onSelect: () => void;
+  projectId: string;
 }) {
   const presentation = statusPresentation[project.status];
   const hasEstimate = project.communityProgress !== null;
@@ -319,6 +363,7 @@ function ProjectRow({
       onClick={onSelect}
       aria-pressed={isSelected}
       className="project-row"
+      data-project-id={projectId}
       data-selected={isSelected ? "true" : "false"}
     >
       <span className="project-row-top">
