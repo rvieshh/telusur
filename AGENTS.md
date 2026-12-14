@@ -194,3 +194,63 @@ ditanya juri.
   paksa, CPU diperlambat, keempat kombinasi sistem × pilihan tersimpan, dan
   perekaman bingkai layar. Hitung berapa kali `data-theme` ditulis SETELAH cat
   pertama — harus nol.
+
+---
+
+## 11. Arsitektur lapisan mengambang
+
+Seluruh tumpukan mengambang memakai satu daftar token di `:root` (`globals.css`).
+Angka boleh berubah; **urutannya** yang bermakna:
+
+| Lapisan | Token | Isi |
+| --- | --- | --- |
+| isi halaman | `--z-base` | teks, kartu, peta, grafik |
+| peta | `--z-map` | konteks tumpukan sendiri |
+| kontrol peta | `--z-map-control` | tombol zoom, keterangan |
+| dropdown halaman | `--z-dropdown` | select, popover, menu |
+| navigasi lengket | `--z-sticky` | header + bar pemberitahuan |
+| latar modal | `--z-modal-backdrop` | peredup seluruh layar |
+| isi modal | `--z-modal` | palet pencarian, dialog |
+| dropdown di modal | `--z-modal-dropdown` | select dari dalam modal |
+| pemberitahuan | `--z-toast` | notifikasi sekilas |
+
+Aturannya:
+
+- ⛔ **Jangan menaikkan z-index satu komponen untuk menang dari komponen lain.**
+  Kalau ada yang tertutup, berarti konteks tumpukannya salah tempat.
+- **Setiap permukaan yang dirender di dalam pohon komponen bisa terkunci di
+  konteks tumpukan leluhurnya.** Palet pencarian dulu tertimpa bar pemberitahuan
+  bukan karena z-index-nya kecil, tapi karena ia anak dari `<header>` yang punya
+  konteks tumpukan sendiri: di dalamnya, z-index berapa pun tidak menolong.
+  Perbaikannya portal ke `<body>`.
+- **Dropdown halaman sengaja di bawah navigasi lengket.** Daftar pilihan menutup
+  diri saat halaman digulir, jadi tidak ada yang perlu menang dari header.
+- **Konteks peta diisolasi** (`.explorer-map { isolation: isolate }`), sehingga
+  angka internal Leaflet (200-1000) tidak pernah bertabrakan dengan lapisan
+  aplikasi.
+- Wadah modal memakai lapisan **peredup**, dan panelnya memakai lapisan **modal**:
+  kalau keduanya bernomor di dalam wadah yang sama, peredupnya justru melukis di
+  atas panel dan seluruh modal ikut teredupkan.
+
+## 12. Daftar pilihan & permukaan kaca
+
+- ⛔ **`<select>` bawaan tidak dipakai** untuk menu yang terlihat. Tampilannya
+  ditentukan sistem operasi dan tidak bisa disetel dari CSS.
+- Daftar pilihan memakai `ul[role=listbox]` + `aria-activedescendant`, **dirender
+  lewat portal ke `<body>`** (bebas dari rantai konteks tumpukan dan dari
+  `overflow: hidden` leluhur).
+- **Menutup saat halaman digulir** (`capture: true`), bukan ikut menempel ke
+  pemicunya. Gulir DI DALAM daftar tidak menutup. Fokus tidak dipindahkan saat
+  penutupan karena gulir — memindahkannya menyentak pengguna.
+- Ruang untuk membuka ke atas dihitung dengan mengurangkan area lengket dari
+  penanda `data-sticky-overlay`; ⛔ daftar tidak boleh menutupi header.
+- Saat menutup: `pointer-events: none` dipasang **segera** supaya sisa animasi
+  tidak menangkap klik. Durasi: buka 160ms, tutup 120ms.
+- **Permukaan kaca** memakai `background: rgb(... / 0.72)` + `backdrop-filter`,
+  ⛔ bukan `opacity` pada elemennya (itu ikut memudarkan teks dan ikon).
+- Dua kelompok kaca dan keduanya disengaja: popover peta hero (0,26 + 6px, titik
+  peta harus tetap terlihat) dan dropdown (0,72 + 20px, keterbacaan menang).
+- Wajib ada cadangan pekat di `@supports not (backdrop-filter)`.
+- **Uji kacanya dengan piksel**: potong area yang sama saat permukaan terbuka dan
+  tertutup, lalu bandingkan simpangan pikselnya. Simpangan yang tinggal seperempat
+  atau lebih berarti benar tembus; mendekati nol berarti permukaannya pekat.

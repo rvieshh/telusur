@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 /**
  * Pencarian global: tombol pemicu di header + palet perintah.
@@ -96,6 +97,33 @@ export function GlobalSearch() {
     }
   }, [isOpen]);
 
+  /*
+   * Kunci gulir latar selama palet terbuka.
+   *
+   * `overflow: hidden` pada <body> memang menahan gulir, tetapi menghilangkan
+   * bilah gulirnya sekaligus — dan itu menggeser seluruh tata letak sekitar
+   * 15px tepat saat palet dibuka. Karena itu lebar bilah gulir diukur lebih
+   * dulu lalu diganti sebagai padding, jadi tidak ada yang bergerak. Posisi
+   * gulir halaman tidak disentuh sama sekali, jadi ia pulih sendiri saat
+   * dikunci dan dilepas.
+   */
+  useEffect(() => {
+    if (!isOpen) {
+      return;
+    }
+    const lebarBilahGulir = window.innerWidth - document.documentElement.clientWidth;
+    const overflowLama = document.body.style.overflow;
+    const paddingLama = document.body.style.paddingRight;
+    document.body.style.overflow = "hidden";
+    if (lebarBilahGulir > 0) {
+      document.body.style.paddingRight = `${lebarBilahGulir}px`;
+    }
+    return () => {
+      document.body.style.overflow = overflowLama;
+      document.body.style.paddingRight = paddingLama;
+    };
+  }, [isOpen]);
+
   // Ambil hasil dari rute pencarian. Setiap ketikan baru membatalkan permintaan
   // yang masih berjalan, supaya hasil lama tidak sempat menimpa hasil baru.
   useEffect(() => {
@@ -175,9 +203,6 @@ export function GlobalSearch() {
       if (item !== undefined) {
         activate(item);
       }
-    } else if (event.key === "Escape") {
-      event.preventDefault();
-      close();
     }
   }
 
@@ -207,6 +232,36 @@ export function GlobalSearch() {
     node?.scrollIntoView({ block: "nearest" });
   }, [activeIndex]);
 
+  /*
+   * Fokus dijaga di dalam palet selama terbuka. Tanpa ini, menekan Tab akan
+   * membawa fokus ke isi halaman di belakang peredup — pengguna papan tombol
+   * jadi bisa menekan tombol yang tidak terlihat.
+   */
+  function jagaFokus(event: React.KeyboardEvent<HTMLDivElement>) {
+    if (event.key !== "Tab") {
+      return;
+    }
+    const panel = panelRef.current;
+    if (panel === null) {
+      return;
+    }
+    const fokusable = [...panel.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    )];
+    const pertama = fokusable[0];
+    const terakhir = fokusable[fokusable.length - 1];
+    if (pertama === undefined || terakhir === undefined) {
+      return;
+    }
+    if (event.shiftKey && document.activeElement === pertama) {
+      event.preventDefault();
+      terakhir.focus();
+    } else if (!event.shiftKey && document.activeElement === terakhir) {
+      event.preventDefault();
+      pertama.focus();
+    }
+  }
+
   let runningIndex = -1;
 
   return (
@@ -225,19 +280,32 @@ export function GlobalSearch() {
         <kbd className="search-trigger-key">{shortcut}</kbd>
       </button>
 
-      {isOpen && (
-        <div className="command-layer">
-          {/* Latar gelap tipis. Klik di sini termasuk "klik di luar" dan
-              ditangani oleh pendengar pointerdown di atas. */}
-          <div className="command-backdrop" aria-hidden="true" />
+      {isOpen &&
+        createPortal(
+          <div className="command-layer">
+            {/* Latar peredup. Klik di sini menutup palet. */}
+            <div className="command-backdrop" aria-hidden="true" onClick={close} />
 
-          <div
-            ref={panelRef}
-            className="command-panel"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Pencarian global"
-          >
+            <div
+              ref={panelRef}
+              className="command-panel"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Pencarian global"
+              /*
+               * Escape dijaga di tingkat panel, bukan di kolom input. Fokus bisa
+               * berada di salah satu hasil (Tab masuk ke sana), dan saat itu
+               * belum ada penangan di kolom input — Escape jadi tidak bereaksi
+               * padahal palet jelas-jelas terbuka.
+               */
+              onKeyDown={(event) => {
+                jagaFokus(event);
+                if (event.key === "Escape") {
+                  event.preventDefault();
+                  close();
+                }
+              }}
+            >
             <div className="command-input-row">
               <SearchIcon />
               <input
@@ -330,9 +398,10 @@ export function GlobalSearch() {
                 {status === "memuat" ? "Mencari..." : `${flatItems.length} hasil`}
               </span>
             </div>
-          </div>
-        </div>
-      )}
+            </div>
+          </div>,
+          document.body,
+        )}
     </>
   );
 }

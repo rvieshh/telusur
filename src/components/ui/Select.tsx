@@ -14,25 +14,37 @@ import { createPortal } from "react-dom";
  * Mengapa bukan div biasa: daftar pilihan yang dibuat dari `div` kehilangan
  * seluruh perilaku papan tombol dan pembaca layar. Di sini yang dipakai tetap
  * elemen semantik — `button` untuk pemicu dan `ul[role=listbox]` dengan
- * `aria-activedescendant` untuk daftarnya — jadi panah, Enter, Escape, Home,
- * dan End bekerja seperti pada pilihan bawaan, sementara tampilannya milik kita.
+ * `aria-activedescendant` untuk daftarnya.
  *
- * Mengapa daftarnya dirender lewat portal ke `<body>`:
- *   Hasil pemeriksaan DOM: tidak ada satu pun leluhur antara daftar dan <html>
- *   yang membentuk konteks tumpukan. Akibatnya `z-index` daftar bertarung
- *   langsung di akar halaman melawan pane Leaflet (200 sampai 1000), dan
- *   daftarnya selalu kalah — tertutup peta. Menaikkan angkanya sampai menang
- *   hanya menambal gejala: setiap komponen baru akan mengulang perang yang sama.
- *   Lewat portal, daftarnya keluar dari rantai itu: posisinya `fixed`, tidak
- *   bisa dipotong `overflow: hidden` milik leluhur mana pun, dan lapisannya
- *   memakai satu token semantik (`--z-dropdown`).
+ * ─── Tiga keputusan perilaku yang penting ────────────────────────────────
+ *
+ * 1. PORTAL. Daftarnya dirender ke `<body>`, bukan di dalam komponen. Hasil
+ *    pemeriksaan DOM: tidak ada leluhur antara daftar dan <html> yang membentuk
+ *    konteks tumpukan, sehingga daftarnya bertarung langsung di akar halaman
+ *    melawan pane Leaflet (200-1000) dan selalu kalah. Lewat portal, ia keluar
+ *    dari rantai itu, tidak bisa dipotong `overflow: hidden` leluhur, dan
+ *    lapisannya cukup memakai satu token (`--z-dropdown`).
+ *
+ * 2. MENUTUP SAAT HALAMAN DIGULIR, bukan ikut bergerak. Daftar yang mengikuti
+ *    pemicunya saat halaman digulir akan mengambang melewati header lengket, dan
+ *    itu terlihat seperti kesalahan. Karena itu setiap gulir di luar daftar
+ *    menutupnya. Gulir DI DALAM daftar (untuk daftar panjang) tidak menutup.
+ *
+ * 3. TIDAK MENEMPEL DI BAWAH HEADER. Ruang di atas pemicu dihitung dengan
+ *    mengurangkan area lengket (`[data-sticky-overlay]`), jadi daftar tidak
+ *    pernah menutupi header saat dibuka ke atas.
  */
+
 export type SelectOption<T extends string> = { value: T; label: string };
 
-/** Perkiraan tinggi daftar terpanjang di aplikasi ini (kecamatan), untuk
- *  menentukan apakah daftar perlu dibuka ke atas. */
+/** Perkiraan tinggi daftar terpanjang, untuk menentukan arah buka. */
 const LIST_MAXIMUM_HEIGHT = 264;
+/** Jarak aman dari tepi jendela. */
 const VIEWPORT_MARGIN = 8;
+/** Lama animasi menutup, harus sama dengan durasi di globals.css. */
+const CLOSE_ANIMATION_MS = 120;
+
+type Fase = "tutup" | "buka" | "menutup";
 
 export function Select<T extends string>({
   label,
@@ -41,20 +53,22 @@ export function Select<T extends string>({
   onChange,
   /** Dipakai saat label tidak ditampilkan; jadi nama tombolnya untuk pembaca layar. */
   hideLabel = false,
+  /**
+   * Lapisan daftarnya. "halaman" untuk daftar yang menempel ke isi halaman,
+   * "modal" untuk daftar yang dibuka dari dalam dialog — di dalam modal, daftar
+   * harus berada di atas isi modalnya sendiri.
+   */
+  layer = "halaman",
 }: {
   label: string;
   value: T;
   options: SelectOption<T>[];
   onChange: (value: T) => void;
   hideLabel?: boolean;
+  layer?: "halaman" | "modal";
 }) {
-  const [isOpen, setOpen] = useState(false);
+  const [fase, setFase] = useState<Fase>("tutup");
   const [activeIndex, setActiveIndex] = useState(0);
-  /*
-   * Letak daftar dihitung dari kotak pemicu dalam koordinat jendela, karena
-   * daftarnya `fixed` dan tidak berada di dalam komponen ini.
-   * `bawah` dipakai saat daftar dibuka ke atas.
-   */
   const [position, setPosition] = useState<{
     left: number;
     top?: number;
@@ -66,6 +80,7 @@ export function Select<T extends string>({
   const rootRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const listRef = useRef<HTMLUListElement | null>(null);
+  const closeTimerRef = useRef<number | null>(null);
   const listId = useId();
 
   const selectedIndex = Math.max(
@@ -74,116 +89,181 @@ export function Select<T extends string>({
   );
   const selected = options[selectedIndex];
 
-  /**
-   * Menghitung letak daftar.
-   *
-   * Dipanggil saat dibuka dan setiap kali halaman digulir atau jendela diubah
-   * ukurannya — kalau tidak, daftar yang `fixed` akan tertinggal di tempat
-   * lamanya begitu halaman bergeser.
+  /*
+   * Batas bawah area lengket (header + bar pemberitahuan). Dihitung dari
+   * penanda `data-sticky-overlay` yang dipasang kedua komponen itu, jadi
+   * tingginya boleh berubah di layar sempit tanpa menyentuh berkas ini.
    */
+  const stickyBottom = useCallback(() => {
+    let bawah = 0;
+    for (const node of document.querySelectorAll("[data-sticky-overlay]")) {
+      bawah = Math.max(bawah, node.getBoundingClientRect().bottom);
+    }
+    return bawah;
+  }, []);
+
+  /** Menghitung letak daftar. Tidak dianimasikan: perpindahan karena ruang
+   *  yang berubah harus terasa seketika, bukan meluncur. */
   const updatePosition = useCallback(() => {
     const trigger = triggerRef.current;
     if (trigger === null) {
       return;
     }
     const rect = trigger.getBoundingClientRect();
-    const spaceBelow = window.innerHeight - rect.bottom - VIEWPORT_MARGIN;
-    const spaceAbove = rect.top - VIEWPORT_MARGIN;
-    // Daftar dibuka ke atas hanya bila ruang bawah memang tidak cukup.
-    const opensUpward = spaceBelow < Math.min(LIST_MAXIMUM_HEIGHT, 180) && spaceAbove > spaceBelow;
+    const batasLengket = stickyBottom();
+    const bawahTersedia = window.innerHeight - rect.bottom - VIEWPORT_MARGIN;
+    const atasTersedia = rect.top - batasLengket - VIEWPORT_MARGIN;
+    // Dibuka ke atas hanya bila ruang bawah memang tidak cukup DAN di atas
+    // masih ada ruang di bawah header lengket.
+    const keAtas = bawahTersedia < Math.min(LIST_MAXIMUM_HEIGHT, 180) && atasTersedia > bawahTersedia;
 
     setPosition({
       left: Math.min(Math.max(VIEWPORT_MARGIN, rect.left), window.innerWidth - rect.width - VIEWPORT_MARGIN),
-      top: opensUpward ? undefined : rect.bottom + 6,
-      bottom: opensUpward ? window.innerHeight - rect.top + 6 : undefined,
+      top: keAtas ? undefined : rect.bottom + 6,
+      bottom: keAtas ? window.innerHeight - rect.top + 6 : undefined,
       width: rect.width,
-      maxHeight: Math.max(120, Math.min(LIST_MAXIMUM_HEIGHT, opensUpward ? spaceAbove : spaceBelow)),
+      maxHeight: Math.max(120, Math.min(LIST_MAXIMUM_HEIGHT, keAtas ? atasTersedia : bawahTersedia)),
     });
-  }, []);
+  }, [stickyBottom]);
 
   const openList = useCallback(() => {
-    setActiveIndex(selectedIndex);
-    updatePosition();
-    setOpen(true);
-  }, [selectedIndex, updatePosition]);
-
-  const closeList = useCallback(() => {
-    setOpen(false);
-    triggerRef.current?.focus();
-  }, []);
-
-  useEffect(() => {
-    if (!isOpen) {
+    const trigger = triggerRef.current;
+    if (trigger === null) {
       return;
     }
+    /*
+     * Pemicu yang sudah tidak terlihat utuh — di luar jendela, atau tertutup
+     * header lengket — tidak membuka daftar. Membukanya justru menghasilkan
+     * daftar yang mengambang di tempat yang tidak berhubungan.
+     */
+    const rect = trigger.getBoundingClientRect();
+    const terlihat = rect.bottom > stickyBottom() && rect.top < window.innerHeight;
+    if (!terlihat) {
+      return;
+    }
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    setActiveIndex(selectedIndex);
     updatePosition();
+    setFase("buka");
+  }, [selectedIndex, stickyBottom, updatePosition]);
+
+  /**
+   * Menutup daftar dengan animasi keluar.
+   *
+   * `kembalikanFokus` hanya benar untuk penutupan yang dipicu pengguna (Escape,
+   * memilih opsi). Saat daftar menutup karena halaman digulir, fokus TIDAK
+   * dipindahkan: memindahkannya justru menyentak pengguna yang sedang menggulir.
+   */
+  const closeList = useCallback((kembalikanFokus = false) => {
+    setFase((sekarang) => {
+      if (sekarang !== "buka") {
+        return sekarang;
+      }
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+      }
+      closeTimerRef.current = window.setTimeout(() => {
+        closeTimerRef.current = null;
+        setFase("tutup");
+      }, CLOSE_ANIMATION_MS);
+      return "menutup";
+    });
+    if (kembalikanFokus) {
+      triggerRef.current?.focus();
+    }
+  }, []);
+
+  const isOpen = fase === "buka";
+
+  useEffect(() => {
+    if (fase === "tutup") {
+      return;
+    }
 
     function handlePointerDown(event: PointerEvent) {
       const target = event.target as Node;
-      // Klik di dalam pemicu atau di dalam daftar BUKAN klik di luar, walaupun
-      // daftarnya berada di tempat lain di dalam dokumen.
       if (rootRef.current?.contains(target) || listRef.current?.contains(target)) {
         return;
       }
-      setOpen(false);
+      setFase("tutup");
     }
 
-    function handleViewportChange() {
+    function handleScroll(event: Event) {
+      // Gulir di dalam daftar sendiri BUKAN alasan menutup: daftar panjang
+      // justru perlu bisa digulir.
+      if (listRef.current?.contains(event.target as Node)) {
+        return;
+      }
+      closeList(false);
+    }
+
+    function handleResize() {
       updatePosition();
     }
 
     document.addEventListener("pointerdown", handlePointerDown);
-    // `capture` dipakai supaya gulir dari wadah mana pun tetap terpantau.
-    window.addEventListener("scroll", handleViewportChange, { passive: true, capture: true });
-    window.addEventListener("resize", handleViewportChange);
+    // `capture` supaya gulir dari wadah mana pun tetap terpantau, termasuk
+    // wadah yang menggulir sendiri di dalam halaman.
+    window.addEventListener("scroll", handleScroll, { passive: true, capture: true });
+    window.addEventListener("resize", handleResize);
     return () => {
       document.removeEventListener("pointerdown", handlePointerDown);
-      window.removeEventListener("scroll", handleViewportChange, true);
-      window.removeEventListener("resize", handleViewportChange);
+      window.removeEventListener("scroll", handleScroll, true);
+      window.removeEventListener("resize", handleResize);
     };
-  }, [isOpen, updatePosition]);
+  }, [fase, closeList, updatePosition]);
+
+  useEffect(
+    () => () => {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+      }
+    },
+    [],
+  );
 
   /*
-   * Fokus dipindahkan ke daftar saat terbuka. Tanpa ini, panah dan Enter tetap
-   * ditangani pemicu dan tidak pernah sampai ke daftarnya. `aria-activedescendant`
-   * dipasang di daftar supaya pembaca layar menyebut pilihan yang sedang ditandai.
+   * Fokus dipindahkan ke daftar saat terbuka, kalau tidak panah dan Enter tetap
+   * ditangani pemicu. `aria-activedescendant` dipasang supaya pembaca layar
+   * menyebut pilihan yang sedang ditandai.
    */
   useEffect(() => {
-    if (!isOpen) {
+    if (fase !== "buka") {
       return;
     }
     listRef.current?.focus();
-  }, [isOpen]);
+  }, [fase]);
 
-  // Lebar daftar mengikuti isinya; kalau ternyata melewati tepi kanan jendela,
-  // posisinya digeser masuk. Diukur setelah daftarnya benar-benar dirender.
+  // Lebar daftar diukur setelah render; kalau melewati tepi kanan, digeser masuk.
   useEffect(() => {
-    if (!isOpen) {
+    if (fase !== "buka") {
       return;
     }
     const list = listRef.current;
     if (list === null) {
       return;
     }
-    const width = list.offsetWidth;
-    const maximumLeft = window.innerWidth - width - VIEWPORT_MARGIN;
+    const maximumLeft = window.innerWidth - list.offsetWidth - VIEWPORT_MARGIN;
     setPosition((current) => {
       if (current === null || current.left <= maximumLeft) {
         return current;
       }
       return { ...current, left: Math.max(VIEWPORT_MARGIN, maximumLeft) };
     });
-  }, [isOpen]);
+  }, [fase]);
 
-  // Pilihan yang sedang ditandai selalu ikut terlihat saat berpindah dengan panah.
+  // Pilihan yang ditandai selalu ikut terlihat saat berpindah dengan panah.
   useEffect(() => {
-    if (!isOpen) {
+    if (fase !== "buka") {
       return;
     }
     listRef.current?.querySelector<HTMLElement>(`[data-index="${activeIndex}"]`)?.scrollIntoView({
       block: "nearest",
     });
-  }, [isOpen, activeIndex]);
+  }, [fase, activeIndex]);
 
   function choose(index: number) {
     const option = options[index];
@@ -191,8 +271,7 @@ export function Select<T extends string>({
       return;
     }
     onChange(option.value);
-    setOpen(false);
-    triggerRef.current?.focus();
+    closeList(true);
   }
 
   function handleTriggerKeyDown(event: React.KeyboardEvent<HTMLButtonElement>) {
@@ -205,7 +284,7 @@ export function Select<T extends string>({
   function handleListKeyDown(event: React.KeyboardEvent<HTMLUListElement>) {
     if (event.key === "Escape") {
       event.preventDefault();
-      closeList();
+      closeList(true);
       return;
     }
     if (event.key === "ArrowDown") {
@@ -235,7 +314,7 @@ export function Select<T extends string>({
   }
 
   const list =
-    isOpen && position !== null ? (
+    fase !== "tutup" && position !== null ? (
       <ul
         ref={listRef}
         id={listId}
@@ -244,6 +323,8 @@ export function Select<T extends string>({
         aria-activedescendant={`${listId}-pilihan-${activeIndex}`}
         tabIndex={-1}
         className="select-list"
+        data-fase={fase}
+        data-lapis={layer}
         style={{
           left: `${position.left}px`,
           top: position.top === undefined ? undefined : `${position.top}px`,
@@ -289,7 +370,7 @@ export function Select<T extends string>({
         aria-haspopup="listbox"
         aria-expanded={isOpen}
         aria-label={hideLabel ? `${label}: ${selected?.label ?? ""}` : undefined}
-        onClick={() => (isOpen ? setOpen(false) : openList())}
+        onClick={() => (isOpen ? closeList(true) : openList())}
         onKeyDown={handleTriggerKeyDown}
       >
         <span className="select-label">

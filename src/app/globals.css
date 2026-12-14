@@ -74,7 +74,25 @@
    * tetap sepenuhnya pekat — kalau opacity dipasang ke seluruh popover,
    * keterbacaannya yang jadi korban.
    */
+  /*
+   * Dua kelompok kaca, dan keduanya disengaja berbeda:
+   *
+   *  - `--glass-bg` = popover lokasi di peta hero. Opasitasnya rendah (0,26)
+   *    dan kaburnya halus (6px) karena titik-titik peta harus tetap terlihat
+   *    menembusnya — itu permintaan eksplisit pada tugas sebelumnya.
+   *  - `--glass-dropdown-*` = daftar pilihan dan menu. Permukaannya lebih pekat
+   *    (0,72) dan kaburnya lebih kuat karena yang ada di belakangnya adalah
+   *    teks dan kartu, bukan peta bertitik: keterbacaan menang di sini.
+   *
+   * Nilai dropdown ada di dalam rentang yang diminta (gelap 65-80%, terang
+   * 70-85%, kabur 16-24px, kejenuhan 120%).
+   */
   --glass-bg: rgb(18 24 25 / 0.26);
+  --glass-dropdown-bg: rgb(18 24 25 / 0.72);
+  --glass-dropdown-border: rgb(255 255 255 / 0.12);
+  --glass-dropdown-shadow: 0 14px 34px rgb(0 0 0 / 0.34);
+  --glass-dropdown-blur: 20px;
+  --glass-dropdown-saturate: 120%;
   --glass-border: rgb(255 255 255 / 0.14);
   /*
    * Tiga lapis bayangan, dan ketiganya punya tugas berbeda:
@@ -169,6 +187,9 @@
      terang masih menyisakan kontras teks yang cukup, sedangkan hasil balikan
      akan jadi kabut kelabu yang memburamkan isinya. */
   --glass-bg: rgb(255 255 255 / 0.45);
+  --glass-dropdown-bg: rgb(255 255 255 / 0.78);
+  --glass-dropdown-border: rgb(18 22 20 / 0.12);
+  --glass-dropdown-shadow: 0 14px 34px rgb(18 22 20 / 0.14);
   --glass-border: rgb(18 22 20 / 0.14);
   --glass-shadow:
     0 12px 32px rgb(18 22 20 / 0.14),
@@ -191,30 +212,41 @@
  * satu lapisan baru tanpa menomori ulang semuanya.
  */
 :root {
-  /* Isi halaman biasa. */
+  /*
+   * ─── Hirarki lapisan mengambang ────────────────────────────────────────
+   *
+   * Urutan ini adalah ARSITEKTUR, bukan kumpulan angka. Setiap komponen
+   * menyebut nama lapisannya, dan hubungna antar lapisan hanya ditetapkan di
+   * satu tempat ini. Angkanya berjarak lebar supaya satu lapisan baru bisa
+   * disisipkan tanpa menomori ulang.
+   *
+   *   isi halaman        0   teks, kartu, peta, grafik
+   *   peta                10  konteks tumpukan sendiri, isi internalnya tidak
+   *                           pernah keluar (lihat .explorer-map)
+   *   kontrol peta        20  di dalam konteks peta
+   *   dropdown halaman    30  select, popover, menu yang menempel ke isi
+   *   navigasi lengket    40  header dan bar pemberitahuan
+   *   latar modal         50  peredup seluruh layar
+   *   isi modal           60  palet pencarian, dialog
+   *   dropdown di modal   70  select/popover yang dibuka dari dalam modal
+   *   pemberitahuan       80  notifikasi sekilas
+   *
+   * Perhatikan bahwa dropdown halaman sengaja BERADA DI BAWAH navigasi
+   * lengket. Itu keputusan, bukan kelalaian: dropdown yang mengambang di atas
+   * header terlihat seperti kesalahan, jadi sistem ini justru mendorong
+   * perilaku benar — daftar pilihan menutup diri saat halaman digulir, alih-alih
+   * mengambang melewati header.
+   */
   --z-base: 0;
-  /* Lapisan dekoratif di dalam satu bagian (kanvas hero dan lapisan simpulnya). */
-  --z-raised: 1;
-  /* Peta dan seluruh isi internalnya, termasuk kontrol peta. Dikurung dengan
-     `isolation: isolate` supaya angka-angka Leaflet (200-1000) tidak lagi
-     bocor ke halaman. */
+  --z-raised: 1; /* dekorasi di dalam satu bagian (kanvas hero) */
   --z-map: 10;
-  /* Kontrol peta di dalam konteks tumpukannya sendiri. */
-  --z-map-control: 900;
-  /* Navigasi lengket: header dan bar pemberitahuan. */
+  --z-map-control: 20;
+  --z-dropdown: 30;
   --z-sticky: 40;
-  /* Daftar pilihan yang mengambang (select). */
-  --z-dropdown: 50;
-  /* Popover, mis. ringkasan lokasi di peta hero. */
-  --z-popover: 60;
-  /* Tooltip. */
-  --z-tooltip: 70;
-  /* Dialog dan panel modal. */
-  --z-dialog: 80;
-  /* Palet perintah: di atas dialog, karena ia mengambil alih seluruh halaman. */
-  --z-palette: 90;
-  /* Pemberitahuan sekilas. */
-  --z-toast: 100;
+  --z-modal-backdrop: 50;
+  --z-modal: 60;
+  --z-modal-dropdown: 70;
+  --z-toast: 80;
 }
 
 /*
@@ -970,7 +1002,7 @@
   position: absolute;
   width: 0;
   height: 0;
-  z-index: var(--z-popover);
+  z-index: var(--z-dropdown);
 }
 
 /* Tombol penanda: yang terlihat hanya titiknya, tetapi daerah kliknya 36px
@@ -1509,8 +1541,13 @@ html[data-theme="dark"] .theme-toggle-moon {
 .command-layer {
   position: fixed;
   inset: 0;
-  /* Lapisan palet: lapisan modal tertinggi, jadi ia menutupi header lengket. */
-  z-index: var(--z-palette);
+  /*
+   * Wadah ini menetapkan konteks tumpukannya pada lapisan PEREDUP, dan isinya
+   * diurutkan di dalamnya: latar peredup dulu, panel sesudahnya. Kalau wadahnya
+   * memakai lapisan modal sementara peredupnya juga bernomor, peredup justru
+   * melukis di ATAS panel dan seluruh palet ikut teredupkan.
+   */
+  z-index: var(--z-modal-backdrop);
   display: flex;
   align-items: flex-start;
   justify-content: center;
@@ -1521,6 +1558,8 @@ html[data-theme="dark"] .theme-toggle-moon {
 .command-backdrop {
   position: absolute;
   inset: 0;
+  /* Tanpa nomor sendiri: ia anak pertama di dalam konteks lapisan, jadi selalu
+     berada di bawah panel. */
   background: var(--color-backdrop);
   /* Kabut tipis, bukan efek kaca: hanya meredupkan isi halaman di belakang. */
   backdrop-filter: blur(2px);
@@ -1529,6 +1568,7 @@ html[data-theme="dark"] .theme-toggle-moon {
 
 .command-panel {
   position: relative;
+  z-index: var(--z-modal);
   display: flex;
   flex-direction: column;
   width: min(600px, 100%);
@@ -1717,7 +1757,9 @@ html[data-theme="dark"] .theme-toggle-moon {
 @media (prefers-reduced-motion: reduce) {
   .command-panel,
   .command-backdrop,
-  .mobile-menu {
+  .mobile-menu,
+  .select-list,
+  .theme-menu {
     animation: none;
   }
 }
@@ -2079,6 +2121,27 @@ html[data-tema-siap="true"] select {
   color: var(--color-accent-text);
 }
 
+/* Permukaan kaca yang dipakai bersama oleh seluruh menu mengambang. Nilainya
+   dari token, jadi tampilannya tidak pernah berbeda antar komponen. */
+.select-list,
+.theme-menu,
+.mobile-menu {
+  background: var(--glass-dropdown-bg);
+  -webkit-backdrop-filter: blur(var(--glass-dropdown-blur)) saturate(var(--glass-dropdown-saturate));
+  backdrop-filter: blur(var(--glass-dropdown-blur)) saturate(var(--glass-dropdown-saturate));
+  border-color: var(--glass-dropdown-border);
+}
+
+/* Tanpa dukungan backdrop-filter, permukaannya dibuat pekat. Tembus pandang
+   tanpa kabur lebih sulit dibaca daripada pekat. */
+@supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
+  .select-list,
+  .theme-menu,
+  .mobile-menu {
+    background: var(--color-surface-raised);
+  }
+}
+
 .select-list {
   /*
    * Daftar ini dirender lewat portal ke <body>, bukan di dalam komponennya.
@@ -2094,12 +2157,54 @@ html[data-tema-siap="true"] select {
   padding: 5px;
   list-style: none;
   overflow-y: auto;
-  border: 1px solid var(--color-hairline);
+  border-style: solid;
+  border-width: 1px;
   border-radius: var(--radius-card);
-  background: var(--color-surface-raised);
-  box-shadow: 0 10px 26px rgb(0 0 0 / 0.28);
+  box-shadow: var(--glass-dropdown-shadow);
   z-index: var(--z-dropdown);
-  animation: menu-in 160ms ease-out;
+}
+
+/*
+ * Buka dan tutup punya durasi berbeda, dan itu disengaja: membuka boleh terasa
+ * sedikit lebih lambat (ada isi yang perlu dibaca), menutup harus gesit.
+ * `pointer-events: none` dipasang di keadaan menutup supaya sisa animasi tidak
+ * menangkap klik, dan supaya menu tidak "menyeret" interaksi saat menghilang.
+ */
+/* Daftar yang dibuka dari dalam modal memakai lapisan modal-dropdown, di atas
+   isi modalnya sendiri. */
+.select-list[data-lapis="modal"] {
+  z-index: var(--z-modal-dropdown);
+}
+
+.select-list[data-fase="buka"] {
+  animation: dropdown-masuk 160ms ease-out;
+}
+
+.select-list[data-fase="menutup"] {
+  animation: dropdown-keluar 120ms ease-out forwards;
+  pointer-events: none;
+}
+
+@keyframes dropdown-masuk {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes dropdown-keluar {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
 }
 
 .select-list:focus-visible {

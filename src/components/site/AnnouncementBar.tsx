@@ -12,7 +12,7 @@
  */
 export function AnnouncementBar() {
   return (
-    <aside className="announcement" aria-label="Pemberitahuan data simulasi">
+    <aside className="announcement" data-sticky-overlay aria-label="Pemberitahuan data simulasi">
       <div className="shell announcement-inner">
         <span>Data simulasi untuk keperluan demonstrasi.</span>
         <a href="#metodologi">Pelajari metodologi →</a>

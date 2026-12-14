@@ -55,7 +55,10 @@ export function SiteHeader() {
   }, [isMenuOpen]);
 
   return (
-    <header className="site-header">
+    /* `data-sticky-overlay` menandai area yang selalu menempel di atas layar.
+       Dipakai komponen mengambang untuk tahu batas atas yang tidak boleh
+       ditutupi — jadi komponennya tidak perlu tahu tinggi header. */
+    <header className="site-header" data-sticky-overlay>
       <div className="shell site-header-inner">
         <a href="#atas" className="brand" aria-label="Telusur, ke atas halaman">
           <LogoMark />
