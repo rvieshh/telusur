@@ -27,6 +27,8 @@ export type ProjectListItem = {
   flags: MonitoringFlag[];
   explanation: string;
   computedAt: Date;
+  /** Dipakai pencarian global; bukan bagian dari tampilan kartu proyek. */
+  contractor: string;
 };
 
 const monitoringFlagsSchema = z.array(z.enum(["MOLOR", "KLAIM_SELESAI_MERAGUKAN"]));
@@ -55,6 +57,7 @@ export async function listProjects(): Promise<ProjectListItem[]> {
         officialProgress: projects.officialProgress,
         startDate: projects.startDate,
         endDate: projects.endDate,
+        contractor: projects.contractor,
       })
       .from(projects)
       .orderBy(projects.name),

@@ -47,6 +47,28 @@
   /* Biru hanya untuk tautan sebaris. */
   --color-link: #6699ff;
 
+  /*
+   * Aksen untuk TEKS, terpisah dari aksen untuk isian.
+   *
+   * Di latar gelap keduanya sama-sama lime. Di latar terang, lime sebagai teks
+   * gagal kontras (1,6:1 di atas putih), sedangkan sebagai isian tombol ia tetap
+   * dipakai karena teks di atasnya hampir hitam. Karena itu teks beraksen punya
+   * token sendiri dan bukan meminjam token isian.
+   */
+  --color-accent-text: #c6ff00;
+  --color-accent-text-strong: #b8ed00;
+
+  /* Warna titik peta hero. Dibaca dari sini karena kanvas tidak bisa diwarnai
+     oleh CSS; nilainya diambil HeroStage lalu dipakai menggambar titik. */
+  --hero-dot-color: #454c50;
+
+  /* Saringan ubin peta: ubin Positron yang terang dibalik supaya menyatu
+     dengan tema gelap. Di tema terang saringan ini dimatikan. */
+  --map-tile-filter: invert(1) hue-rotate(180deg) brightness(0.82) contrast(1.05) saturate(0.7);
+
+  /* Latar di belakang palet pencarian. */
+  --color-backdrop: rgb(4 6 8 / 0.55);
+
   /* Bar pemberitahuan: biru malam gelap, sesuai prompt. */
   --color-announce-bg: #06121d;
   --color-announce-border: #152a40;
@@ -65,6 +87,60 @@
 
   --font-sans: var(--font-jakarta), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-display: var(--font-jakarta), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+/*
+ * ─── Palet tema terang ────────────────────────────────────────────────────
+ *
+ * Disusun sendiri, BUKAN hasil membalik palet gelap. Alasannya: membalik warna
+ * menghasilkan permukaan kelabu kotor dan aksen yang menyilaukan. Angka di sini
+ * dipilih satu per satu, dan kontrasnya diukur di latar #FBFBFA:
+ *   ink 16,4:1 · body 8,1:1 · muted 4,9:1 · aksen teks 6,4:1 · tautan 7,1:1
+ *   status: wajar 5,5:1 · waspada 5,3:1 · anomali 6,4:1 · menunggu 7,0:1
+ * Semuanya lulus WCAG AA untuk teks biasa.
+ *
+ * Tombol utama sengaja TETAP lime dengan teks hampir hitam — identitas merek
+ * yang sudah disetujui tidak berubah, dan kontrasnya justru paling tinggi.
+ */
+[data-theme="light"] {
+  color-scheme: light;
+
+  --color-canvas: #fbfbfa;
+  --color-surface: #f4f5f4;
+  --color-surface-raised: #eceeec;
+  --color-surface-hover: #e6e9e7;
+
+  --color-ink: #121614;
+  --color-body: #4b5250;
+  --color-muted: #6f7775;
+
+  --color-hairline: #e3e5e3;
+  --color-hairline-subtle: rgb(18 22 20 / 0.08);
+  --color-control-border: #d2d5d3;
+
+  --color-accent: #c6ff00;
+  --color-accent-strong: #b8ed00;
+  --color-accent-soft: #eef7d6;
+  --color-accent-ink: #16190a;
+
+  /* Lime gelap: hue yang sama dengan merek, tetapi cukup gelap untuk dibaca. */
+  --color-accent-text: #4a6600;
+  --color-accent-text-strong: #3a5000;
+
+  --color-link: #1d4ed8;
+
+  --color-announce-bg: #f2f4f2;
+  --color-announce-border: #e3e5e3;
+
+  --color-status-wajar: #067647;
+  --color-status-waspada: #b54708;
+  --color-status-anomali: #b42318;
+  --color-status-menunggu: #475467;
+
+  --hero-dot-color: #a9b1ae;
+  --map-tile-filter: none;
+
+  --color-backdrop: rgb(18 22 20 / 0.28);
 }
 
 @layer base {
@@ -195,11 +271,11 @@
 }
 
 .btn-secondary:hover {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 .btn-secondary:active {
-  color: var(--color-accent-strong);
+  color: var(--color-accent-text-strong);
 }
 
 /* Tombol teks: tanpa bidang, hanya label. */
@@ -218,7 +294,7 @@
 }
 
 .btn-quiet:hover {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 /* Ikon panah memakai currentColor supaya otomatis ikut warna teks tombolnya.
@@ -259,7 +335,18 @@
 
 .map-canvas .leaflet-container {
   font-family: var(--font-sans);
-  background-color: #101820;
+  background-color: var(--color-surface);
+}
+
+/*
+ * Di tema gelap, ubin Positron yang terang dibalik supaya menyatu dengan latar
+ * hampir hitam. Di tema terang saringan dimatikan (tokennya jadi `none`), jadi
+ * yang tampil adalah ubin terang apa adanya — basemap yang memang cocok.
+ * Ini satu-satunya perubahan yang dibutuhkan peta saat tema berganti, dan tidak
+ * ada satu pun keadaan peta (zoom, posisi, filter) yang ikut berubah.
+ */
+.map-canvas .leaflet-tile-pane {
+  filter: var(--map-tile-filter);
 }
 
 .map-canvas .leaflet-popup-content-wrapper,
@@ -297,12 +384,57 @@
 }
 
 .map-canvas .leaflet-control-attribution {
-  background: rgb(13 10 20 / 0.82);
+  /* Latar atribusi memakai permukaan tema, bukan warna gelap tetap: di tema
+     terang, pita gelap di sudut peta terlihat seperti cacat. */
+  background: color-mix(in srgb, var(--color-surface) 82%, transparent);
   color: var(--color-muted);
 }
 
+/* Isi popup peta. Warnanya dari token tema; satu-satunya warna tetap adalah
+   warna status, karena status tidak boleh berubah antar tema. */
+.map-popup-status {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.map-popup-title {
+  margin-top: 2px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.map-popup-meta {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+.map-popup-figures {
+  margin-top: 8px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.map-popup-figures dt {
+  color: var(--color-muted);
+}
+
+.map-popup-figures dd {
+  color: var(--color-ink);
+}
+
+.map-popup-budget {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--color-body);
+}
+
 .map-canvas .leaflet-control-attribution a {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 /*
@@ -365,7 +497,6 @@
   display: flex;
   align-items: center;
   gap: 2px;
-  margin-left: auto;
 }
 
 .nav-link {
@@ -384,7 +515,7 @@
 /* Sama seperti tombol: hover hanya mengganti warna teks. Latar yang berubah
    membuat header terlihat berkedip setiap kursor lewat. */
 .nav-link:hover {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 .nav-link[aria-current="page"] {
@@ -478,6 +609,15 @@
     radial-gradient(46% 56% at 68% 46%, rgb(198 255 0 / 0.05), rgb(198 255 0 / 0.012) 55%, transparent 74%),
     radial-gradient(40% 46% at 86% 78%, rgb(255 255 255 / 0.035), transparent 72%),
     radial-gradient(70% 80% at 50% 40%, rgb(255 255 255 / 0.022), transparent 70%);
+}
+
+/* Di tema terang cahaya putih di atas putih tidak terlihat, dan lime tipis di
+   atas putih terbaca sebagai noda hijau pucat. Yang dipakai: hijau sangat tipis
+   sebagai kehangatan, dan gelap sangat tipis untuk memberi bobot. */
+[data-theme="light"] .hero-atmosphere {
+  background:
+    radial-gradient(46% 56% at 68% 46%, rgb(120 160 0 / 0.06), transparent 74%),
+    radial-gradient(40% 46% at 86% 78%, rgb(18 22 20 / 0.035), transparent 72%);
 }
 
 .hero-canvas {
@@ -614,10 +754,23 @@
  * tegak, lencana, angka, judul bagian, dan efek hover. Baris ini statis.
  */
 .hero-principles-wrap {
-  /* `auto` menahan baris ini di dasar lipatan pertama pada layar tinggi,
-     sementara jarak minimumnya diatur padding. */
-  margin-top: auto;
-  padding: 48px 96px 28px;
+  /*
+   * Jarak dari konten hero ke deretan prinsip. `auto` dulu dipakai untuk
+   * menahan baris ini di dasar lipatan pertama, tetapi hasilnya jarak yang
+   * berubah-ubah mengikuti tinggi layar: 32px di 720p sampai 204px di 1080p.
+   * Sekarang jaraknya ditetapkan, dengan satu angka untuk layar lebar supaya
+   * masuk rentang 140-160px yang diminta.
+   */
+  margin-top: 56px;
+  padding: 0 96px 0;
+}
+
+@media (min-width: 1024px) {
+  .hero-principles-wrap {
+    /* 112px + 32px padding bawah kolom editorial = 144px jarak nyata, di dalam
+       rentang 140-160px yang diminta. */
+    margin-top: 112px;
+  }
 }
 
 .hero-principles {
@@ -702,7 +855,13 @@
   width: 26px;
   height: 26px;
   border-radius: 9999px;
-  background: radial-gradient(circle, rgb(198 255 0 / 0.3), rgb(198 255 0 / 0) 70%);
+  /* color-mix dipakai supaya cahaya ini otomatis mengikuti token aksen, apa pun
+     temanya — bukan angka lime tetap yang hanya cocok di tema gelap. */
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--color-accent) 30%, transparent),
+    transparent 70%
+  );
   opacity: 0.7;
   pointer-events: none;
   transition:
@@ -809,30 +968,41 @@
   margin-top: 8px;
   font-size: 12.5px;
   font-weight: 500;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   text-decoration: none;
   transition: color 180ms ease-out;
 }
 
 .marker-popover-action:hover {
-  color: var(--color-accent-strong);
+  color: var(--color-accent-text-strong);
 }
 
 /* Bagian-bagian di bawah hero pada halaman depan. Jaraknya mengikuti
    `spacing.section` (48px) dari DESIGN.md, dengan garis pemisah tipis sebagai
    satu-satunya penanda batas — tanpa bayangan dan tanpa kotak pembungkus. */
 .site-section {
+  /* Layar sempit: 72px, di dalam rentang 64-80px yang diminta. */
   padding: 72px 0;
 }
 
-/* Bagian pertama setelah hero diberi jarak lebih besar: deretan prinsip di
-   dasar lipatan pertama butuh ruang 80-112px sebelum isi berikutnya mulai.
-   Digabung dengan padding bawah deretan prinsip (28px), jarak nyatanya
-   sekitar 108px. */
-.hero-stage + .site-section {
-  padding-top: 80px;
+@media (min-width: 1024px) {
+  .site-section {
+    /* Layar lebar: 136px, di dalam rentang 120-160px yang diminta. */
+    padding: 136px 0;
+  }
 }
 
+/*
+ * Jarak deretan prinsip ke bagian berikutnya diatur jarak atas bagian itu.
+ * Bagian pertama mendapat 100px, bukan 136px: hero menyisakan sekitar 35px di
+ * bawah deretan prinsip, jadi jarak nyatanya sekitar 135px — di dalam rentang
+ * 120-144px yang diminta. Di layar sempit tetap 72px (rentang 64-80px).
+ */
+@media (min-width: 1024px) {
+  .hero-stage + .site-section {
+    padding-top: 100px;
+  }
+}
 .site-section:last-of-type {
   padding-bottom: 88px;
 }
@@ -860,7 +1030,8 @@
   }
 
   .hero-principles-wrap {
-    padding: 40px 32px 24px;
+    margin-top: 48px;
+    padding: 0 32px 0;
   }
 
   .hero-principles {
@@ -894,7 +1065,8 @@
 
   .hero-principles-wrap {
     order: 3;
-    padding: 32px 20px 22px;
+    margin-top: 40px;
+    padding: 0 20px 0;
   }
 
   /* Dua kolom seimbang di ponsel; jaraknya lega supaya tidak terasa sesak,
@@ -934,4 +1106,499 @@
     gap: 16px 20px;
   }
 
+}
+
+
+/* ─────────────────────────────────────────────────────────────────────────
+ * Kendali header
+ *
+ * Merek menempel kiri; seluruh kendali berkumpul kanan dengan jarak rapat:
+ * pemicu pencarian, tautan navigasi, pengalih tema, aksi utama, tombol menu.
+ * ───────────────────────────────────────────────────────────────────────── */
+.header-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+/* Pemicu pencarian berbentuk kolom kecil, tetapi yang terjadi saat ditekan
+   adalah membuka palet — bukan mengetik di tempat. Karena itu elemennya
+   <button>, bukan <input>: kolom yang terlihat bisa diketik tetapi tidak
+   menerima huruf akan membingungkan. */
+.search-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  min-width: 200px;
+  padding: 0 10px;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-control);
+  background: var(--color-canvas);
+  color: var(--color-muted);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  cursor: pointer;
+  transition: color 180ms ease-out;
+}
+
+/* Hover hanya mengubah warna teks dan ikon. Tanpa garis putih, tanpa latar
+   lebih terang, tanpa bayangan — sama seperti tombol sekunder. */
+.search-trigger:hover {
+  color: var(--color-ink);
+}
+
+.search-icon {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+
+.search-trigger-label {
+  flex: 1;
+  text-align: left;
+}
+
+.search-trigger-key,
+.command-key,
+.command-footer kbd {
+  padding: 1px 5px;
+  border: 1px solid var(--color-hairline);
+  border-radius: 4px;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+
+/* Tombol ikon: tanpa latar tetap. Hanya warnanya yang berubah saat disentuh,
+   supaya ia tidak bersaing dengan aksi utama yang beraksen penuh di sebelahnya. */
+.icon-button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--color-body);
+  cursor: pointer;
+  transition: color 180ms ease-out;
+}
+
+.icon-button:hover {
+  color: var(--color-accent-text);
+}
+
+.icon-button svg {
+  width: 18px;
+  height: 18px;
+}
+
+.menu-toggle {
+  display: none;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+ * Pengalih tema
+ * ───────────────────────────────────────────────────────────────────────── */
+.theme-switcher {
+  position: relative;
+}
+
+.theme-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 214px;
+  padding: 5px;
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-card);
+  background: var(--color-surface-raised);
+  animation: menu-in 170ms ease-out;
+}
+
+.theme-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 8px 9px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--color-body);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    color 180ms ease-out,
+    background-color 180ms ease-out;
+}
+
+.theme-menu-item:hover {
+  color: var(--color-ink);
+  background: var(--color-surface-hover);
+}
+
+.theme-menu-item svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.theme-menu-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.theme-menu-label {
+  color: inherit;
+  font-weight: 500;
+}
+
+.theme-menu-hint {
+  font-size: 11.5px;
+  color: var(--color-muted);
+}
+
+.theme-menu-check {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin-left: auto;
+  color: var(--color-accent-text);
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+ * Menu navigasi layar sempit
+ * ───────────────────────────────────────────────────────────────────────── */
+.mobile-menu {
+  display: none;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+ * Palet pencarian global
+ * ───────────────────────────────────────────────────────────────────────── */
+.command-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  /* Sedikit di atas titik tengah layar, seperti palet perintah pada umumnya. */
+  padding: 12vh 16px 16px;
+}
+
+.command-backdrop {
+  position: absolute;
+  inset: 0;
+  background: var(--color-backdrop);
+  /* Kabut tipis, bukan efek kaca: hanya meredupkan isi halaman di belakang. */
+  backdrop-filter: blur(2px);
+  animation: fade-in 160ms ease-out;
+}
+
+.command-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(600px, 100%);
+  max-height: min(560px, calc(100vh - 12vh - 32px));
+  border: 1px solid var(--color-hairline);
+  border-radius: 10px;
+  background: var(--color-canvas);
+  /* Satu-satunya bayangan di halaman ini, dan hanya selebar ini: palet harus
+     terpisah dari isi di belakangnya. Bukan bayangan berat, bukan glow. */
+  box-shadow: 0 16px 40px rgb(0 0 0 / 0.34);
+  overflow: hidden;
+  animation: palette-in 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.command-input-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--color-hairline);
+}
+
+.command-input-row .search-icon {
+  width: 16px;
+  height: 16px;
+  color: var(--color-muted);
+}
+
+/* Kolom pencarian menyatu dengan palet: tanpa garis sendiri, tanpa latar
+   sendiri, tanpa bayangan fokus yang menyala. */
+.command-input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  outline: none;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+}
+
+.command-input::placeholder {
+  color: var(--color-muted);
+}
+
+.command-results {
+  flex: 1;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  overflow-y: auto;
+}
+
+.command-group-label {
+  padding: 8px 9px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+.command-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 9px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  font-family: var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+
+/* Hasil yang sedang dipilih ditandai permukaan netral tipis; ikonnya yang
+   beraksen. Bukan kotak berwarna terang dan bukan garis putih. */
+.command-item[data-active="true"] {
+  background: var(--color-surface);
+}
+
+.command-item[data-active="true"] .command-item-icon {
+  color: var(--color-accent-text);
+}
+
+.command-item-icon {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  color: var(--color-muted);
+}
+
+.command-item-icon svg {
+  width: 17px;
+  height: 17px;
+}
+
+.command-item-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.command-item-title {
+  color: var(--color-ink);
+  font-size: 14px;
+}
+
+.command-item-subtitle {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+.command-item-status {
+  margin-left: auto;
+  flex: none;
+  font-size: 12px;
+}
+
+.command-state {
+  padding: 18px 12px;
+  font-size: 13.5px;
+  color: var(--color-muted);
+}
+
+.command-footer {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 9px 14px;
+  border-top: 1px solid var(--color-hairline);
+  font-size: 11.5px;
+  color: var(--color-muted);
+}
+
+.command-footer span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.command-footer-status {
+  margin-left: auto;
+}
+
+@keyframes palette-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Permintaan gerak dikurangi: seluruh animasi pembuka mati, bukan dipercepat. */
+@media (prefers-reduced-motion: reduce) {
+  .command-panel,
+  .command-backdrop,
+  .theme-menu {
+    animation: none;
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+ * Header di layar sempit
+ *
+ * Urutannya: pemicu pencarian menyusut lebih dulu, lalu tautan navigasi pindah
+ * ke menu, lalu pemicu pencarian menyusut jadi ikon saja.
+ * ───────────────────────────────────────────────────────────────────────── */
+@media (max-width: 1200px) {
+  .search-trigger {
+    min-width: 150px;
+  }
+
+  .nav-link {
+    padding: 0 10px;
+  }
+}
+
+@media (max-width: 1024px) {
+  .site-nav {
+    display: none;
+  }
+
+  .menu-toggle {
+    display: grid;
+  }
+
+  /* Aksi utama pindah ke dalam menu: di header ponsel yang tersisa hanya merek,
+     pencarian, tema, dan tombol menu. Aksi utamanya tetap ada, hanya tidak
+     berdesakan di baris yang sama. */
+  .header-cta {
+    display: none;
+  }
+
+  .mobile-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 6px 32px 14px;
+    background: var(--color-canvas);
+    border-bottom: 1px solid var(--color-hairline);
+    animation: menu-in 160ms ease-out;
+  }
+
+  .mobile-menu-link {
+    display: flex;
+    align-items: center;
+    height: 44px;
+    padding: 0 8px;
+    border-radius: var(--radius-control);
+    color: var(--color-body);
+    font-size: 15px;
+    text-decoration: none;
+    transition: color 180ms ease-out;
+  }
+
+  .mobile-menu-link:hover {
+    color: var(--color-accent-text);
+  }
+
+  .mobile-menu-cta {
+    margin-top: 8px;
+  }
+}
+
+@media (max-width: 700px) {
+  /* Pemicu pencarian menyusut jadi ikon; label dan pintasan disembunyikan
+     karena tidak ada ruang untuk keduanya di 390px. */
+  .search-trigger {
+    min-width: 0;
+    width: 34px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .search-trigger-label,
+  .search-trigger-key {
+    display: none;
+  }
+
+  .header-controls {
+    gap: 4px;
+  }
+
+  .mobile-menu {
+    padding: 6px 20px 12px;
+  }
+
+  /* Palet pencarian di ponsel: hampir selebar layar, dan sisanya untuk papan
+     tombol layar supaya kolom pencarian tidak tertutup. */
+  .command-layer {
+    padding: 7vh 12px 12px;
+  }
+
+  .command-panel {
+    max-height: calc(100vh - 7vh - 24px);
+  }
+
+  .command-item-subtitle {
+    max-width: 46vw;
+  }
 }

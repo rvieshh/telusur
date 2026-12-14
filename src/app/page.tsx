@@ -213,7 +213,7 @@ function ArrowIcon() {
 function Step({ number, title, body }: { number: string; title: string; body: string }) {
   return (
     <li className="surface-card p-5">
-      <span className="text-[13px] font-semibold text-accent tabular-nums">{number}</span>
+      <span className="text-[13px] font-semibold text-accent-text tabular-nums">{number}</span>
       <h3 className="mt-1 text-[15px] font-semibold text-ink">{title}</h3>
       <p className="mt-2 text-[14px] leading-relaxed">{body}</p>
     </li>

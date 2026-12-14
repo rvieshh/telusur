@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { AnnouncementBar } from "@/components/site/AnnouncementBar";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
+import { ThemeProvider, themeInitScript } from "@/theme/ThemeProvider";
 
 import "./globals.css";
 
@@ -32,17 +33,30 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="id" className={jakarta.variable}>
+    /*
+     * `data-theme` ditulis di sini sebagai nilai awal, lalu ditimpa oleh skrip
+     * di bawah SEBELUM halaman dicat. `suppressHydrationWarning` diperlukan
+     * karena skrip itu mengubah atribut <html> sebelum React mengambil alih —
+     * tanpa itu React melaporkan ketidakcocokan hidrasi untuk perubahan yang
+     * memang disengaja.
+     */
+    <html lang="id" className={jakarta.variable} data-theme="dark" suppressHydrationWarning>
+      <head>
+        {/* Skrip anti-kedip: memasang tema tersimpan sebelum cat pertama. */}
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
       <body className="font-sans antialiased">
-        <SiteHeader />
-        {/*
-          Bar pemberitahuan berada tepat DI BAWAH header, sesuai referensi.
-          Sebelumnya bar ini berada di atas header sebagai pita abu-abu; isinya
-          tetap sama, bobot visualnya yang berbeda.
-        */}
-        <AnnouncementBar />
-        <main id="atas">{children}</main>
-        <SiteFooter />
+        <ThemeProvider>
+          <SiteHeader />
+          {/*
+            Bar pemberitahuan berada tepat DI BAWAH header, sesuai referensi.
+            Sebelumnya bar ini berada di atas header sebagai pita abu-abu; isinya
+            tetap sama, bobot visualnya yang berbeda.
+          */}
+          <AnnouncementBar />
+          <main id="atas">{children}</main>
+          <SiteFooter />
+        </ThemeProvider>
       </body>
     </html>
   );

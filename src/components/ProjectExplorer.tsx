@@ -323,7 +323,7 @@ function FilterBar(props: FilterBarProps) {
         <button
           type="button"
           onClick={props.onReset}
-          className="mt-3 h-9 w-full rounded-control border border-control-border bg-canvas text-[13px] font-medium text-body transition-colors duration-150 ease-out hover:text-accent"
+          className="mt-3 h-9 w-full rounded-control border border-control-border bg-canvas text-[13px] font-medium text-body transition-colors duration-150 ease-out hover:text-accent-text"
         >
           Hapus semua filter
         </button>

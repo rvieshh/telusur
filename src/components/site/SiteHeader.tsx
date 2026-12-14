@@ -1,18 +1,59 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
+
+import { GlobalSearch } from "@/components/search/GlobalSearch";
+import { ThemeSwitcher } from "@/components/site/ThemeSwitcher";
 
 /**
  * Header aplikasi.
  *
- * Ritmenya mengikuti referensi: tinggi 56px, padding horizontal 32px, latar
- * hampir hitam, dan satu garis bawah tipis sebagai pemisah. Ini bukan navbar
- * pemasaran — tidak ada tinggi berlebih dan tidak ada bayangan.
+ * Susunannya mengikuti pola yang sama dengan referensi: merek menempel kiri,
+ * lalu satu ruang kosong yang lentur, lalu seluruh kendali berkumpul di kanan
+ * dengan jarak rapat — pemicu pencarian, tautan navigasi, pengalih tema, dan
+ * satu aksi utama beraksen. Tingginya 58px, tanpa bayangan dan tanpa latar
+ * mengambang.
  *
- * Setiap tautan menunjuk ke bagian yang benar-benar ada di halaman. Pencarian
- * proyek sengaja tidak dipasang di header: pencarian sudah ada di panel
- * penjelajah proyek, dan menaruh satu lagi di sini berarti dua kotak pencarian
- * untuk daftar yang sama — membingungkan tanpa menambah kemampuan apa pun.
+ * Di layar sempit tautan navigasi tidak muat berbaris, jadi ia pindah ke menu
+ * yang dibuka tombol khusus. Aksi utama ikut ke dalam menu: di header ponsel
+ * yang tersisa hanya merek, pencarian, tema, dan tombol menu — bukan lima
+ * kendali berdesakan.
  */
+const NAV_ITEMS: { href: string; label: string }[] = [
+  { href: "#peta", label: "Peta Proyek" },
+  { href: "#ringkasan", label: "Ringkasan" },
+  { href: "#cara-kerja", label: "Cara Kerja" },
+  { href: "#metodologi", label: "Metodologi" },
+];
+
 export function SiteHeader() {
+  const [isMenuOpen, setMenuOpen] = useState(false);
+
+  // Menu ponsel ditutup oleh Escape dan oleh klik di luar header.
+  useEffect(() => {
+    if (!isMenuOpen) {
+      return;
+    }
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+      }
+    }
+    function handlePointerDown(event: PointerEvent) {
+      const target = event.target as HTMLElement;
+      if (!target.closest(".site-header")) {
+        setMenuOpen(false);
+      }
+    }
+    document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("pointerdown", handlePointerDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("pointerdown", handlePointerDown);
+    };
+  }, [isMenuOpen]);
+
   return (
     <header className="site-header">
       <div className="shell site-header-inner">
@@ -21,16 +62,55 @@ export function SiteHeader() {
           <span className="brand-name">Telusur</span>
         </a>
 
-        <nav aria-label="Navigasi utama" className="site-nav">
-          <NavLink href="#peta">Peta Proyek</NavLink>
-          <NavLink href="#ringkasan">Ringkasan</NavLink>
-          <NavLink href="#cara-kerja">Cara Kerja</NavLink>
-          <NavLink href="#metodologi">Metodologi</NavLink>
-          <a href="#peta" className="btn btn-primary">
+        <div className="header-controls">
+          {/* Pemicu pencarian: di layar lebar berbentuk kolom kecil berisi
+              pintasan, di layar sempit menyusut jadi ikon saja. */}
+          <GlobalSearch />
+
+          <nav aria-label="Navigasi utama" className="site-nav">
+            {NAV_ITEMS.map((item) => (
+              <NavLink key={item.href} href={item.href}>
+                {item.label}
+              </NavLink>
+            ))}
+          </nav>
+
+          <ThemeSwitcher />
+
+          <a href="#peta" className="btn btn-primary header-cta">
+            Jelajahi Peta
+          </a>
+
+          <button
+            type="button"
+            className="icon-button menu-toggle"
+            aria-expanded={isMenuOpen}
+            aria-controls="menu-utama"
+            aria-label={isMenuOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
+            onClick={() => setMenuOpen((current) => !current)}
+          >
+            {isMenuOpen ? <CloseIcon /> : <MenuIcon />}
+          </button>
+        </div>
+      </div>
+
+      {isMenuOpen && (
+        <nav id="menu-utama" className="mobile-menu" aria-label="Navigasi utama (layar sempit)">
+          {NAV_ITEMS.map((item) => (
+            <a
+              key={item.href}
+              href={item.href}
+              className="mobile-menu-link"
+              onClick={() => setMenuOpen(false)}
+            >
+              {item.label}
+            </a>
+          ))}
+          <a href="#peta" className="btn btn-primary mobile-menu-cta" onClick={() => setMenuOpen(false)}>
             Jelajahi Peta
           </a>
         </nav>
-      </div>
+      )}
     </header>
   );
 }
@@ -40,6 +120,22 @@ function NavLink({ href, children }: { href: string; children: ReactNode }) {
     <a href={href} className="nav-link">
       {children}
     </a>
+  );
+}
+
+function MenuIcon() {
+  return (
+    <svg viewBox="0 0 20 20" aria-hidden="true">
+      <path d="M3.5 6h13M3.5 10h13M3.5 14h13" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function CloseIcon() {
+  return (
+    <svg viewBox="0 0 20 20" aria-hidden="true">
+      <path d="M5.5 5.5l9 9M14.5 5.5l-9 9" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+    </svg>
   );
 }
 

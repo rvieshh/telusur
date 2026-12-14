@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { HeroMap, HeroMapLocation } from "@/geospatial/shapes";
 import { formatBudgetShort } from "@/projects/format";
+import { useTheme } from "@/theme/ThemeProvider";
 
 import { drawDotGrid, sampleLandDots, type DotGrid } from "./dotMatrix";
 
@@ -34,8 +35,8 @@ const DOT_SPACING_DESKTOP = 6.5;
 const DOT_SPACING_COMPACT = 4;
 /** Diameter titik 2,7px — di dalam rentang 2,5-3px yang diminta. */
 const DOT_RADIUS = 1.35;
-/** Warna titik biasa. Bukan aksen: aksen hanya untuk lokasi yang dipantau. */
-const DOT_COLOR = "#454c50";
+/** Warna titik cadangan bila tokennya belum terbaca (mis. saat pengujian). */
+const DOT_COLOR_FALLBACK = "#454c50";
 const COMPACT_MAXIMUM_WIDTH = 900;
 /** Skala tambahan di layar sempit, supaya kepulauan tetap mengisi band-nya. */
 const COMPACT_SCALE = 1.4;
@@ -55,6 +56,14 @@ export function HeroStage({ map }: { map: HeroMap }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
   const closeTimerRef = useRef<number | null>(null);
+
+  /*
+   * Warna titik mengikuti token tema, bukan angka tetap di dalam berkas ini:
+   * matriks titik ada di kanvas, dan kanvas tidak bisa diwarnai oleh CSS.
+   * Karena itu warnanya dibaca dari token, dan mengganti tema menggambar ulang
+   * kanvasnya (lihat daftar kebergantungan efek di bawah).
+   */
+  const { resolvedTheme } = useTheme();
 
   /* Ukuran kanvas disimpan di state supaya letak penanda bisa dihitung dalam
      piksel layar langsung. */
@@ -152,7 +161,14 @@ export function HeroStage({ map }: { map: HeroMap }) {
       context.translate(width / 2, height / 2);
       context.scale(scale, scale);
       context.translate(-map.viewWidth / 2, -map.viewHeight / 2);
-      drawDotGrid({ context, grid, radius: DOT_RADIUS / scale, color: DOT_COLOR });
+      drawDotGrid({
+        context,
+        grid,
+        radius: DOT_RADIUS / scale,
+        color:
+          getComputedStyle(document.documentElement).getPropertyValue("--hero-dot-color").trim() ||
+          DOT_COLOR_FALLBACK,
+      });
 
       setSize({ width, height });
       window.__heroMapStats = {
@@ -167,7 +183,8 @@ export function HeroStage({ map }: { map: HeroMap }) {
     const resizeObserver = new ResizeObserver(render);
     resizeObserver.observe(container);
     return () => resizeObserver.disconnect();
-  }, [map]);
+    // Tema ikut jadi kebergantungan: warna titik berasal dari token tema.
+  }, [map, resolvedTheme]);
 
   // Tinggi popover diukur setelah tampil, supaya popover bisa dipusatkan di
   // sisi penanda tanpa pernah keluar dari wadahnya.

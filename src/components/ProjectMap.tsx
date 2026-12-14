@@ -206,7 +206,7 @@ export function ProjectMap({ projects, selectedProjectId, onSelectProject }: Pro
         type="button"
         onClick={showEveryProject}
         title="Tampilkan semua proyek"
-        className="absolute left-3 top-3 z-[900] inline-flex h-10 items-center gap-2 rounded-control border border-control-border bg-canvas px-3 text-[13px] font-medium text-ink transition-colors duration-[180ms] ease-out hover:text-accent"
+        className="absolute left-3 top-3 z-[900] inline-flex h-10 items-center gap-2 rounded-control border border-control-border bg-canvas px-3 text-[13px] font-medium text-ink transition-colors duration-[180ms] ease-out hover:text-accent-text-text"
       >
         <ShowAllIcon />
         Semua proyek
@@ -240,7 +240,7 @@ function MapControlButton({
       onClick={onClick}
       title={label}
       aria-label={label}
-      className="grid h-10 w-10 place-items-center rounded-control border border-control-border bg-canvas text-ink transition-colors duration-[180ms] ease-out hover:text-accent"
+      className="grid h-10 w-10 place-items-center rounded-control border border-control-border bg-canvas text-ink transition-colors duration-[180ms] ease-out hover:text-accent-text-text"
     >
       {children}
     </button>
@@ -282,24 +282,28 @@ function ShowAllIcon() {
 function buildPopupHtml(project: MapProject): string {
   const presentation = statusPresentation[project.status];
 
+  /*
+   * Warnanya dari kelas, bukan dari atribut style bertuliskan kode warna.
+   *
+   * Versi sebelumnya menulis warna gelap langsung di dalam HTML popup
+   * (#101828, #667085). Di tema gelap, permukaan popup memang gelap, jadi teks
+   * gelap di atas permukaan gelap nyaris tidak terbaca. Dengan kelas, warnanya
+   * mengikuti token tema dan masalah itu hilang di kedua tema sekaligus.
+   */
   return `
-    <div>
-      <p style="color:${presentation.markerColor};font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.04em;">
+    <div class="map-popup">
+      <p class="map-popup-status" style="color:${presentation.markerColor}">
         ${escapeHtml(presentation.label)}
       </p>
-      <p style="margin-top:2px;color:#101828;font-size:14px;font-weight:600;">
-        ${escapeHtml(project.name)}
-      </p>
-      <p style="color:#667085;font-size:12px;">
+      <p class="map-popup-title">${escapeHtml(project.name)}</p>
+      <p class="map-popup-meta">
         ${escapeHtml(categoryLabel[project.category])} &middot; ${escapeHtml(project.kecamatan)}
       </p>
-      <dl style="margin-top:8px;display:grid;grid-template-columns:1fr 1fr;gap:4px;font-size:12px;">
-        <div><dt style="color:#667085;">Progress resmi</dt><dd style="color:#101828;">${project.officialProgress}%</dd></div>
-        <div><dt style="color:#667085;">Estimasi warga</dt><dd style="color:#101828;">${escapeHtml(formatPercent(project.communityProgress))}</dd></div>
+      <dl class="map-popup-figures">
+        <div><dt>Progress resmi</dt><dd>${project.officialProgress}%</dd></div>
+        <div><dt>Estimasi warga</dt><dd>${escapeHtml(formatPercent(project.communityProgress))}</dd></div>
       </dl>
-      <p style="margin-top:8px;color:#475467;font-size:12px;">
-        Pagu ${escapeHtml(formatBudgetShort(project.budgetAllocation))}
-      </p>
+      <p class="map-popup-budget">Pagu ${escapeHtml(formatBudgetShort(project.budgetAllocation))}</p>
     </div>
   `;
 }
