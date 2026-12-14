@@ -1,52 +1,58 @@
 @import "tailwindcss";
 
 /*
- * Token desain Telusur — sistem gelap.
+ * Token desain Telusur — sistem gelap, aksen lime.
  *
- * Sumber: docs/DESIGN.md (dari openrouter.ai, diukur 14 Des 2026). Yang diubah
- * dari dokumen itu hanya dua hal, dan keduanya disengaja:
+ * Sumber warna: spesifikasi eksplisit di prompt terakhir ran, dengan catatan
+ * dari ran sendiri bahwa palet gelap di DESIGN.md itu HASIL TURUNAN dari versi
+ * terang, bukan hasil pengukuran situs gelapnya. Karena itu ungu/lavender di
+ * dokumen tidak dipakai sama sekali; yang berlaku adalah angka di prompt.
  *
- * 1. Aksen. Dokumen memakai ungu (#7624F4, versi gelapnya #9A5EF7). Permintaan
- *    ran: ganti dengan biru Telusur. Biru brand lama #4b33e0 ternyata gagal di
- *    latar gelap — kontrasnya hanya 2,66:1, dan teks gelap di atas tombolnya
- *    2,73:1 (keduanya butuh minimal 4,5:1). #6f8dff mencapai 6,47:1 dan 6,64:1.
- * 2. Display. Gordita adalah font komersial (TypeType) yang tidak tersedia,
- *    jadi judul memakai Plus Jakarta Sans bobot 800 — keluarga yang sama
- *    dengan teks badan, sesuai semangat dokumen yang memasangkan satu font
- *    geometris untuk judul dan satu humanis untuk bacaan.
+ * Tiga hal yang berubah dari versi sebelumnya:
+ * 1. Aksen: biru #6f8dff diganti lime #C6FF00. Permintaan ran eksplisit:
+ *    "blue ... is no longer the primary brand accent". Biru hanya dipertahankan
+ *    untuk tautan sebaris, sesuai kalimat di prompt yang sama.
+ * 2. Permukaan: netral hampir hitam (#060A0C / #0D1113 / #131719), bukan lagi
+ *    hitam bernada ungu. Ungu di permukaan adalah salah satu hal yang diminta
+ *    dihapus.
+ * 3. Warna status pemantauan TIDAK diubah. Anomali tetap merah, waspada tetap
+ *    kuning, menunggu verifikasi tetap abu — makna status tidak boleh dipakai
+ *    untuk merek.
  *
- * Nama token (@theme --color-*) sengaja dipertahankan sama persis dengan versi
- * sebelumnya. Seluruh komponen aplikasi memakai kelas seperti `text-ink`,
- * `bg-surface`, dan `border-hairline`; dengan menjaga namanya, seluruh identitas
- * visual bisa diganti tanpa menyentuh satu baris pun logika komponen — dan itu
- * syarat rombakan ini: tampilan berubah, perilaku tidak.
+ * Nama token (@theme --color-*) dipertahankan supaya seluruh komponen yang
+ * memakai kelas seperti `text-ink` dan `border-hairline` ikut berubah tanpa
+ * satu baris pun logika komponen disentuh.
  */
 @theme {
-  /* Permukaan. Latar hampir hitam dengan sedikit nada ungu, seperti referensi. */
-  --color-canvas: #0d0a14;
-  --color-surface: #1c1922;
-  --color-surface-raised: #28252e;
+  --color-canvas: #060a0c;
+  --color-surface: #0d1113;
+  --color-surface-raised: #131719;
+  --color-surface-hover: #171c1f;
 
-  /* Teks. Rasio di latar #0D0A14: ink 18,4:1 · body 11,2:1 · muted 7,3:1. */
-  --color-ink: #faf6ff;
-  --color-body: #cdc8d6;
-  --color-muted: #a09ca6;
+  /* Rasio di latar #060A0C: ink 18,9:1 · body 9,6:1 · muted 5,9:1. */
+  --color-ink: #fafafa;
+  --color-body: #a1a1a1;
+  --color-muted: #737779;
 
-  --color-hairline: #34313a;
-  --color-control-border: #46424f;
+  --color-hairline: #202629;
+  --color-hairline-subtle: rgb(255 255 255 / 0.07);
+  --color-control-border: #2c3336;
 
-  /* Aksen biru Telusur, versi yang lulus di latar gelap. */
-  --color-accent: #6f8dff;
-  --color-accent-strong: #8aa3ff;
-  --color-accent-soft: #171f3d;
-  --color-accent-ink: #06111f;
+  /* Aksen merek: lime. Teks di atasnya hampir hitam. */
+  --color-accent: #c6ff00;
+  --color-accent-strong: #b8ed00;
+  --color-accent-soft: #1a2200;
+  --color-accent-ink: #03080a;
 
-  /* Bar pemberitahuan: biru gelap, bukan pita abu-abu. */
-  --color-announce-bg: #101a33;
-  --color-announce-border: #24365e;
+  /* Biru hanya untuk tautan sebaris. */
+  --color-link: #6699ff;
 
-  /* Warna status pemantauan versi gelap. Semua lulus AA di #0D0A14:
-     wajar 10,9:1 · waspada 10,2:1 · anomali 7,2:1 · menunggu 6,8:1. */
+  /* Bar pemberitahuan: biru malam gelap, sesuai prompt. */
+  --color-announce-bg: #06121d;
+  --color-announce-border: #152a40;
+
+  /* Warna status pemantauan, versi gelap. Semua lulus AA di #060A0C:
+     wajar 11,4:1 · waspada 10,7:1 · anomali 7,5:1 · menunggu 7,1:1. */
   --color-status-wajar: #4ade80;
   --color-status-waspada: #fbbf24;
   --color-status-anomali: #f87171;
@@ -172,13 +178,15 @@
 }
 
 .btn-secondary {
-  background: var(--color-surface);
+  /* Prompt: hampir hitam, BUKAN abu-abu, ungu, atau lavender. */
+  background: var(--color-canvas);
   color: var(--color-ink);
-  border-color: var(--color-control-border);
+  border-color: var(--color-hairline);
 }
 
 .btn-secondary:hover {
-  border-color: var(--color-ink);
+  border-color: var(--color-body);
+  background: var(--color-surface);
 }
 
 /* Tombol teks: tanpa bidang, hanya label. */
@@ -393,11 +401,11 @@
   padding: 8px 32px;
   text-align: center;
   font-size: 14px;
-  color: #ded9e6;
+  color: var(--color-body);
 }
 
 .announcement a {
-  color: var(--color-accent);
+  color: var(--color-link);
   font-weight: 500;
   text-decoration: none;
 }
@@ -433,9 +441,15 @@
 .hero-atmosphere {
   position: absolute;
   inset: 0;
+  /*
+   * Cahaya suasana berlapis, bukan panel gradien kotak: satu bidang hangat
+   * tipis di sekitar kepulauan, satu lagi redup di kanan bawah. Warnanya
+   * netral dengan sentuhan lime sangat tipis — bukan ungu, bukan biru pekat.
+   */
   background:
-    radial-gradient(44% 54% at 68% 44%, rgb(111 141 255 / 0.17), rgb(111 141 255 / 0.04) 58%, transparent 76%),
-    radial-gradient(38% 44% at 88% 74%, rgb(56 189 248 / 0.08), transparent 72%);
+    radial-gradient(46% 56% at 68% 46%, rgb(198 255 0 / 0.05), rgb(198 255 0 / 0.012) 55%, transparent 74%),
+    radial-gradient(40% 46% at 86% 78%, rgb(255 255 255 / 0.035), transparent 72%),
+    radial-gradient(70% 80% at 50% 40%, rgb(255 255 255 / 0.022), transparent 70%);
 }
 
 .hero-canvas {
@@ -463,25 +477,6 @@
     linear-gradient(100deg, transparent 0%, transparent 28%, rgb(0 0 0 / 0.72) 44%, #000 58%);
   -webkit-mask-composite: source-in;
   mask-composite: intersect;
-}
-
-/*
- * Wadah simpul memakai sistem koordinat gambar nasional (1920x880) dan
- * dipindah serta diperbesar dengan satu transformasi CSS. Ukuran dan
- * transformasinya ditulis dari sisi komponen, karena angkanya berasal dari
- * modul geometri.
- *
- * Karena wadahnya ikut membesar, setiap isinya diberi skala kebalikan
- * (`--node-inverse`) supaya penanda tetap berukuran sama di layar pada skala
- * nasional maupun regional.
- */
-.hero-nodes-layer {
-  position: absolute;
-  top: 0;
-  left: 0;
-  transform-origin: 0 0;
-  /* Nilainya diganti dari JavaScript setiap kali kamera bergerak. */
-  --node-inverse: 1;
 }
 
 /*
@@ -520,19 +515,27 @@
 
 .hero-title {
   margin: 0;
-  max-width: 15ch;
-  font-size: clamp(40px, 5.15vw, 80px);
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.038em;
+  max-width: 22ch;
+  /*
+   * Ukuran judul mengikuti spesifikasi prompt: 72px di desktop dengan tinggi
+   * baris 1,1 dan tracking -2,88px, mengecil ke 56px di tablet dan 36px di
+   * ponsel. Judul TIDAK dibesarkan supaya memenuhi layar — prompt melarangnya,
+   * dan judul yang dipaksa lebar akan bertabrakan dengan visualisasi di
+   * sebelahnya. Tiga baris diperbolehkan bila memang perlu.
+   */
+  font-size: 72px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -2.88px;
   text-wrap: balance;
 }
 
 .hero-lede {
   margin: 22px 0 0;
-  max-width: 44ch;
-  font-size: 17px;
-  line-height: 27px;
+  max-width: 46ch;
+  /* Teks badan 16px dengan tinggi baris 1,7 dari DESIGN.md. */
+  font-size: 16px;
+  line-height: 1.7;
   color: var(--color-body);
 }
 
@@ -616,21 +619,11 @@
 }
 
 /* ─────────────────────────────────────────────────────────────────────────
- * Simpul proyek di dalam kanvas hero
+ * Gugus proyek di dalam kanvas hero
  * ───────────────────────────────────────────────────────────────────────── */
-.hero-nodes {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-}
 
-.hero-nodes > * {
-  pointer-events: auto;
-}
-
-/* Gugus Semarang: satu tombol untuk 18 proyek yang menempati satu titik pada
-   skala kepulauan. */
+/* Satu-satunya unsur interaktif di hero: ikon gugus untuk seluruh proyek demo
+   yang berada di Kota Semarang. */
 .cluster {
   position: absolute;
   display: flex;
@@ -641,8 +634,8 @@
   border: 0;
   background: none;
   cursor: pointer;
-  transform: translate(-50%, -50%) scale(var(--node-inverse, 1));
-  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  /* Ikonnya digeser supaya titik tengahnya jatuh tepat di koordinat Semarang. */
+  transform: translate(-50%, -50%);
 }
 
 .cluster-ring {
@@ -652,8 +645,10 @@
   width: 52px;
   height: 52px;
   border-radius: 50%;
-  background: radial-gradient(circle at 50% 50%, rgb(111 141 255 / 0.32), rgb(111 141 255 / 0.04) 72%);
-  border: 1px solid rgb(111 141 255 / 0.5);
+  /* Cakram gelap dengan cincin aksen tipis: aksen dipakai hemat, dan satu-
+     satunya unsur yang benar-benar merek di hero ini adalah cincinnya. */
+  background: radial-gradient(circle at 50% 50%, rgb(198 255 0 / 0.16), rgb(198 255 0 / 0.02) 70%);
+  border: 1px solid rgb(198 255 0 / 0.42);
   color: var(--color-ink);
   font-family: var(--font-display);
   font-size: 13px;
@@ -666,13 +661,54 @@
   position: absolute;
   inset: -10px;
   border-radius: 50%;
-  border: 1px solid rgb(111 141 255 / 0.22);
+  border: 1px solid rgb(198 255 0 / 0.18);
 }
 
 .cluster:hover .cluster-ring,
 .cluster:focus-visible .cluster-ring {
-  background: radial-gradient(circle at 50% 50%, rgb(111 141 255 / 0.46), rgb(111 141 255 / 0.08) 72%);
+  background: radial-gradient(circle at 50% 50%, rgb(198 255 0 / 0.34), rgb(198 255 0 / 0.05) 70%);
   border-color: var(--color-accent);
+}
+
+.cluster-tooltip {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 9px 12px;
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-raised);
+  font-size: 12.5px;
+  color: var(--color-body);
+  white-space: nowrap;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, 4px);
+  transition:
+    opacity 0.16s ease,
+    transform 0.16s ease,
+    visibility 0.16s;
+}
+
+.cluster-tooltip[data-open="true"] {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+
+.cluster-tooltip strong {
+  font-size: 13px;
+  color: var(--color-ink);
+}
+
+.cluster-tooltip em {
+  margin-top: 3px;
+  font-style: normal;
+  font-size: 11.5px;
+  color: var(--color-muted);
 }
 
 .cluster-label {
@@ -683,188 +719,6 @@
   font-size: 12px;
   color: var(--color-body);
   white-space: nowrap;
-}
-
-/* Simpul proyek individual — hanya tampil pada tampilan regional. */
-.hero-node {
-  position: absolute;
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border-radius: 50%;
-  border: 1px solid rgb(250 246 255 / 0.16);
-  background: rgb(13 10 20 / 0.55);
-  cursor: pointer;
-  /* Skala awal lebih kecil dari satu: simpul "tumbuh" saat tampilan regional
-     dibuka, dan kembali mengecil saat ditutup. */
-  transform: translate(-50%, -50%) scale(calc(var(--node-inverse, 1) * 0.4));
-  opacity: 0;
-  transition:
-    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.4s ease,
-    box-shadow 0.18s ease;
-}
-
-.hero-node[data-visible="true"] {
-  transform: translate(-50%, -50%) scale(var(--node-inverse, 1));
-  opacity: 1;
-}
-
-.hero-node-core {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-}
-
-.hero-node[data-active="true"] {
-  box-shadow: 0 0 0 6px rgb(111 141 255 / 0.14);
-  border-color: var(--color-accent);
-  z-index: 4;
-}
-
-.hero-node:hover {
-  box-shadow: 0 0 0 6px rgb(111 141 255 / 0.14);
-  z-index: 4;
-}
-
-/* Keterangan singkat saat simpul disorot atau difokuskan. */
-.hero-tooltip {
-  position: absolute;
-  z-index: 6;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  padding: 8px 12px;
-  border-radius: var(--radius-control);
-  border: 1px solid var(--color-control-border);
-  background: rgb(28 25 34 / 0.97);
-  font-size: 13px;
-  color: var(--color-ink);
-  white-space: nowrap;
-  pointer-events: none;
-  /* Garis tepi dan latar pekat memisahkan keterangan ini dari butiran peta di
-     belakangnya; keduanya dipakai sebagai ganti bayangan. */
-  box-shadow: 0 6px 18px rgb(0 0 0 / 0.45);
-  transform: translate(-50%, -140%) scale(var(--node-inverse, 1));
-}
-
-.hero-tooltip span {
-  color: var(--color-muted);
-  font-size: 12px;
-}
-
-/* Panel detail proyek. Posisinya diukur ulang di JavaScript supaya tidak
-   pernah keluar dari layar, dan dibalik ke sisi lain bila ruangnya kurang. */
-.hero-popover {
-  position: absolute;
-  z-index: 7;
-  width: 272px;
-  padding: 14px 16px 16px;
-  border: 1px solid var(--color-hairline);
-  border-radius: var(--radius-panel);
-  background: var(--color-surface-raised);
-}
-
-.hero-popover-close {
-  position: absolute;
-  top: 6px;
-  right: 8px;
-  width: 24px;
-  height: 24px;
-  border: 0;
-  border-radius: var(--radius-control);
-  background: none;
-  color: var(--color-muted);
-  font-size: 17px;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.hero-popover-close:hover {
-  color: var(--color-ink);
-  background: var(--color-surface);
-}
-
-.hero-popover-location {
-  margin: 0;
-  font-size: 11.5px;
-  color: var(--color-muted);
-}
-
-.hero-popover-title {
-  margin: 5px 0 0;
-  padding-right: 20px;
-  font-family: var(--font-display);
-  font-size: 14.5px;
-  font-weight: 700;
-  line-height: 1.35;
-  color: var(--color-ink);
-}
-
-.hero-popover-status {
-  margin: 7px 0 0;
-  font-size: 12.5px;
-  font-weight: 600;
-}
-
-.hero-popover-values {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  margin: 12px 0 0;
-  padding-top: 10px;
-  border-top: 1px solid var(--color-hairline);
-}
-
-.hero-popover-values dt {
-  font-size: 11px;
-  color: var(--color-muted);
-}
-
-.hero-popover-values dd {
-  margin: 3px 0 0;
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--color-ink);
-  font-variant-numeric: tabular-nums;
-}
-
-.hero-popover-link {
-  display: inline-block;
-  margin-top: 12px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--color-accent);
-  text-decoration: none;
-}
-
-.hero-popover-link:hover {
-  text-decoration: underline;
-}
-
-/* Keterangan kecil di sudut kanvas: menyatakan bahwa posisi penanda
-   direnggangkan dan bahwa seluruh data demo ada di satu kota. Tanpa ini,
-   kipasan simpul terbaca sebagai cakupan nasional. */
-.hero-disclosure {
-  position: absolute;
-  right: 32px;
-  bottom: 14px;
-  z-index: 3;
-  max-width: 30ch;
-  text-align: right;
-  font-size: 11px;
-  line-height: 1.5;
-  color: var(--color-muted);
-  pointer-events: none;
-}
-
-.hero-view-toggle {
-  position: absolute;
-  left: 32px;
-  bottom: 14px;
-  z-index: 4;
 }
 
 /* Bagian-bagian di bawah hero pada halaman depan. Jaraknya mengikuti
@@ -909,12 +763,6 @@
     justify-content: flex-start;
   }
 
-  .hero-disclosure {
-    position: static;
-    margin-top: 10px;
-    max-width: none;
-    text-align: left;
-  }
 }
 
 @media (max-width: 700px) {

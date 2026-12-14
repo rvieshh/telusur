@@ -88,42 +88,13 @@ export type HeroMap = {
   provincePaths: string[];
   neighbourPaths: string[];
   nodes: HeroMapNode[];
-  /** Titik tengah gugus proyek (Kota Semarang), untuk tombol gugus dan zoom mobile. */
-  cluster: { x: number; y: number; count: number };
-  /** Posisi titik fokus dalam persen, dipakai CSS untuk menentukan titik zoom di layar sempit. */
-  focusPercent: { x: number; y: number };
-  /**
-   * Kaca pembesar regional: titik tengah dan skala untuk beralih ke tampilan
-   * Jawa Tengah ketika gugus dibuka.
-   *
-   * Seluruh proyek demo berada dalam rentang sekitar 3 km, yang pada skala
-   * kepulauan hanya sekitar satu piksel. Pada skala 8, Jawa Tengah memenuhi
-   * layar dan garis pantai Jawa tetap terbaca — jauh lebih informatif daripada
-   * menembus sampai skala kota, yang hanya akan menyisakan bidang kosong tanpa
-   * bentuk geografis apa pun.
-   */
-  regional: { centerX: number; centerY: number; scale: number };
-  /**
-   * Letak simpul pada tampilan regional.
-   *
-   * Berbeda dari `nodes`, koordinatnya BUKAN hasil proyeksi: 18 proyek yang
-   * berjarak rata-rata 0,8 km akan saling menindih pada skala apa pun yang
-   * masih memperlihatkan bentuk Jawa. Jadi letaknya disebar pada spiral sudut
-   * emas — sebaran merata yang terlihat seperti rasi, bukan seperti diagram
-   * kipas. Sebaran ini dinyatakan terbuka di antarmuka; tidak ada koordinat
-   * proyek yang dipalsukan dan tidak ada klaim cakupan nasional.
-   */
-  localNodes: { id: string; x: number; y: number }[];
+  /** Titik tengah gugus proyek (Kota Semarang), untuk tombol gugus. */
+  cluster: { x: number; y: number; count: number; attentionCount: number };
   /** Kotak pembatas daratan pada ruang gambar nasional, dipakai untuk mengambil partikel. */
   landBounds: { minimumX: number; minimumY: number; maximumX: number; maximumY: number };
 };
 
-/** Skala tetap untuk tampilan regional. Lihat penjelasan `regional`. */
-const REGIONAL_SCALE = 8;
-/** Radius sebaran simpul pada ruang nasional; pada skala 8 menjadi sekitar 104px di layar. */
-const LOCAL_SPREAD_RADIUS = 13;
-/** Sudut emas: sebaran merata yang tidak pernah mengulang pola yang sama. */
-const GOLDEN_ANGLE_RADIANS = 2.399963229728653;
+const ATTENTION_STATUSES: ProjectListItem["status"][] = ["ANOMALI", "WASPADA"];
 
 export function buildHeroMap(projects: ProjectListItem[]): HeroMap {
   const pathBuilder = geoPath(projection);
@@ -153,24 +124,13 @@ export function buildHeroMap(projects: ProjectListItem[]): HeroMap {
       x: accumulator.x + node.x / nodes.length,
       y: accumulator.y + node.y / nodes.length,
       count: accumulator.count,
+      /* Jumlah yang perlu perhatian dipakai di keterangan gugus: hover pada
+         gugus harus bisa menjawab "berapa yang bermasalah" tanpa membuka apa pun. */
+      attentionCount:
+        accumulator.attentionCount + (ATTENTION_STATUSES.includes(node.status) ? 1 : 0),
     }),
-    { x: 0, y: 0, count: nodes.length },
+    { x: 0, y: 0, count: nodes.length, attentionCount: 0 },
   );
-
-  /*
-   * Letak simpul pada tampilan regional: spiral sudut emas di sekitar titik
-   * gugus. Sebarannya merata, deterministik (urutan proyek tetap), dan tidak
-   * membentuk kipasan karena tidak ada garis yang ditarik dari satu titik pusat.
-   */
-  const localNodes = nodes.map((node, index) => {
-    const radius = LOCAL_SPREAD_RADIUS * Math.sqrt((index + 0.5) / nodes.length);
-    const angle = index * GOLDEN_ANGLE_RADIANS;
-    return {
-      id: node.id,
-      x: cluster.x + Math.cos(angle) * radius,
-      y: cluster.y + Math.sin(angle) * radius,
-    };
-  });
 
   return {
     viewWidth: VIEW_WIDTH,
@@ -184,16 +144,6 @@ export function buildHeroMap(projects: ProjectListItem[]): HeroMap {
       .filter((path) => path.length > 0),
     nodes,
     cluster,
-    focusPercent: {
-      x: (cluster.x / VIEW_WIDTH) * 100,
-      y: (cluster.y / VIEW_HEIGHT) * 100,
-    },
-    regional: {
-      centerX: cluster.x,
-      centerY: cluster.y,
-      scale: REGIONAL_SCALE,
-    },
-    localNodes,
     landBounds: (() => {
       const [[minimumX, minimumY], [maximumX, maximumY]] = pathBuilder.bounds(
         nationalCollection as never,
