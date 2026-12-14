@@ -6,47 +6,61 @@ import type { ReactNode } from "react";
 /**
  * Sistem tema Telusur.
  *
- * Ditulis sendiri, tanpa pustaka tambahan. Alasannya: kebutuhan di sini hanya
- * tiga pilihan mode dan satu atribut di <html>, sedangkan pustaka tema pihak
- * ketiga menambah satu dependensi yang harus dijelaskan ke juri tanpa menambah
- * kemampuan apa pun.
+ * Ditulis sendiri, tanpa pustaka tambahan: kebutuhan di sini hanya dua tema dan
+ * satu atribut di <html>, sedangkan pustaka tema pihak ketiga menambah satu
+ * dependensi yang harus dijelaskan ke juri tanpa menambah kemampuan apa pun.
  *
- * Cara kerjanya sengaja sederhana dan bisa dijelaskan dalam satu tarikan napas:
- *  - mode pilihan pengguna disimpan di localStorage;
- *  - tema yang benar-benar berlaku ditulis sebagai `data-theme` di <html>;
+ * Cara kerjanya bisa dijelaskan dalam satu tarikan napas:
+ *  - tema berlaku ditulis sebagai `data-theme` di <html>;
  *  - seluruh warna berasal dari token CSS, jadi mengganti satu atribut itu
- *    mengganti warna seluruh aplikasi tanpa satu pun komponen ikut diubah.
+ *    mengganti warna seluruh aplikasi tanpa satu pun komponen diubah.
  *
- * Kedipan tema saat halaman pertama dimuat dicegah oleh skrip kecil di dalam
- * <head> (lihat `app/layout.tsx`), bukan oleh komponen ini — komponen React
- * baru berjalan setelah HTML pertama tercetak, dan itu sudah terlambat.
+ * Aturan pemilihannya:
+ *  - pengunjung baru mengikuti pengaturan sistem (`prefers-color-scheme`), dan
+ *    tetap mengikutinya selama ia belum memilih sendiri;
+ *  - begitu pengguna menekan tombol tema, pilihannya disimpan dan sejak itu
+ *    pengaturan sistem TIDAK lagi menimpanya;
+ *  - menghapus simpanan itu mengembalikan perilaku mengikuti sistem.
+ *
+ * Perhatikan: pengguna baru TIDAK dianggap sudah memilih. Sistem tidak menulis
+ * apa pun ke localStorage hanya karena tema yang tampil berasal dari sistem —
+ * kalau ditulis, pengunjung yang belum memilih apa-apa akan terkunci pada tema
+ * yang kebetulan sedang berlaku di perangkatnya.
  */
 
+/** Pilihan yang mungkin tersimpan. Tombol tema tidak pernah menulis "sistem",
+ *  tetapi nilai itu tetap dibaca supaya simpanan dari versi sebelumnya dipahami. */
 export type ThemeMode = "terang" | "gelap" | "sistem";
 export type ResolvedTheme = "light" | "dark";
 
 export const THEME_STORAGE_KEY = "telusur-tema";
-/** Mode bawaan untuk pengunjung pertama: gelap, sesuai identitas yang disetujui. */
-const DEFAULT_MODE: ThemeMode = "gelap";
 
 type ThemeContextValue = {
-  mode: ThemeMode;
+  /** null berarti pengguna belum memilih: tema mengikuti sistem. */
+  mode: ThemeMode | null;
   resolvedTheme: ResolvedTheme;
-  setMode: (mode: ThemeMode) => void;
+  setMode: (mode: ThemeMode | null) => void;
+  /** Membalik tema yang sedang tampil, lalu menyimpannya sebagai pilihan. */
+  toggleTheme: () => void;
 };
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-function isThemeMode(value: unknown): value is ThemeMode {
-  return value === "terang" || value === "gelap" || value === "sistem";
+function readStoredMode(): ThemeMode | null {
+  try {
+    const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
+    return stored === "terang" || stored === "gelap" || stored === "sistem" ? stored : null;
+  } catch {
+    return null;
+  }
 }
 
 function systemTheme(): ResolvedTheme {
   return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
 }
 
-function resolve(mode: ThemeMode, system: ResolvedTheme): ResolvedTheme {
-  if (mode === "sistem") {
+function resolve(mode: ThemeMode | null, system: ResolvedTheme): ResolvedTheme {
+  if (mode === null || mode === "sistem") {
     return system;
   }
   return mode === "terang" ? "light" : "dark";
@@ -57,27 +71,24 @@ function resolve(mode: ThemeMode, system: ResolvedTheme): ResolvedTheme {
  *
  * Ditaruh di <head> dan bukan di komponen: React baru berjalan setelah HTML
  * pertama tercetak, jadi tema dari komponen selalu terlambat dan pengunjung
- * melihat kedipan terang-gelap. Skrip ini membaca pilihan yang tersimpan dan
- * menuliskan `data-theme` lebih dulu.
+ * melihat kedipan terang-gelap. Skrip ini membaca pilihan tersimpan — atau
+ * pengaturan sistem bila belum ada pilihan — dan menuliskan `data-theme` lebih dulu.
  */
-export const themeInitScript = `(function(){try{var mode=localStorage.getItem('${THEME_STORAGE_KEY}')||'${DEFAULT_MODE}';if(mode!=='terang'&&mode!=='gelap'&&mode!=='sistem'){mode='${DEFAULT_MODE}';}var resolved=mode==='sistem'?(window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):(mode==='terang'?'light':'dark');document.documentElement.dataset.theme=resolved;document.documentElement.style.colorScheme=resolved;}catch(error){document.documentElement.dataset.theme='dark';}})();`;
+export const themeInitScript = `(function(){try{var mode=localStorage.getItem('${THEME_STORAGE_KEY}');var explicit=mode==='terang'||mode==='gelap';var resolved=explicit?(mode==='terang'?'light':'dark'):(window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');document.documentElement.dataset.theme=resolved;document.documentElement.style.colorScheme=resolved;}catch(error){document.documentElement.dataset.theme='dark';}})();`;
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   /*
-   * Nilai awal selalu mode bawaan, lalu disamakan dengan localStorage setelah
-   * komponen hidup. Cara ini menghindari ketidakcocokan hidrasi: HTML dari
-   * server dan hasil render pertama di browser sama-sama memakai mode bawaan,
-   * sedangkan tema yang terlihat sudah dipasang oleh skrip di <head>.
+   * Nilai awal: belum ada pilihan, tema mengikuti sistem. State sistem dimulai
+   * dari "dark" supaya render pertama di browser sama dengan HTML dari server —
+   * itu yang mencegah peringatan hidrasi. Tema yang benar-benar terlihat sudah
+   * dipasang oleh skrip di <head> sebelum cat pertama.
    */
-  const [mode, setModeState] = useState<ThemeMode>(DEFAULT_MODE);
+  const [mode, setModeState] = useState<ThemeMode | null>(null);
   const [system, setSystem] = useState<ResolvedTheme>("dark");
 
   useEffect(() => {
-    const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
+    setModeState(readStoredMode());
     setSystem(systemTheme());
-    if (isThemeMode(stored)) {
-      setModeState(stored);
-    }
 
     const query = window.matchMedia("(prefers-color-scheme: light)");
     const sync = () => setSystem(query.matches ? "light" : "dark");
@@ -87,16 +98,21 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   const resolvedTheme = resolve(mode, system);
 
-  // Satu tempat yang menulis atribut tema. Komponen lain tidak pernah
-  // menyentuh <html> maupun localStorage sendiri-sendiri.
+  // Satu tempat yang menulis atribut tema. Komponen lain tidak pernah menyentuh
+  // <html> maupun localStorage sendiri-sendiri.
   useEffect(() => {
     document.documentElement.dataset.theme = resolvedTheme;
     document.documentElement.style.colorScheme = resolvedTheme;
   }, [resolvedTheme]);
 
-  const setMode = useCallback((next: ThemeMode) => {
+  const setMode = useCallback((next: ThemeMode | null) => {
     setModeState(next);
     try {
+      if (next === null || next === "sistem") {
+        // Tidak ada pilihan tersimpan: kembali mengikuti sistem.
+        window.localStorage.removeItem(THEME_STORAGE_KEY);
+        return;
+      }
       window.localStorage.setItem(THEME_STORAGE_KEY, next);
     } catch {
       /*
@@ -108,9 +124,16 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  /* Membalik tema yang SEDANG TAMPIL, bukan tema yang tersimpan: kalau pengguna
+     masih mengikuti sistem yang gelap, menekan tombol harus menghasilkan terang —
+     meski simpanannya masih kosong. */
+  const toggleTheme = useCallback(() => {
+    setMode(resolvedTheme === "dark" ? "terang" : "gelap");
+  }, [resolvedTheme, setMode]);
+
   const value = useMemo<ThemeContextValue>(
-    () => ({ mode, resolvedTheme, setMode }),
-    [mode, resolvedTheme, setMode],
+    () => ({ mode, resolvedTheme, setMode, toggleTheme }),
+    [mode, resolvedTheme, setMode, toggleTheme],
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

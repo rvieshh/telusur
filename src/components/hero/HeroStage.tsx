@@ -350,6 +350,10 @@ export function HeroStage({ map }: { map: HeroMap }) {
                 ref={isOpen ? popoverRef : null}
                 className="marker-popover"
                 data-open={isOpen ? "true" : "false"}
+                /* Titik asal animasi masuk ada di sisi yang menghadap penanda,
+                   jadi popover terlihat tumbuh DARI penandanya, bukan dari
+                   arah yang tidak berhubungan. */
+                data-side={toTheRight ? "kanan" : "kiri"}
                 style={{ left: `${left - point.left}px`, top: `${top - point.top}px` }}
                 role="dialog"
                 aria-label={`Ringkasan ${location.name}`}

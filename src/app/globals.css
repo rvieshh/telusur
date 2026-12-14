@@ -69,6 +69,21 @@
   /* Latar di belakang palet pencarian. */
   --color-backdrop: rgb(4 6 8 / 0.55);
 
+  /*
+   * Material kaca untuk popover lokasi di peta hero — satu-satunya tempat kaca
+   * dipakai di aplikasi ini. Angka di bawah mengikuti permintaan: latar
+   * tembus pandang gelap, kabur 14px, kejenuhan 125%, garis 1px putih 10%.
+   *
+   * Yang penting: kaca hanya pada PERMUKAANNYA. Teks, angka, dan tautannya
+   * tetap sepenuhnya pekat — kalau opacity dipasang ke seluruh popover,
+   * keterbacaannya yang jadi korban.
+   */
+  --glass-bg: rgb(10 16 17 / 0.68);
+  --glass-border: rgb(255 255 255 / 0.1);
+  --glass-shadow: 0 10px 28px rgb(0 0 0 / 0.34);
+  --glass-blur: 14px;
+  --glass-saturate: 125%;
+
   /* Bar pemberitahuan: biru malam gelap, sesuai prompt. */
   --color-announce-bg: #06121d;
   --color-announce-border: #152a40;
@@ -141,6 +156,14 @@
   --map-tile-filter: none;
 
   --color-backdrop: rgb(18 22 20 / 0.28);
+
+  /* Kaca versi terang: putih tembus pandang dengan garis gelap tipis. Disusun
+     tersendiri, bukan hasil membalik versi gelap — putih 72% di atas latar
+     terang masih menyisakan kontras teks yang cukup, sedangkan hasil balikan
+     akan jadi kabut kelabu yang memburamkan isinya. */
+  --glass-bg: rgb(255 255 255 / 0.72);
+  --glass-border: rgb(18 22 20 / 0.1);
+  --glass-shadow: 0 10px 28px rgb(18 22 20 / 0.12);
 }
 
 @layer base {
@@ -238,10 +261,12 @@
   line-height: 1;
   text-decoration: none;
   white-space: nowrap;
+  /* 200ms: cukup terasa sebagai peralihan, tidak cukup lama untuk terasa lambat.
+     Hanya warna yang dianimasikan — ukuran, posisi, dan bayangan tidak. */
   transition:
-    background-color 0.16s ease,
-    border-color 0.16s ease,
-    color 0.16s ease;
+    background-color 200ms ease-out,
+    border-color 200ms ease-out,
+    color 200ms ease-out;
 }
 
 .btn-primary {
@@ -509,7 +534,9 @@
   font-weight: 450;
   color: var(--color-body);
   text-decoration: none;
-  transition: color 180ms ease-out;
+  transition:
+    color 200ms ease-out,
+    background-color 200ms ease-out;
 }
 
 /* Sama seperti tombol: hover hanya mengganti warna teks. Latar yang berubah
@@ -894,25 +921,71 @@
   top: 0;
   width: 272px;
   padding: 12px 14px;
-  border: 1px solid var(--color-hairline);
+  border: 1px solid var(--glass-border);
   border-radius: var(--radius-card);
-  background: var(--color-canvas);
+  /* Permukaan kaca. Titik-titik peta di belakangnya tetap terlihat samar —
+     itulah yang menyambungkannya dengan visualisasi geografisnya, bukan
+     memisahkannya seperti kotak pekat. */
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  box-shadow: var(--glass-shadow);
   /* Saat tertutup, popover tidak boleh menangkap klik sama sekali. */
   pointer-events: none;
   opacity: 0;
   visibility: hidden;
-  transform: translateY(4px);
+  transform: translateY(4px) scale(0.97);
   transition:
-    opacity 160ms ease-out,
-    transform 160ms ease-out,
-    visibility 160ms;
+    opacity 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 200ms,
+    background-color 200ms ease-out,
+    border-color 200ms ease-out;
 }
 
 .marker-popover[data-open="true"] {
   opacity: 1;
   visibility: visible;
-  transform: translateY(0);
+  transform: translateY(0) scale(1);
   pointer-events: auto;
+}
+
+/* Titik asal animasi ada di sisi yang menghadap penanda: popover terlihat
+   tumbuh dari penandanya, bukan dari arah yang tidak berhubungan. */
+.marker-popover[data-side="kanan"] {
+  transform-origin: left center;
+}
+
+.marker-popover[data-side="kiri"] {
+  transform-origin: right center;
+}
+
+/*
+ * Peramban tanpa dukungan `backdrop-filter` mendapat permukaan pekat, bukan
+ * permukaan tembus pandang yang teksnya jatuh di atas peta yang tajam.
+ * Tembus pandang tanpa kabur justru lebih sulit dibaca daripada pekat.
+ */
+@supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
+  .marker-popover {
+    background: var(--color-surface-raised);
+  }
+}
+
+/* Gerak dikurangi: popover tetap muncul dan hilang lewat opacity, tanpa
+   pembesaran dan tanpa pergeseran. */
+@media (prefers-reduced-motion: reduce) {
+  .marker-popover {
+    transform: none;
+    transition:
+      opacity 120ms ease-out,
+      visibility 120ms,
+      background-color 200ms ease-out,
+      border-color 200ms ease-out;
+  }
+
+  .marker-popover[data-open="true"] {
+    transform: none;
+  }
 }
 
 .marker-popover-title {
@@ -1140,7 +1213,10 @@
   font-family: var(--font-sans);
   font-size: 13px;
   cursor: pointer;
-  transition: color 180ms ease-out;
+  transition:
+    color 200ms ease-out,
+    background-color 200ms ease-out,
+    border-color 200ms ease-out;
 }
 
 /* Hover hanya mengubah warna teks dan ikon. Tanpa garis putih, tanpa latar
@@ -1184,7 +1260,9 @@
   background: none;
   color: var(--color-body);
   cursor: pointer;
-  transition: color 180ms ease-out;
+  transition:
+    color 200ms ease-out,
+    background-color 200ms ease-out;
 }
 
 .icon-button:hover {
@@ -1201,81 +1279,92 @@
 }
 
 /* ─────────────────────────────────────────────────────────────────────────
- * Pengalih tema
+ * Sakelar tema
+ *
+ * Dua keadaan, tanpa daftar pilihan. Bentuknya rel mendatar dengan tombol
+ * bundar yang menggeser; ikon matahari di kiri dan bulan di kanan, dengan
+ * ikon yang sedang berlaku berwarna aksen.
+ *
+ * Geserannya memakai `transform`, bukan `left`/`margin`: properti transform
+ * tidak memicu perhitungan ulang tata letak, jadi animasinya ringan dan tidak
+ * menggeser apa pun di sekitarnya.
  * ───────────────────────────────────────────────────────────────────────── */
-.theme-switcher {
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.theme-toggle-track {
   position: relative;
-}
-
-.theme-menu {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  z-index: 60;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 214px;
-  padding: 5px;
-  border: 1px solid var(--color-hairline);
-  border-radius: var(--radius-card);
-  background: var(--color-surface-raised);
-  animation: menu-in 170ms ease-out;
-}
-
-.theme-menu-item {
   display: flex;
   align-items: center;
-  gap: 9px;
-  width: 100%;
-  padding: 8px 9px;
-  border: 0;
-  border-radius: var(--radius-control);
-  background: none;
-  color: var(--color-body);
-  font-family: var(--font-sans);
-  font-size: 13px;
-  text-align: left;
-  cursor: pointer;
+  justify-content: space-between;
+  width: 56px;
+  height: 30px;
+  padding: 0 6px;
+  border: 1px solid var(--color-control-border);
+  border-radius: 9999px;
+  background: var(--color-surface);
   transition:
-    color 180ms ease-out,
-    background-color 180ms ease-out;
+    background-color 200ms ease-out,
+    border-color 200ms ease-out;
 }
 
-.theme-menu-item:hover {
-  color: var(--color-ink);
-  background: var(--color-surface-hover);
+.theme-toggle-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--color-hairline);
+  border-radius: 9999px;
+  background: var(--color-canvas);
+  transform: translateX(0);
+  transition:
+    transform 270ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 200ms ease-out,
+    border-color 200ms ease-out;
 }
 
-.theme-menu-item svg {
-  width: 16px;
-  height: 16px;
-  flex: none;
+/* Jarak geser = lebar rel - tepi kiri/kanan - lebar tombol = 56 - 2 - 2 - 24 - 2(garis) */
+.theme-toggle[aria-checked="true"] .theme-toggle-thumb {
+  transform: translateX(26px);
 }
 
-.theme-menu-text {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-
-.theme-menu-label {
-  color: inherit;
-  font-weight: 500;
-}
-
-.theme-menu-hint {
-  font-size: 11.5px;
-  color: var(--color-muted);
-}
-
-.theme-menu-check {
+.theme-toggle-icon {
+  position: relative;
+  z-index: 1;
   display: grid;
   place-items: center;
-  width: 16px;
-  height: 16px;
-  margin-left: auto;
+  width: 24px;
+  height: 24px;
+  color: var(--color-muted);
+  transition: color 220ms ease-out;
+}
+
+.theme-toggle-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Ikon yang sedang berlaku memakai warna aksen. Tombolnya sendiri sengaja
+   tidak diberi warna lime: satu aksi utama per layar sudah cukup, dan itu
+   tombol "Jelajahi Peta". */
+.theme-toggle[aria-checked="false"] .theme-toggle-sun,
+.theme-toggle[aria-checked="true"] .theme-toggle-moon {
   color: var(--color-accent-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-toggle-thumb,
+  .theme-toggle-icon,
+  .theme-toggle-track {
+    transition: none;
+  }
 }
 
 /* ─────────────────────────────────────────────────────────────────────────
@@ -1493,11 +1582,12 @@
   }
 }
 
-/* Permintaan gerak dikurangi: seluruh animasi pembuka mati, bukan dipercepat. */
+/* Permintaan gerak dikurangi: seluruh animasi pembuka mati, bukan dipercepat.
+   Sakelar tema punya aturannya sendiri di bagian atas. */
 @media (prefers-reduced-motion: reduce) {
   .command-panel,
   .command-backdrop,
-  .theme-menu {
+  .mobile-menu {
     animation: none;
   }
 }
@@ -1600,5 +1690,74 @@
 
   .command-item-subtitle {
     max-width: 46vw;
+  }
+}
+
+
+/* ─────────────────────────────────────────────────────────────────────────
+ * Peralihan saat tema berganti
+ *
+ * Hanya warna yang dianimasikan — latar, teks, dan garis. Ukuran, posisi,
+ * bayangan, dan kanvas peta tidak ikut: kalau semuanya dianimasikan, tema
+ * berganti terasa seperti halaman yang bergeser, bukan seperti warna yang
+ * bertukar. Perhatikan juga bahwa `transition: all` tidak dipakai di mana pun.
+ * ───────────────────────────────────────────────────────────────────────── */
+body,
+.site-header,
+.site-section,
+.hero-stage,
+.hero-principles-wrap,
+.announcement,
+.surface-card,
+.surface-panel,
+.map-canvas,
+.command-panel,
+.command-item,
+.mobile-menu,
+.mobile-menu-link,
+.principle-item,
+.hero-title,
+.hero-lede,
+.hero-metric-value,
+.hero-metric-label,
+.brand,
+.brand-name,
+.map-popup-title,
+.map-popup-meta,
+.map-popup-figures dd,
+.map-popup-figures dt,
+.map-popup-budget,
+input,
+select {
+  transition:
+    background-color 200ms ease-out,
+    color 200ms ease-out,
+    border-color 200ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body,
+  .site-header,
+  .site-section,
+  .hero-stage,
+  .hero-principles-wrap,
+  .announcement,
+  .surface-card,
+  .surface-panel,
+  .map-canvas,
+  .command-panel,
+  .command-item,
+  .mobile-menu,
+  .mobile-menu-link,
+  .principle-item,
+  .hero-title,
+  .hero-lede,
+  .hero-metric-value,
+  .hero-metric-label,
+  .brand,
+  .brand-name,
+  input,
+  select {
+    transition: none;
   }
 }

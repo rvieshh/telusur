@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 
 import { GlobalSearch } from "@/components/search/GlobalSearch";
-import { ThemeSwitcher } from "@/components/site/ThemeSwitcher";
+import { ThemeToggle } from "@/components/site/ThemeToggle";
 
 /**
  * Header aplikasi.
@@ -75,7 +75,7 @@ export function SiteHeader() {
             ))}
           </nav>
 
-          <ThemeSwitcher />
+          <ThemeToggle />
 
           <a href="#peta" className="btn btn-primary header-cta">
             Jelajahi Peta
