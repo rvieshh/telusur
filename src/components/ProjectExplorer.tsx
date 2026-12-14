@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 
 import type { MapProject } from "@/components/ProjectMap";
+import { monitoredLocations, locationForProject } from "@/geospatial/locations";
 import {
   categoryDisplayOrder,
   categoryLabel,
@@ -38,6 +39,17 @@ export function ProjectExplorer({ projects }: { projects: ProjectListItem[] }) {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("SEMUA");
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>("SEMUA");
   const [kecamatanFilter, setKecamatanFilter] = useState("SEMUA");
+  /*
+   * Filter lokasi: kota yang dipantau, memakai identitas stabil dari daftar
+   * lokasi (bukan nama tampilan). Nilainya hanya bisa disetel dari luar lewat
+   * kejadian — misalnya saat pengunjung mengklik penanda di peta hero — atau
+   * dari kotak pilih di bilah filter ini.
+   *
+   * Sengaja menjadi SATU state yang sama dengan penyaring lain di atas, bukan
+   * sistem penyaringan tersendiri: daftar proyek, penghitung, dan peta Leaflet
+   * di bawahnya otomatis ikut karena semuanya membaca hasil penyaringan yang sama.
+   */
+  const [locationFilter, setLocationFilter] = useState("SEMUA");
 
   /*
    * Peta geospasial di hero mengirim proyek yang dipilih lewat kejadian
@@ -58,6 +70,25 @@ export function ProjectExplorer({ projects }: { projects: ProjectListItem[] }) {
     return () => window.removeEventListener("telusur:select-project", handleProjectSelected);
   }, []);
 
+  /*
+   * Terima permintaan filter lokasi dari penanda di peta hero.
+   *
+   * Yang datang hanya satu identitas lokasi; sisanya urusan komponen ini, yang
+   * memang sudah memegang seluruh penyaringan. Kejadian ini tidak menambah jalur
+   * penyaringan kedua, hanya menyetel satu nilai filter yang sudah ada.
+   */
+  useEffect(() => {
+    function handleLocationFilter(event: Event) {
+      const detail = (event as CustomEvent<{ locationId: string }>).detail;
+      if (detail?.locationId) {
+        setLocationFilter(detail.locationId);
+      }
+    }
+
+    window.addEventListener("telusur:filter-location", handleLocationFilter);
+    return () => window.removeEventListener("telusur:filter-location", handleLocationFilter);
+  }, []);
+
   const kecamatanList = useMemo(
     () => [...new Set(projects.map((project) => project.kecamatan))].sort((a, b) => a.localeCompare(b)),
     [projects],
@@ -75,10 +106,17 @@ export function ProjectExplorer({ projects }: { projects: ProjectListItem[] }) {
       const matchesStatus = statusFilter === "SEMUA" || project.status === statusFilter;
       const matchesCategory = categoryFilter === "SEMUA" || project.category === categoryFilter;
       const matchesKecamatan = kecamatanFilter === "SEMUA" || project.kecamatan === kecamatanFilter;
+      /*
+       * Kecocokan lokasi dihitung dengan fungsi yang sama yang dipakai peta
+       * hero untuk menempatkan penanda. Karena keduanya memakai satu fungsi,
+       * angka di popover dan jumlah baris di daftar tidak mungkin berbeda.
+       */
+      const matchesLocation =
+        locationFilter === "SEMUA" || locationForProject(project)?.id === locationFilter;
 
-      return matchesSearch && matchesStatus && matchesCategory && matchesKecamatan;
+      return matchesSearch && matchesStatus && matchesCategory && matchesKecamatan && matchesLocation;
     });
-  }, [projects, searchText, statusFilter, categoryFilter, kecamatanFilter]);
+  }, [projects, searchText, statusFilter, categoryFilter, kecamatanFilter, locationFilter]);
 
   const mapProjects: MapProject[] = visibleProjects.map((project) => ({
     id: project.id,
@@ -97,13 +135,25 @@ export function ProjectExplorer({ projects }: { projects: ProjectListItem[] }) {
     searchText.trim().length > 0 ||
     statusFilter !== "SEMUA" ||
     categoryFilter !== "SEMUA" ||
-    kecamatanFilter !== "SEMUA";
+    kecamatanFilter !== "SEMUA" ||
+    locationFilter !== "SEMUA";
+
+  /** Lokasi yang punya proyek, untuk kotak pilih. Dihitung dari data proyek. */
+  const activeLocations = useMemo(() => {
+    const used = new Set(
+      projects
+        .map((project) => locationForProject(project)?.id)
+        .filter((id): id is string => id !== undefined),
+    );
+    return monitoredLocations.filter((location) => used.has(location.id));
+  }, [projects]);
 
   function resetFilters() {
     setSearchText("");
     setStatusFilter("SEMUA");
     setCategoryFilter("SEMUA");
     setKecamatanFilter("SEMUA");
+    setLocationFilter("SEMUA");
   }
 
   return (
@@ -131,6 +181,9 @@ export function ProjectExplorer({ projects }: { projects: ProjectListItem[] }) {
           kecamatanFilter={kecamatanFilter}
           onKecamatanFilterChange={setKecamatanFilter}
           kecamatanList={kecamatanList}
+          locationFilter={locationFilter}
+          onLocationFilterChange={setLocationFilter}
+          locations={activeLocations}
           isFiltered={isFiltered}
           onReset={resetFilters}
         />
@@ -170,11 +223,16 @@ type FilterBarProps = {
   kecamatanFilter: string;
   onKecamatanFilterChange: (value: string) => void;
   kecamatanList: string[];
+  locationFilter: string;
+  onLocationFilterChange: (value: string) => void;
+  locations: { id: string; name: string }[];
   isFiltered: boolean;
   onReset: () => void;
 };
 
 function FilterBar(props: FilterBarProps) {
+  const activeLocation = props.locations.find((location) => location.id === props.locationFilter);
+
   return (
     <div className="rounded-panel border border-hairline bg-surface p-3">
       <label className="block">
@@ -187,6 +245,27 @@ function FilterBar(props: FilterBarProps) {
           className="mt-1 h-10 w-full rounded-control border border-control-border bg-canvas px-3 text-sm text-ink placeholder:text-muted"
         />
       </label>
+
+      {/*
+        Penanda filter yang sedang aktif, tampil di bilah ini — tempat yang sama
+        dengan penyaring lain. Muncul hanya saat ada lokasi yang disaring, jadi
+        pengunjung yang datang dari peta hero langsung melihat kenapa daftarnya
+        menyusut, dan bisa melepasnya di sini tanpa menggulir kembali.
+      */}
+      {activeLocation !== undefined && (
+        <div className="mt-3 flex items-center gap-2 rounded-control border border-hairline bg-canvas px-2.5 py-1.5">
+          <span className="text-[12px] text-muted">Lokasi</span>
+          <span className="text-[13px] font-medium text-ink">{activeLocation.name}</span>
+          <button
+            type="button"
+            onClick={() => props.onLocationFilterChange("SEMUA")}
+            className="btn-quiet ml-auto !h-7 !px-1.5"
+            aria-label={`Hapus filter lokasi ${activeLocation.name}`}
+          >
+            Hapus
+          </button>
+        </div>
+      )}
 
       <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-1">
         <SelectField<StatusFilter>
@@ -222,13 +301,29 @@ function FilterBar(props: FilterBarProps) {
             ...props.kecamatanList.map((kecamatan) => ({ value: kecamatan, label: kecamatan })),
           ]}
         />
+        {/* Daftar lokasi diisi dari data proyek, jadi kota yang belum punya
+            proyek tidak muncul sebagai pilihan kosong. */}
+        {props.locations.length > 0 && (
+          <SelectField
+            label="Lokasi"
+            value={props.locationFilter}
+            onChange={props.onLocationFilterChange}
+            options={[
+              { value: "SEMUA", label: "Semua lokasi" },
+              ...props.locations.map((location) => ({
+                value: location.id,
+                label: location.name,
+              })),
+            ]}
+          />
+        )}
       </div>
 
       {props.isFiltered && (
         <button
           type="button"
           onClick={props.onReset}
-          className="mt-3 h-9 w-full rounded-control border border-control-border bg-canvas text-[13px] font-medium text-body transition-colors hover:border-accent hover:text-accent"
+          className="mt-3 h-9 w-full rounded-control border border-control-border bg-canvas text-[13px] font-medium text-body transition-colors duration-150 ease-out hover:text-accent"
         >
           Hapus semua filter
         </button>

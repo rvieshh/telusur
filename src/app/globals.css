@@ -178,15 +178,28 @@
 }
 
 .btn-secondary {
-  /* Prompt: hampir hitam, BUKAN abu-abu, ungu, atau lavender. */
+  /*
+   * Hover di sini HANYA mengganti warna teks menjadi aksen. Latar, garis, dan
+   * ukuran tidak berubah, dan tidak ada garis putih maupun abu-abu yang muncul.
+   *
+   * Versi sebelumnya mengganti latar jadi lebih terang sekaligus memasang garis
+   * putih: dua perubahan sekaligus pada satu tombol terasa kasar, dan garis
+   * putih di latar hampir hitam justru jadi unsur paling mencolok di halaman.
+   * Latar tetap hampir hitam, sesuai permintaan prompt.
+   * Transisinya 180ms ease-out.
+   */
   background: var(--color-canvas);
   color: var(--color-ink);
   border-color: var(--color-hairline);
+  transition: color 180ms ease-out;
 }
 
 .btn-secondary:hover {
-  border-color: var(--color-body);
-  background: var(--color-surface);
+  color: var(--color-accent);
+}
+
+.btn-secondary:active {
+  color: var(--color-accent-strong);
 }
 
 /* Tombol teks: tanpa bidang, hanya label. */
@@ -201,20 +214,18 @@
   font-size: 14px;
   font-weight: 500;
   text-decoration: none;
-  transition: color 0.16s ease;
+  transition: color 180ms ease-out;
 }
 
 .btn-quiet:hover {
-  color: var(--color-ink);
+  color: var(--color-accent);
 }
 
-/* Ikon panah pada aksi utama bergeser sedikit saat disentuh kursor. */
+/* Ikon panah memakai currentColor supaya otomatis ikut warna teks tombolnya.
+   Perpindahan posisi saat hover dihapus: permintaan terakhir melarang
+   pergeseran dan pembesaran, dan warna teks sudah cukup menjadi tanda. */
 .btn .btn-arrow {
-  transition: transform 0.16s ease;
-}
-
-.btn:hover .btn-arrow {
-  transform: translateX(3px);
+  color: currentColor;
 }
 
 /*
@@ -367,14 +378,17 @@
   font-weight: 450;
   color: var(--color-body);
   text-decoration: none;
-  transition:
-    color 0.16s ease,
-    background-color 0.16s ease;
+  transition: color 180ms ease-out;
 }
 
+/* Sama seperti tombol: hover hanya mengganti warna teks. Latar yang berubah
+   membuat header terlihat berkedip setiap kursor lewat. */
 .nav-link:hover {
+  color: var(--color-accent);
+}
+
+.nav-link[aria-current="page"] {
   color: var(--color-ink);
-  background: var(--color-surface);
 }
 
 /* Aksi utama di header memakai ukuran ringkas: 36px, bukan 44px seperti hero. */
@@ -619,106 +633,169 @@
 }
 
 /* ─────────────────────────────────────────────────────────────────────────
- * Gugus proyek di dalam kanvas hero
+ * Penanda lokasi di dalam peta hero
+ *
+ * Perubahan dari versi sebelumnya: gugus bundar 52px berisi angka 18 dan label
+ * nama kota dihapus. Permintaan terakhir meminta penanda berupa titik kecil
+ * yang menyatu dengan matriks titik — bukan lambang radar, bukan label tetap.
  * ───────────────────────────────────────────────────────────────────────── */
 
-/* Satu-satunya unsur interaktif di hero: ikon gugus untuk seluruh proyek demo
-   yang berada di Kota Semarang. */
-.cluster {
+/* Wadah penanda berukuran nol; titik pusatnya tepat di koordinat lokasi.
+   Ukuran nol dipakai supaya popover bisa diposisikan dari titik pusat itu,
+   bukan dari sudut kotak tombolnya. */
+.marker-root {
   position: absolute;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 7px;
+  width: 0;
+  height: 0;
+  z-index: 4;
+}
+
+/* Tombol penanda: yang terlihat hanya titiknya, tetapi daerah kliknya 36px
+   supaya nyaman dipakai jari maupun kursor. */
+.marker {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
   padding: 0;
   border: 0;
   background: none;
   cursor: pointer;
-  /* Ikonnya digeser supaya titik tengahnya jatuh tepat di koordinat Semarang. */
   transform: translate(-50%, -50%);
 }
 
-.cluster-ring {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  /* Cakram gelap dengan cincin aksen tipis: aksen dipakai hemat, dan satu-
-     satunya unsur yang benar-benar merek di hero ini adalah cincinnya. */
-  background: radial-gradient(circle at 50% 50%, rgb(198 255 0 / 0.16), rgb(198 255 0 / 0.02) 70%);
-  border: 1px solid rgb(198 255 0 / 0.42);
+.marker-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: var(--color-accent);
+  transition: transform 180ms ease-out;
+}
+
+/* Cahaya setempat yang tipis. Bukan lingkaran radar: tidak ada cincin, tidak
+   ada denyut, dan jari-jarinya hanya 13px. */
+.marker-glow {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgb(198 255 0 / 0.3), rgb(198 255 0 / 0) 70%);
+  opacity: 0.7;
+  pointer-events: none;
+  transition:
+    opacity 180ms ease-out,
+    transform 180ms ease-out;
+}
+
+.marker:hover .marker-dot,
+.marker:focus-visible .marker-dot {
+  transform: scale(1.25);
+}
+
+.marker:hover .marker-glow,
+.marker:focus-visible .marker-glow {
+  opacity: 1;
+  transform: scale(1.15);
+}
+
+/*
+ * Popover lokasi.
+ *
+ * Permintaan terakhir menyebutkan bentuknya secara rinci: permukaan hampir
+ * hitam, garis tipis 1px, radius 8px, tipografi rapat, hierarki jelas, tautan
+ * aksen. Yang dilarang juga dipatuhi: tanpa efek kaca, tanpa padding berlebih,
+ * tanpa bayangan berat, tanpa kartu besar.
+ */
+.marker-popover {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 272px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-card);
+  background: var(--color-canvas);
+  /* Saat tertutup, popover tidak boleh menangkap klik sama sekali. */
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(4px);
+  transition:
+    opacity 160ms ease-out,
+    transform 160ms ease-out,
+    visibility 160ms;
+}
+
+.marker-popover[data-open="true"] {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.marker-popover-title {
+  font-size: 14px;
+  font-weight: 600;
   color: var(--color-ink);
-  font-family: var(--font-display);
-  font-size: 13px;
-  font-weight: 700;
+}
+
+.marker-popover-region {
+  margin-top: 1px;
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+.marker-popover-figures {
+  margin-top: 10px;
+  display: grid;
+  gap: 5px;
+  font-size: 12.5px;
+}
+
+.marker-popover-figures > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.marker-popover-figures dt {
+  color: var(--color-muted);
+}
+
+.marker-popover-figures dd {
+  color: var(--color-ink);
   font-variant-numeric: tabular-nums;
 }
 
-.cluster-ring::after {
-  content: "";
-  position: absolute;
-  inset: -10px;
-  border-radius: 50%;
-  border: 1px solid rgb(198 255 0 / 0.18);
+/* Angka yang perlu perhatian memakai warna status, bukan warna merek:
+   makna status tidak boleh dipakai untuk merek, dan merek tidak boleh
+   menutupi makna status. */
+.marker-popover-figures dd.is-alert {
+  color: var(--color-status-anomali);
 }
 
-.cluster:hover .cluster-ring,
-.cluster:focus-visible .cluster-ring {
-  background: radial-gradient(circle at 50% 50%, rgb(198 255 0 / 0.34), rgb(198 255 0 / 0.05) 70%);
-  border-color: var(--color-accent);
-}
-
-.cluster-tooltip {
-  position: absolute;
-  bottom: calc(100% + 10px);
-  left: 50%;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  padding: 9px 12px;
-  border: 1px solid var(--color-hairline);
-  border-radius: var(--radius-control);
-  background: var(--color-surface-raised);
-  font-size: 12.5px;
-  color: var(--color-body);
-  white-space: nowrap;
-  opacity: 0;
-  visibility: hidden;
-  transform: translate(-50%, 4px);
-  transition:
-    opacity 0.16s ease,
-    transform 0.16s ease,
-    visibility 0.16s;
-}
-
-.cluster-tooltip[data-open="true"] {
-  opacity: 1;
-  visibility: visible;
-  transform: translate(-50%, 0);
-}
-
-.cluster-tooltip strong {
-  font-size: 13px;
-  color: var(--color-ink);
-}
-
-.cluster-tooltip em {
-  margin-top: 3px;
-  font-style: normal;
+.marker-popover-note {
+  margin-top: 10px;
   font-size: 11.5px;
   color: var(--color-muted);
 }
 
-.cluster-label {
-  padding: 3px 9px;
-  border-radius: 9999px;
-  border: 1px solid var(--color-hairline);
-  background: rgb(13 10 20 / 0.78);
-  font-size: 12px;
-  color: var(--color-body);
-  white-space: nowrap;
+.marker-popover-action {
+  display: inline-block;
+  margin-top: 8px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--color-accent);
+  text-decoration: none;
+  transition: color 180ms ease-out;
+}
+
+.marker-popover-action:hover {
+  color: var(--color-accent-strong);
 }
 
 /* Bagian-bagian di bawah hero pada halaman depan. Jaraknya mengikuti

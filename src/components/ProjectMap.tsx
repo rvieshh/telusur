@@ -206,7 +206,7 @@ export function ProjectMap({ projects, selectedProjectId, onSelectProject }: Pro
         type="button"
         onClick={showEveryProject}
         title="Tampilkan semua proyek"
-        className="absolute left-3 top-3 z-[900] inline-flex h-10 items-center gap-2 rounded-control border border-control-border bg-canvas px-3 text-[13px] font-medium text-ink transition-colors hover:border-accent hover:text-accent"
+        className="absolute left-3 top-3 z-[900] inline-flex h-10 items-center gap-2 rounded-control border border-control-border bg-canvas px-3 text-[13px] font-medium text-ink transition-colors duration-[180ms] ease-out hover:text-accent"
       >
         <ShowAllIcon />
         Semua proyek
@@ -240,7 +240,7 @@ function MapControlButton({
       onClick={onClick}
       title={label}
       aria-label={label}
-      className="grid h-10 w-10 place-items-center rounded-control border border-control-border bg-canvas text-ink transition-colors hover:border-accent hover:text-accent"
+      className="grid h-10 w-10 place-items-center rounded-control border border-control-border bg-canvas text-ink transition-colors duration-[180ms] ease-out hover:text-accent"
     >
       {children}
     </button>

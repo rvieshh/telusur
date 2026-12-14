@@ -4,35 +4,40 @@ import path from "node:path";
 import { geoMercator, geoPath } from "d3-geo";
 
 import type { ProjectListItem } from "@/projects/queries";
+import { summarizeLocations, type LocationSummary } from "@/geospatial/locations";
 
 /**
  * Menyusun geometri hero dari berkas GeoJSON di `public/geo`.
  *
  * Seluruh perhitungan proyeksi dilakukan di server, lalu hasilnya dikirim ke
- * browser sebagai deretan jalur SVG dan koordinat angka. Dua alasan:
+ * browser sebagai jalur daratan (untuk mengambil titik) dan koordinat angka
+ * (untuk meletakkan penanda). Dua alasan:
  *  - bundel browser tidak perlu membawa pustaka proyeksi maupun berkas mentah
  *    Natural Earth (96 KB GeoJSON + d3-geo) — yang dikirim hanya hasil jadinya;
- *  - letak setiap penanda dan bentuk peta dihitung dari proyeksi yang sama,
- *    jadi penanda mustahil melenceng dari daratan yang digambar.
+ *  - letak penanda dan bentuk daratan dihitung dari proyeksi yang sama, jadi
+ *    penanda mustahil melenceng dari daratan yang digambar.
  */
 
 export const VIEW_WIDTH = 1920;
 export const VIEW_HEIGHT = 880;
 
 /*
- * Bingkai penyusunan kepulauan: bukan tengah layar, melainkan tengah-kanan.
- * Sisi kiri disisakan untuk kolom teks, dan sisi kanan sengaja dibiarkan
- * melewati tepi layar (ujung timur Papua terpotong sekitar 3 derajat) supaya
- * tidak terlihat seperti gambar di dalam kotak.
+ * Bingkai penyusunan kepulauan. Bukan di tengah layar, melainkan di tengah-kanan:
+ * sisi kiri disisakan untuk kolom teks.
  *
- * Angka kirinya bukan selera: kalau kepulauan digeser lebih ke kiri, kipasan
- * penanda proyek di Jawa Tengah masuk ke bawah kolom teks. Di layar 1440-1600,
- * lapisan teks itu menahan klik pada penanda — peta jadi tidak bisa dipakai
- * meski terlihat baik.
+ * Angka ini punya alasan, bukan selera:
+ *  - tepi kanan 1900 (bukan 2000 seperti versi sebelumnya) supaya tidak ada
+ *    pulau besar yang terpotong tepi kanvas. Sebelumnya ujung timur Papua
+ *    terpotong sekitar 3 derajat.
+ *  - titik tengah vertikal 440 sama dengan titik tengah kanvas, sehingga
+ *    kepulauan berdiri sejajar dengan blok teks di sebelahnya, bukan
+ *    mengumpul di sudut kanan bawah.
+ *  - tepi kiri 660: daratan paling barat (Sumatera) masuk ke daerah yang
+ *    dilunturkan masker kanvas, jadi sisanya tidak menabrak judul.
  */
 const COMPOSITION_FRAME: [[number, number], [number, number]] = [
-  [700, 150],
-  [2000, 860],
+  [660, 110],
+  [1900, 770],
 ];
 
 type Geometry = { type: "Polygon" | "MultiPolygon"; coordinates: unknown };
@@ -54,8 +59,6 @@ function readCollection(fileName: string): FeatureCollection {
  * waktu tanpa mengubah apa pun.
  */
 const nationalCollection = readCollection("indonesia-national.geojson");
-const provinceCollection = readCollection("indonesia-provinces.geojson");
-const neighbourCollection = readCollection("neighbours.geojson");
 
 /*
  * Satu proyeksi untuk seluruh hero. Mercator dipakai karena cakupannya hanya
@@ -68,87 +71,50 @@ const neighbourCollection = readCollection("neighbours.geojson");
  */
 const projection = geoMercator().fitExtent(COMPOSITION_FRAME, nationalCollection as never);
 
-export type HeroMapNode = {
-  id: string;
-  name: string;
-  kecamatan: string;
-  desa: string;
-  status: ProjectListItem["status"];
-  officialProgress: number;
-  communityProgress: number | null;
-  progressGap: number | null;
-  x: number;
-  y: number;
-};
+/** Lokasi yang dipantau, sudah diproyeksikan ke ruang gambar hero. */
+export type HeroMapLocation = LocationSummary & { x: number; y: number };
 
 export type HeroMap = {
   viewWidth: number;
   viewHeight: number;
-  nationalPath: string;
-  provincePaths: string[];
-  neighbourPaths: string[];
-  nodes: HeroMapNode[];
-  /** Titik tengah gugus proyek (Kota Semarang), untuk tombol gugus. */
-  cluster: { x: number; y: number; count: number; attentionCount: number };
-  /** Kotak pembatas daratan pada ruang gambar nasional, dipakai untuk mengambil partikel. */
+  /** Jalur daratan Indonesia. Dipakai untuk mengambil titik matriks dan tidak
+   *  pernah digambar sebagai garis — prompt meminta garis luar dihapus. */
+  landPath: string;
+  /** Kotak pembatas daratan, dasar kisi pengambilan titik. */
   landBounds: { minimumX: number; minimumY: number; maximumX: number; maximumY: number };
+  locations: HeroMapLocation[];
 };
-
-const ATTENTION_STATUSES: ProjectListItem["status"][] = ["ANOMALI", "WASPADA"];
 
 export function buildHeroMap(projects: ProjectListItem[]): HeroMap {
   const pathBuilder = geoPath(projection);
 
-  const nodes: HeroMapNode[] = [];
-  for (const project of projects) {
-    const point = projection([project.longitude, project.latitude]);
+  /*
+   * Penanda diambil dari ringkasan lokasi, bukan dari daftar proyek satu per
+   * satu: satu kota = satu penanda, walau di dalamnya ada 18 proyek. Angka di
+   * balik penanda itu seluruhnya hasil hitungan dari data proyek.
+   */
+  const locations: HeroMapLocation[] = [];
+  for (const summary of summarizeLocations(projects)) {
+    const point = projection([summary.longitude, summary.latitude]);
     if (point === null) {
       continue;
     }
-    nodes.push({
-      id: project.id,
-      name: project.name,
-      kecamatan: project.kecamatan,
-      desa: project.desa,
-      status: project.status,
-      officialProgress: project.officialProgress,
-      communityProgress: project.communityProgress,
-      progressGap: project.progressGap,
+    locations.push({
+      ...summary,
       x: Math.round(point[0] * 10) / 10,
       y: Math.round(point[1] * 10) / 10,
     });
   }
 
-  const cluster = nodes.reduce(
-    (accumulator, node) => ({
-      x: accumulator.x + node.x / nodes.length,
-      y: accumulator.y + node.y / nodes.length,
-      count: accumulator.count,
-      /* Jumlah yang perlu perhatian dipakai di keterangan gugus: hover pada
-         gugus harus bisa menjawab "berapa yang bermasalah" tanpa membuka apa pun. */
-      attentionCount:
-        accumulator.attentionCount + (ATTENTION_STATUSES.includes(node.status) ? 1 : 0),
-    }),
-    { x: 0, y: 0, count: nodes.length, attentionCount: 0 },
+  const [[minimumX, minimumY], [maximumX, maximumY]] = pathBuilder.bounds(
+    nationalCollection as never,
   );
 
   return {
     viewWidth: VIEW_WIDTH,
     viewHeight: VIEW_HEIGHT,
-    nationalPath: pathBuilder(nationalCollection as never) ?? "",
-    provincePaths: provinceCollection.features
-      .map((feature) => pathBuilder(feature as never) ?? "")
-      .filter((path) => path.length > 0),
-    neighbourPaths: neighbourCollection.features
-      .map((feature) => pathBuilder(feature as never) ?? "")
-      .filter((path) => path.length > 0),
-    nodes,
-    cluster,
-    landBounds: (() => {
-      const [[minimumX, minimumY], [maximumX, maximumY]] = pathBuilder.bounds(
-        nationalCollection as never,
-      );
-      return { minimumX, minimumY, maximumX, maximumY };
-    })(),
+    landPath: pathBuilder(nationalCollection as never) ?? "",
+    landBounds: { minimumX, minimumY, maximumX, maximumY },
+    locations,
   };
 }
