@@ -20,18 +20,38 @@ const SUPPORTED_MIN_ZOOM = 10;
 const SUPPORTED_MAX_ZOOM = 17;
 
 /**
- * Titik akhir cadangan bila CARTO tidak bisa dijangkau atau kuota bulanannya
- * habis. Tanpa ini, satu gangguan di sisi CARTO membuat peta di halaman depan
- * kosong seluruhnya, tepat di hari presentasi.
+ * Gaya ubin yang boleh diminta.
+ *
+ * Dua gaya, dan keduanya gaya ASLI dari penyedianya — bukan ubin terang yang
+ * dibalik dengan saringan CSS. Membalik ubin terang menghasilkan warna yang
+ * salah (jalan tol jadi biru, taman jadi kelabu) dan labelnya tetap gelap,
+ * jadi hasilnya bukan peta gelap yang benar.
+ *
+ *   light_all = Positron  (untuk tema terang)
+ *   dark_all  = Dark Matter (untuk tema gelap)
  */
-const FALLBACK_TILE_URL =
-  "https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{zoom}/{y}/{x}";
+const TILE_STYLES = {
+  light_all: {
+    carto: "light_all",
+    fallback:
+      "https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{zoom}/{y}/{x}",
+  },
+  dark_all: {
+    carto: "dark_all",
+    fallback:
+      "https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{zoom}/{y}/{x}",
+  },
+} as const;
+
+type TileStyle = keyof typeof TILE_STYLES;
 
 export async function GET(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ zoom: string; x: string; y: string }> },
 ) {
   const { zoom, x, y } = await context.params;
+  const requestedStyle = new URL(request.url).searchParams.get("style");
+  const style: TileStyle = requestedStyle === "dark_all" ? "dark_all" : "light_all";
   const zoomLevel = Number(zoom);
   const tileX = Number(x);
   const tileY = Number(y);
@@ -56,7 +76,7 @@ export async function GET(
     return new NextResponse("Koordinat ubin di luar jangkauan", { status: 400 });
   }
 
-  const cartoTileUrl = `https://basemaps.cartocdn.com/rastertiles/light_all/${zoomLevel}/${tileX}/${tileY}.png?key=${configuration.CARTO_API_KEY}`;
+  const cartoTileUrl = `https://basemaps.cartocdn.com/rastertiles/${TILE_STYLES[style].carto}/${zoomLevel}/${tileX}/${tileY}.png?key=${configuration.CARTO_API_KEY}`;
 
   try {
     const response = await fetch(cartoTileUrl, {
@@ -70,7 +90,7 @@ export async function GET(
     console.error("Gagal mengambil ubin CARTO, memakai peta cadangan", error);
   }
 
-  const fallbackUrl = FALLBACK_TILE_URL.replace("{zoom}", String(zoomLevel))
+  const fallbackUrl = TILE_STYLES[style].fallback.replace("{zoom}", String(zoomLevel))
     .replace("{x}", String(tileX))
     .replace("{y}", String(tileY));
   const fallbackResponse = await fetch(fallbackUrl, {

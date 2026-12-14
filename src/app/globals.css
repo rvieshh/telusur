@@ -62,10 +62,6 @@
      oleh CSS; nilainya diambil HeroStage lalu dipakai menggambar titik. */
   --hero-dot-color: #454c50;
 
-  /* Saringan ubin peta: ubin Positron yang terang dibalik supaya menyatu
-     dengan tema gelap. Di tema terang saringan ini dimatikan. */
-  --map-tile-filter: invert(1) hue-rotate(180deg) brightness(0.82) contrast(1.05) saturate(0.7);
-
   /* Latar di belakang palet pencarian. */
   --color-backdrop: rgb(4 6 8 / 0.55);
 
@@ -165,7 +161,6 @@
   --color-status-menunggu: #475467;
 
   --hero-dot-color: #a9b1ae;
-  --map-tile-filter: none;
 
   --color-backdrop: rgb(18 22 20 / 0.28);
 
@@ -372,7 +367,6 @@
   height: 100%;
   width: 100%;
   background-color: var(--color-surface);
-  border-radius: var(--radius-card);
   overflow: hidden;
 }
 
@@ -382,15 +376,12 @@
 }
 
 /*
- * Di tema gelap, ubin Positron yang terang dibalik supaya menyatu dengan latar
- * hampir hitam. Di tema terang saringan dimatikan (tokennya jadi `none`), jadi
- * yang tampil adalah ubin terang apa adanya — basemap yang memang cocok.
- * Ini satu-satunya perubahan yang dibutuhkan peta saat tema berganti, dan tidak
- * ada satu pun keadaan peta (zoom, posisi, filter) yang ikut berubah.
+ * Ubin peta TIDAK disaring dengan CSS. Versi sebelumnya membalik ubin terang
+ * memakai `invert()` + `hue-rotate()`, dan hasilnya bukan peta gelap yang
+ * benar: warna jalan dan taman jadi salah, dan labelnya tetap gelap di atas
+ * latar gelap. Sekarang gaya ubinnya yang diganti di sisi penyedia (Positron
+ * untuk tema terang, Dark Matter untuk tema gelap) lewat rute /api/map-tiles.
  */
-.map-canvas .leaflet-tile-pane {
-  filter: var(--map-tile-filter);
-}
 
 .map-canvas .leaflet-popup-content-wrapper,
 .map-canvas .leaflet-popup-tip {
@@ -481,15 +472,18 @@
 }
 
 /*
- * Ubin terang yang sama dibalik dan diredam supaya menyatu dengan tema gelap.
- * Cara ini tidak menambah satu pun permintaan jaringan ke penyedia ubin, dan
- * peta tetap menyimpan semua detail jalan serta bangunan yang sudah terbukti
- * terbaca saat diuji.
+ * Ubin peta TIDAK disaring dengan CSS.
+ *
+ * Versi sebelumnya membalik ubin terang memakai `invert()` + `hue-rotate()`
+ * supaya terlihat gelap. Hasilnya bukan peta gelap yang benar: warna jalan dan
+ * taman jadi salah, labelnya tetap gelap di atas latar gelap, dan karena
+ * saringannya tetap terpasang saat aplikasi pindah ke tema terang, petanya
+ * justru berubah gelap di tema terang — kebalikan dari yang seharusnya.
+ *
+ * Sekarang gaya ubinnya yang diganti di sisi penyedia lewat rute /api/map-tiles:
+ * Positron untuk tema terang, Dark Matter untuk tema gelap. Saringan CSS tidak
+ * dipakai sama sekali.
  */
-.map-canvas .leaflet-tile-pane {
-  filter: invert(1) hue-rotate(180deg) brightness(0.82) contrast(1.05) saturate(0.7);
-}
-
 /* ─────────────────────────────────────────────────────────────────────────
  * Header
  *
@@ -1800,5 +1794,646 @@ select {
   input,
   select {
     transition: none;
+  }
+}
+
+
+/* ─────────────────────────────────────────────────────────────────────────
+ * Penjelajah proyek (bagian 3)
+ *
+ * Susunannya: bilah alat mendatar di atas, lalu SATU wadah berisi peta (±70%)
+ * dan daftar hasil (±30%) dengan tinggi yang sama, lalu keterangan warna status.
+ * Filter tidak lagi memakai panel samping, jadi tidak ada lagi ruang kosong
+ * besar di bawah peta dan tidak ada gulir bersarang di dalam panel filter.
+ * ───────────────────────────────────────────────────────────────────────── */
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ── Bilah alat ─────────────────────────────────────────────────────────── */
+.filter-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.filter-search {
+  display: flex;
+  flex: 1 1 260px;
+  align-items: center;
+  gap: 9px;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-control);
+  background: var(--color-canvas);
+  transition:
+    background-color 200ms ease-out,
+    border-color 200ms ease-out,
+    color 200ms ease-out;
+}
+
+.filter-search:focus-within {
+  border-color: var(--color-muted);
+}
+
+.filter-search-icon {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  color: var(--color-muted);
+}
+
+.filter-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  outline: none;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+}
+
+.filter-search input::placeholder {
+  color: var(--color-muted);
+}
+
+.filter-selects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 4px 0 11px;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-control);
+  background: var(--color-canvas);
+}
+
+.filter-chip-label {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+.filter-chip-value {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--color-ink);
+}
+
+.filter-chip-clear,
+.filter-reset {
+  height: 30px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--color-body);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 200ms ease-out;
+}
+
+.filter-chip-clear:hover,
+.filter-reset:hover {
+  color: var(--color-accent-text);
+}
+
+.filter-reset {
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--color-control-border);
+  background: var(--color-canvas);
+}
+
+/* ── Select kustom ──────────────────────────────────────────────────────── */
+.select {
+  position: relative;
+}
+
+.select-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  min-width: 150px;
+  padding: 0 9px 0 12px;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-control);
+  background: var(--color-canvas);
+  font-family: var(--font-sans);
+  cursor: pointer;
+  transition:
+    background-color 200ms ease-out,
+    border-color 200ms ease-out,
+    color 200ms ease-out;
+}
+
+.select-label {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+
+.select-label-text {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+.select-value {
+  font-size: 13.5px;
+  color: var(--color-ink);
+  white-space: nowrap;
+}
+
+.select-chevron {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--color-muted);
+  transition: color 200ms ease-out;
+}
+
+/* Hover hanya menyentuh warna ikon: garis, latar, dan ukuran tetap. */
+.select-trigger:hover .select-chevron {
+  color: var(--color-accent-text);
+}
+
+.select-list {
+  position: absolute;
+  left: 0;
+  z-index: 40;
+  min-width: 100%;
+  max-height: 264px;
+  margin: 0;
+  padding: 5px;
+  list-style: none;
+  overflow-y: auto;
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-card);
+  background: var(--color-surface-raised);
+  box-shadow: 0 10px 26px rgb(0 0 0 / 0.28);
+  animation: menu-in 160ms ease-out;
+}
+
+.select-list[data-arah="bawah"] {
+  top: calc(100% + 6px);
+}
+
+.select-list[data-arah="atas"] {
+  bottom: calc(100% + 6px);
+}
+
+.select-list:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.select-option {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--color-body);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease-out,
+    color 160ms ease-out;
+}
+
+.select-option[data-active="true"] {
+  color: var(--color-ink);
+  background: var(--color-surface-hover);
+}
+
+.select-option[aria-selected="true"] {
+  color: var(--color-ink);
+}
+
+.select-option-check {
+  display: grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  flex: none;
+  color: var(--color-accent-text);
+}
+
+.select-option-check svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* ── Wadah penjelajah ───────────────────────────────────────────────────── */
+.explorer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(296px, 31%);
+  /* Tinggi pasti supaya peta dan daftar selalu sama tinggi. Daftar yang lebih
+     panjang menggulir DI DALAM, bukan menambah tinggi wadah. */
+  height: clamp(520px, 64vh, 660px);
+  margin-top: 18px;
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+  overflow: hidden;
+}
+
+.explorer-map {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  border-right: 1px solid var(--color-hairline);
+}
+
+.explorer-map-loading {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
+.explorer-results {
+  display: flex;
+  flex-direction: column;
+  /* min-height 0 wajib: tanpa itu daftar di dalamnya tidak bisa menyusut dan
+     justru memaksa wadahnya ikut memanjang. */
+  min-height: 0;
+  min-width: 0;
+}
+
+.explorer-results-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--color-hairline);
+}
+
+.explorer-results-head h3 {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.explorer-results-head p {
+  font-size: 12px;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Hanya daftar ini yang menggulir di dalam wadah. */
+.explorer-list {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.explorer-empty {
+  padding: 20px 14px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--color-muted);
+}
+
+/* ── Satu baris hasil proyek ────────────────────────────────────────────── */
+.project-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: 11px 14px;
+  border: 0;
+  border-bottom: 1px solid var(--color-hairline);
+  background: none;
+  font-family: var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 160ms ease-out;
+}
+
+.project-row:hover {
+  background: var(--color-surface-hover);
+}
+
+/* Proyek terpilih ditandai permukaan yang sedikit terangkat, bukan garis tebal. */
+.project-row[data-selected="true"] {
+  background: var(--color-surface-raised);
+}
+
+.project-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.project-row-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.project-row-dot {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 9999px;
+}
+
+.project-row-budget {
+  font-size: 12.5px;
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.project-row-name {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--color-ink);
+  /* Nama panjang membungkus, bukan memaksa daftar menggulir mendatar. */
+  overflow-wrap: anywhere;
+}
+
+.project-row-meta {
+  font-size: 12px;
+  color: var(--color-muted);
+  overflow-wrap: anywhere;
+}
+
+.project-row-progress {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 3px;
+}
+
+.progress {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.progress-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.progress-label {
+  font-size: 11px;
+  color: var(--color-muted);
+}
+
+.progress-value {
+  font-size: 11px;
+  color: var(--color-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.progress-track {
+  height: 3px;
+  border-radius: 9999px;
+  background: var(--color-control-border);
+  overflow: hidden;
+}
+
+.progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: 9999px;
+  transition: width 240ms ease-out;
+}
+
+.progress-fill-netral {
+  background: var(--color-body);
+}
+
+.progress-fill-aksen {
+  background: var(--color-accent);
+}
+
+.project-row-flags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 3px;
+}
+
+.project-row-flag {
+  padding: 1px 6px;
+  border: 1px solid var(--color-hairline);
+  border-radius: 4px;
+  background: var(--color-surface);
+  font-size: 11px;
+  color: var(--color-body);
+}
+
+/* ── Keterangan status ──────────────────────────────────────────────────── */
+.explorer-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  margin-top: 14px;
+}
+
+.explorer-legend-note {
+  font-size: 12.5px;
+  color: var(--color-muted);
+}
+
+.explorer-legend-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.explorer-legend-items li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.explorer-legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+}
+
+.explorer-legend-label {
+  font-size: 12.5px;
+  color: var(--color-body);
+}
+
+.explorer-legend-count {
+  font-size: 12.5px;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Kontrol peta ───────────────────────────────────────────────────────── */
+.map-controls {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.map-controls-right {
+  left: auto;
+  right: 10px;
+}
+
+.map-control {
+  display: grid;
+  place-items: center;
+  height: 34px;
+  width: 34px;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-control);
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    color 180ms ease-out,
+    background-color 200ms ease-out,
+    border-color 200ms ease-out;
+}
+
+.map-control-wide {
+  display: inline-flex;
+  grid-auto-flow: column;
+  align-items: center;
+  gap: 7px;
+  width: auto;
+  padding: 0 11px;
+}
+
+.map-control svg {
+  width: 16px;
+  height: 16px;
+}
+
+.map-control:hover {
+  color: var(--color-accent-text);
+}
+
+.map-hint {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 900;
+  padding: 6px 10px;
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-control);
+  background: var(--color-canvas);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-body);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* ── Penjelajah di layar sempit ─────────────────────────────────────────── */
+@media (max-width: 1024px) {
+  .explorer {
+    /* Ditumpuk: peta di atas, daftar di bawah, masing-masing dengan tinggi
+       sendiri. Tidak ada dua daerah gulir yang bersaing. */
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+  }
+
+  .explorer-map {
+    height: 380px;
+    border-right: 0;
+    border-bottom: 1px solid var(--color-hairline);
+  }
+
+  .explorer-results {
+    max-height: 420px;
+  }
+
+  .select-trigger {
+    min-width: 132px;
+  }
+}
+
+@media (max-width: 700px) {
+  .filter-toolbar {
+    gap: 8px;
+  }
+
+  .filter-search {
+    flex: 1 1 100%;
+  }
+
+  .filter-selects {
+    flex: 1 1 100%;
+  }
+
+  .select {
+    flex: 1 1 calc(50% - 4px);
+  }
+
+  .select-trigger {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .explorer-map {
+    height: 320px;
+  }
+
+  .explorer-results {
+    max-height: 360px;
   }
 }

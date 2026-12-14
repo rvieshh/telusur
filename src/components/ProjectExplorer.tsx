@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 
 import type { MapProject } from "@/components/ProjectMap";
+import { Select } from "@/components/ui/Select";
 import { monitoredLocations, locationForProject } from "@/geospatial/locations";
 import {
   categoryDisplayOrder,
@@ -11,9 +12,25 @@ import {
   statusDisplayOrder,
   statusPresentation,
 } from "@/projects/presentation";
-import { formatBudgetShort, formatPercent } from "@/projects/format";
+import { formatBudgetShort } from "@/projects/format";
 import type { ProjectListItem } from "@/projects/queries";
 import type { MonitoringStatus, ProjectCategory } from "@/domain/types";
+
+/**
+ * Penjelajah proyek: peta dan daftar dalam SATU wadah.
+ *
+ * Susunannya diubah dari panel samping berisi tumpukan kartu menjadi penjelajah
+ * bergaya perkakas peta:
+ *   1. bilah alat mendatar (cari + status + kategori + kecamatan);
+ *   2. satu wadah berisi peta (±70%) dan daftar hasil (±30%) dengan tinggi sama;
+ *   3. keterangan warna status di bawahnya.
+ *
+ * Filter tidak lagi memakan ruang vertikal di samping peta, dan yang menggulir
+ * di dalam wadah hanya daftarnya — peta tidak pernah menggeser tinggi wadah.
+ *
+ * Seluruh logika penyaringan dan keadaan filter tetap yang lama; yang berubah
+ * hanya susunan dan tampilannya.
+ */
 
 /**
  * Leaflet menyentuh `window` saat modulnya dibaca, sementara Next tetap
@@ -24,9 +41,7 @@ const ProjectMap = dynamic(
   () => import("@/components/ProjectMap").then((module) => module.ProjectMap),
   {
     ssr: false,
-    loading: () => (
-      <div className="map-canvas grid place-items-center text-sm text-muted">Memuat peta...</div>
-    ),
+    loading: () => <div className="explorer-map-loading">Memuat peta...</div>,
   },
 );
 
@@ -40,24 +55,15 @@ export function ProjectExplorer({ projects }: { projects: ProjectListItem[] }) {
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>("SEMUA");
   const [kecamatanFilter, setKecamatanFilter] = useState("SEMUA");
   /*
-   * Filter lokasi: kota yang dipantau, memakai identitas stabil dari daftar
-   * lokasi (bukan nama tampilan). Nilainya hanya bisa disetel dari luar lewat
-   * kejadian — misalnya saat pengunjung mengklik penanda di peta hero — atau
-   * dari kotak pilih di bilah filter ini.
-   *
-   * Sengaja menjadi SATU state yang sama dengan penyaring lain di atas, bukan
-   * sistem penyaringan tersendiri: daftar proyek, penghitung, dan peta Leaflet
-   * di bawahnya otomatis ikut karena semuanya membaca hasil penyaringan yang sama.
+   * Filter lokasi memakai identitas stabil dari daftar lokasi, bukan nama
+   * tampilan. Nilainya disetel dari peta hero atau dari tombol pilih lokasi di
+   * legenda — bukan dari kotak pilih tersendiri, karena dengan data demo
+   * sekarang hanya ada satu kota sehingga kotak pilihnya tidak menyaring
+   * apa pun. Kemampuannya tetap ada, hanya tersaji sebagai penanda yang bisa
+   * dilepas, bukan sebagai kendali yang selalu memakan ruang.
    */
   const [locationFilter, setLocationFilter] = useState("SEMUA");
 
-  /*
-   * Peta geospasial di hero mengirim proyek yang dipilih lewat kejadian
-   * kustom, bukan lewat tautan ke halaman detail yang belum ada. Halaman
-   * detail proyek adalah pekerjaan berikutnya; sampai itu jadi, tautan dari
-   * popover mengarah ke peta Leaflet di halaman ini dan proyeknya langsung
-   * terpilih — bukan tautan mati.
-   */
   useEffect(() => {
     function handleProjectSelected(event: Event) {
       const detail = (event as CustomEvent<{ projectId: string }>).detail;
@@ -65,18 +71,10 @@ export function ProjectExplorer({ projects }: { projects: ProjectListItem[] }) {
         setSelectedProjectId(detail.projectId);
       }
     }
-
     window.addEventListener("telusur:select-project", handleProjectSelected);
     return () => window.removeEventListener("telusur:select-project", handleProjectSelected);
   }, []);
 
-  /*
-   * Terima permintaan filter lokasi dari penanda di peta hero.
-   *
-   * Yang datang hanya satu identitas lokasi; sisanya urusan komponen ini, yang
-   * memang sudah memegang seluruh penyaringan. Kejadian ini tidak menambah jalur
-   * penyaringan kedua, hanya menyetel satu nilai filter yang sudah ada.
-   */
   useEffect(() => {
     function handleLocationFilter(event: Event) {
       const detail = (event as CustomEvent<{ locationId: string }>).detail;
@@ -84,7 +82,6 @@ export function ProjectExplorer({ projects }: { projects: ProjectListItem[] }) {
         setLocationFilter(detail.locationId);
       }
     }
-
     window.addEventListener("telusur:filter-location", handleLocationFilter);
     return () => window.removeEventListener("telusur:filter-location", handleLocationFilter);
   }, []);
@@ -106,11 +103,9 @@ export function ProjectExplorer({ projects }: { projects: ProjectListItem[] }) {
       const matchesStatus = statusFilter === "SEMUA" || project.status === statusFilter;
       const matchesCategory = categoryFilter === "SEMUA" || project.category === categoryFilter;
       const matchesKecamatan = kecamatanFilter === "SEMUA" || project.kecamatan === kecamatanFilter;
-      /*
-       * Kecocokan lokasi dihitung dengan fungsi yang sama yang dipakai peta
-       * hero untuk menempatkan penanda. Karena keduanya memakai satu fungsi,
-       * angka di popover dan jumlah baris di daftar tidak mungkin berbeda.
-       */
+      /* Kecocokan lokasi dihitung dengan fungsi yang sama yang dipakai peta
+         hero untuk menempatkan penandanya, jadi angka di popover dan jumlah
+         baris di daftar tidak mungkin berbeda. */
       const matchesLocation =
         locationFilter === "SEMUA" || locationForProject(project)?.id === locationFilter;
 
@@ -138,14 +133,15 @@ export function ProjectExplorer({ projects }: { projects: ProjectListItem[] }) {
     kecamatanFilter !== "SEMUA" ||
     locationFilter !== "SEMUA";
 
-  /** Lokasi yang punya proyek, untuk kotak pilih. Dihitung dari data proyek. */
-  const activeLocations = useMemo(() => {
-    const used = new Set(
-      projects
-        .map((project) => locationForProject(project)?.id)
-        .filter((id): id is string => id !== undefined),
-    );
-    return monitoredLocations.filter((location) => used.has(location.id));
+  const activeLocation = monitoredLocations.find((location) => location.id === locationFilter);
+
+  /** Status yang benar-benar muncul di daftar, beserta jumlahnya. */
+  const statusCounts = useMemo(() => {
+    const counts = new Map<MonitoringStatus, number>();
+    for (const project of projects) {
+      counts.set(project.status, (counts.get(project.status) ?? 0) + 1);
+    }
+    return counts;
   }, [projects]);
 
   function resetFilters() {
@@ -157,218 +153,155 @@ export function ProjectExplorer({ projects }: { projects: ProjectListItem[] }) {
   }
 
   return (
-    <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_400px]">
+    <>
       {/*
-        Di layar besar peta dan daftar berdampingan. Di layar sempit keduanya
-        ditumpuk: peta lebih dulu, karena itu yang menjelaskan produknya.
+        Bilah alat mendatar. Sengaja TANPA kartu pembungkus: kendalinya sendiri
+        sudah punya permukaan dan garis masing-masing, jadi membungkusnya lagi
+        hanya menambah satu kotak yang tidak melakukan apa-apa.
       */}
-      <div className="order-1 h-[360px] overflow-hidden rounded-panel border border-hairline sm:h-[440px] lg:order-none lg:h-[640px]">
-        <ProjectMap
-          projects={mapProjects}
-          selectedProjectId={selectedProjectId}
-          onSelectProject={setSelectedProjectId}
-        />
-      </div>
+      <div className="filter-toolbar">
+        <label className="filter-search">
+          <span className="visually-hidden">Cari proyek</span>
+          <SearchIcon />
+          <input
+            type="search"
+            value={searchText}
+            onChange={(event) => setSearchText(event.target.value)}
+            placeholder="Cari nama proyek, desa, atau kecamatan"
+          />
+        </label>
 
-      <div className="order-2 flex min-h-0 flex-col gap-3 lg:order-none">
-        <FilterBar
-          searchText={searchText}
-          onSearchTextChange={setSearchText}
-          statusFilter={statusFilter}
-          onStatusFilterChange={setStatusFilter}
-          categoryFilter={categoryFilter}
-          onCategoryFilterChange={setCategoryFilter}
-          kecamatanFilter={kecamatanFilter}
-          onKecamatanFilterChange={setKecamatanFilter}
-          kecamatanList={kecamatanList}
-          locationFilter={locationFilter}
-          onLocationFilterChange={setLocationFilter}
-          locations={activeLocations}
-          isFiltered={isFiltered}
-          onReset={resetFilters}
-        />
-
-        <p className="text-[13px] text-muted" aria-live="polite">
-          {visibleProjects.length} dari {projects.length} proyek ditampilkan
-        </p>
-
-        <ul className="flex max-h-[380px] flex-col gap-2 overflow-y-auto pr-1 lg:max-h-[460px]">
-          {visibleProjects.map((project) => (
-            <li key={project.id}>
-              <ProjectCard
-                project={project}
-                isSelected={project.id === selectedProjectId}
-                onSelect={() => setSelectedProjectId(project.id)}
-              />
-            </li>
-          ))}
-          {visibleProjects.length === 0 && (
-            <li className="rounded-card border border-dashed border-control-border px-4 py-6 text-center text-sm text-muted">
-              Tidak ada proyek yang cocok dengan filter ini.
-            </li>
-          )}
-        </ul>
-      </div>
-    </div>
-  );
-}
-
-type FilterBarProps = {
-  searchText: string;
-  onSearchTextChange: (value: string) => void;
-  statusFilter: StatusFilter;
-  onStatusFilterChange: (value: StatusFilter) => void;
-  categoryFilter: CategoryFilter;
-  onCategoryFilterChange: (value: CategoryFilter) => void;
-  kecamatanFilter: string;
-  onKecamatanFilterChange: (value: string) => void;
-  kecamatanList: string[];
-  locationFilter: string;
-  onLocationFilterChange: (value: string) => void;
-  locations: { id: string; name: string }[];
-  isFiltered: boolean;
-  onReset: () => void;
-};
-
-function FilterBar(props: FilterBarProps) {
-  const activeLocation = props.locations.find((location) => location.id === props.locationFilter);
-
-  return (
-    <div className="rounded-panel border border-hairline bg-surface p-3">
-      <label className="block">
-        <span className="text-[12px] font-medium text-muted">Cari proyek</span>
-        <input
-          type="search"
-          value={props.searchText}
-          onChange={(event) => props.onSearchTextChange(event.target.value)}
-          placeholder="Nama proyek atau desa"
-          className="mt-1 h-10 w-full rounded-control border border-control-border bg-canvas px-3 text-sm text-ink placeholder:text-muted"
-        />
-      </label>
-
-      {/*
-        Penanda filter yang sedang aktif, tampil di bilah ini — tempat yang sama
-        dengan penyaring lain. Muncul hanya saat ada lokasi yang disaring, jadi
-        pengunjung yang datang dari peta hero langsung melihat kenapa daftarnya
-        menyusut, dan bisa melepasnya di sini tanpa menggulir kembali.
-      */}
-      {activeLocation !== undefined && (
-        <div className="mt-3 flex items-center gap-2 rounded-control border border-hairline bg-canvas px-2.5 py-1.5">
-          <span className="text-[12px] text-muted">Lokasi</span>
-          <span className="text-[13px] font-medium text-ink">{activeLocation.name}</span>
-          <button
-            type="button"
-            onClick={() => props.onLocationFilterChange("SEMUA")}
-            className="btn-quiet ml-auto !h-7 !px-1.5"
-            aria-label={`Hapus filter lokasi ${activeLocation.name}`}
-          >
-            Hapus
-          </button>
-        </div>
-      )}
-
-      <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-1">
-        <SelectField<StatusFilter>
-          label="Status"
-          value={props.statusFilter}
-          onChange={props.onStatusFilterChange}
-          options={[
-            { value: "SEMUA", label: "Semua status" },
-            ...statusDisplayOrder.map((status) => ({
-              value: status,
-              label: statusPresentation[status].label,
-            })),
-          ]}
-        />
-        <SelectField<CategoryFilter>
-          label="Kategori"
-          value={props.categoryFilter}
-          onChange={props.onCategoryFilterChange}
-          options={[
-            { value: "SEMUA", label: "Semua kategori" },
-            ...categoryDisplayOrder.map((category) => ({
-              value: category,
-              label: categoryLabel[category],
-            })),
-          ]}
-        />
-        <SelectField
-          label="Kecamatan"
-          value={props.kecamatanFilter}
-          onChange={props.onKecamatanFilterChange}
-          options={[
-            { value: "SEMUA", label: "Semua kecamatan" },
-            ...props.kecamatanList.map((kecamatan) => ({ value: kecamatan, label: kecamatan })),
-          ]}
-        />
-        {/* Daftar lokasi diisi dari data proyek, jadi kota yang belum punya
-            proyek tidak muncul sebagai pilihan kosong. */}
-        {props.locations.length > 0 && (
-          <SelectField
-            label="Lokasi"
-            value={props.locationFilter}
-            onChange={props.onLocationFilterChange}
+        <div className="filter-selects">
+          <Select<StatusFilter>
+            label="Status"
+            value={statusFilter}
+            onChange={setStatusFilter}
             options={[
-              { value: "SEMUA", label: "Semua lokasi" },
-              ...props.locations.map((location) => ({
-                value: location.id,
-                label: location.name,
+              { value: "SEMUA", label: "Semua status" },
+              ...statusDisplayOrder.map((status) => ({
+                value: status,
+                label: statusPresentation[status].label,
               })),
             ]}
           />
+          <Select<CategoryFilter>
+            label="Kategori"
+            value={categoryFilter}
+            onChange={setCategoryFilter}
+            options={[
+              { value: "SEMUA", label: "Semua kategori" },
+              ...categoryDisplayOrder.map((category) => ({
+                value: category,
+                label: categoryLabel[category],
+              })),
+            ]}
+          />
+          <Select
+            label="Kecamatan"
+            value={kecamatanFilter}
+            onChange={setKecamatanFilter}
+            options={[
+              { value: "SEMUA", label: "Semua kecamatan" },
+              ...kecamatanList.map((kecamatan) => ({ value: kecamatan, label: kecamatan })),
+            ]}
+          />
+        </div>
+
+        {activeLocation !== undefined && (
+          <div className="filter-chip">
+            <span className="filter-chip-label">Lokasi</span>
+            <span className="filter-chip-value">{activeLocation.name}</span>
+            <button
+              type="button"
+              className="filter-chip-clear"
+              onClick={() => setLocationFilter("SEMUA")}
+              aria-label={`Hapus filter lokasi ${activeLocation.name}`}
+            >
+              Hapus
+            </button>
+          </div>
+        )}
+
+        {isFiltered && (
+          <button type="button" className="filter-reset" onClick={resetFilters}>
+            Hapus semua filter
+          </button>
         )}
       </div>
 
-      {props.isFiltered && (
-        <button
-          type="button"
-          onClick={props.onReset}
-          className="mt-3 h-9 w-full rounded-control border border-control-border bg-canvas text-[13px] font-medium text-body transition-colors duration-150 ease-out hover:text-accent-text"
-        >
-          Hapus semua filter
-        </button>
-      )}
-    </div>
+      {/* Satu wadah: peta dan daftar hasil dengan tinggi yang sama. */}
+      <div className="explorer">
+        <div className="explorer-map">
+          <ProjectMap
+            projects={mapProjects}
+            selectedProjectId={selectedProjectId}
+            onSelectProject={setSelectedProjectId}
+          />
+        </div>
+
+        <aside className="explorer-results" aria-label="Hasil pencarian proyek">
+          <header className="explorer-results-head">
+            <h3>Daftar proyek</h3>
+            <p aria-live="polite">
+              {visibleProjects.length} dari {projects.length}
+            </p>
+          </header>
+
+          {visibleProjects.length === 0 ? (
+            <p className="explorer-empty">
+              Tidak ada proyek yang cocok dengan filter ini. Longgarkan salah satu filter untuk
+              melihat proyek lainnya.
+            </p>
+          ) : (
+            <ul className="explorer-list">
+              {visibleProjects.map((project) => (
+                <li key={project.id}>
+                  <ProjectRow
+                    project={project}
+                    isSelected={project.id === selectedProjectId}
+                    onSelect={() => setSelectedProjectId(project.id)}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+        </aside>
+      </div>
+
+      {/*
+        Keterangan warna status: diambil dari definisi status yang sama dengan
+        yang dipakai penanda peta, jadi tidak ada dua sumber kebenaran.
+      */}
+      <div className="explorer-legend">
+        <p className="explorer-legend-note">
+          Warna penanda menunjukkan status pemantauan, bukan kesimpulan hukum.
+        </p>
+        <ul className="explorer-legend-items">
+          {statusDisplayOrder.map((status) => (
+            <li key={status}>
+              <span
+                className={`explorer-legend-dot ${statusPresentation[status].dotClass}`}
+                aria-hidden="true"
+              />
+              <span className="explorer-legend-label">{statusPresentation[status].label}</span>
+              <span className="explorer-legend-count">{statusCounts.get(status) ?? 0}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </>
   );
 }
 
 /**
- * Select yang nilainya bertipe union, bukan string bebas.
+ * Satu baris hasil proyek.
  *
- * Ini satu-satunya tempat di komponen ini yang perlu memberi tahu TypeScript
- * apa yang sebenarnya sudah dijamin oleh elemen <select>: nilainya selalu salah
- * satu dari daftar `options` yang kita sendiri yang menyusun.
+ * Menggantikan kartu bertumpuk: tanpa kotak, tanpa bayangan, dan tanpa lencana
+ * yang berlebihan. Yang dibandingkan antarproyek — progress resmi, estimasi
+ * warga, dan pagu — ditaruh sejajar dalam kolom angka, dengan angka yang rata
+ * digitnya (tabular) supaya bisa dibandingkan sekilas.
  */
-function SelectField<T extends string>({
-  label,
-  value,
-  onChange,
-  options,
-}: {
-  label: string;
-  value: T;
-  onChange: (value: T) => void;
-  options: { value: T; label: string }[];
-}) {
-  return (
-    <label className="block">
-      <span className="text-[12px] font-medium text-muted">{label}</span>
-      <select
-        value={value}
-        onChange={(event) => onChange(event.target.value as T)}
-        className="mt-1 h-10 w-full rounded-control border border-control-border bg-canvas px-3 text-sm text-ink"
-      >
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
-
-function ProjectCard({
+function ProjectRow({
   project,
   isSelected,
   onSelect,
@@ -378,56 +311,95 @@ function ProjectCard({
   onSelect: () => void;
 }) {
   const presentation = statusPresentation[project.status];
+  const hasEstimate = project.communityProgress !== null;
 
   return (
     <button
       type="button"
       onClick={onSelect}
       aria-pressed={isSelected}
-      className={`w-full rounded-panel border bg-canvas p-3 text-left transition-colors ${
-        isSelected ? "border-accent bg-accent-soft" : "border-hairline hover:border-control-border"
-      }`}
+      className="project-row"
+      data-selected={isSelected ? "true" : "false"}
     >
-      <span className="flex items-center gap-2">
-        <span className={`h-2 w-2 shrink-0 rounded-full ${presentation.dotClass}`} aria-hidden="true" />
-        <span className={`text-[12px] font-medium ${presentation.textClass}`}>
+      <span className="project-row-top">
+        <span className={`project-row-status ${presentation.textClass}`}>
+          <span className={`project-row-dot ${presentation.dotClass}`} aria-hidden="true" />
           {presentation.label}
         </span>
+        <span className="project-row-budget">{formatBudgetShort(project.budgetAllocation)}</span>
       </span>
 
-      <span className="mt-1.5 block text-[14px] font-semibold leading-snug text-ink">
-        {project.name}
+      <span className="project-row-name">{project.name}</span>
+
+      <span className="project-row-meta">
+        {categoryLabel[project.category]} &middot; {project.desa}, {project.kecamatan}
       </span>
 
-      <span className="mt-0.5 block text-[12px] text-muted">
-        {categoryLabel[project.category]} &middot; {project.kecamatan} &middot; {project.desa}
-      </span>
-
-      <span className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-[12px]">
-        <span className="text-muted">Progress resmi</span>
-        <span className="text-right text-ink tabular-nums">{project.officialProgress}%</span>
-        <span className="text-muted">Estimasi warga</span>
-        <span className="text-right text-ink tabular-nums">
-          {formatPercent(project.communityProgress)}
-        </span>
-        <span className="text-muted">Pagu</span>
-        <span className="text-right text-ink tabular-nums">
-          {formatBudgetShort(project.budgetAllocation)}
-        </span>
+      <span className="project-row-progress">
+        <ProgressBar label="Resmi" value={project.officialProgress} tone="netral" />
+        {/* Estimasi warga yang belum ada ditulis "—", bukan 0: nol berarti
+            "tidak ada kemajuan", sedangkan yang benar adalah "belum ada data". */}
+        {hasEstimate ? (
+          <ProgressBar label="Warga" value={project.communityProgress} tone="aksen" />
+        ) : (
+          <ProgressBar label="Warga" value={null} tone="aksen" />
+        )}
       </span>
 
       {project.flags.length > 0 && (
-        <span className="mt-2 flex flex-wrap gap-1.5">
+        <span className="project-row-flags">
           {project.flags.map((flag) => (
-            <span
-              key={flag}
-              className="rounded-control border border-hairline bg-surface px-1.5 py-0.5 text-[11px] font-medium text-body"
-            >
+            <span key={flag} className="project-row-flag">
               {flag === "MOLOR" ? "Molor dari jadwal" : "Klaim selesai meragukan"}
             </span>
           ))}
         </span>
       )}
     </button>
+  );
+}
+
+function ProgressBar({
+  label,
+  value,
+  tone,
+}: {
+  label: string;
+  value: number | null;
+  tone: "netral" | "aksen";
+}) {
+  return (
+    <span className="progress">
+      <span className="progress-head">
+        <span className="progress-label">{label}</span>
+        <span className="progress-value">
+          {value === null ? "—" : `${value}%`}
+        </span>
+      </span>
+      <span className="progress-track">
+        <span
+          className={`progress-fill progress-fill-${tone}`}
+          style={{ width: `${value === null ? 0 : Math.min(100, Math.max(0, value))}%` }}
+        />
+      </span>
+    </span>
+  );
+}
+
+function SearchIcon() {
+  return (
+    <svg viewBox="0 0 20 20" className="filter-search-icon" aria-hidden="true">
+      <circle cx="9" cy="9" r="5.4" fill="none" stroke="currentColor" strokeWidth="1.8" />
+      <line
+        x1="13.2"
+        y1="13.2"
+        x2="17"
+        y2="17"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+    </svg>
   );
 }

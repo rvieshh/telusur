@@ -95,8 +95,8 @@ export default async function HomePage() {
       <section id="peta" className="site-section">
         <div className="shell">
           <SectionHeading title="Peta proyek yang dipantau">
-            Warna penanda menunjukkan status pemantauan, bukan kesimpulan hukum. Klik satu proyek,
-            atau pilih dari daftar di sebelahnya.
+            Cari, saring, lalu pilih proyek di peta atau di daftar. Keduanya menunjuk proyek yang
+            sama, dan keterangan warna penandanya ada di bawah penjelajah.
           </SectionHeading>
           <ProjectExplorer projects={projects} />
         </div>

@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import L from "leaflet";
 
 import { categoryLabel, statusPresentation } from "@/projects/presentation";
 import { formatBudgetShort, formatPercent } from "@/projects/format";
+import { useTheme } from "@/theme/ThemeProvider";
 import type { MonitoringStatus, ProjectCategory } from "@/domain/types";
 
 import "leaflet/dist/leaflet.css";
@@ -31,22 +32,41 @@ type ProjectMapProps = {
 
 const DEMO_CENTER: L.LatLngExpression = [-6.9696, 110.4252];
 const ALL_PROJECTS_PADDING: [number, number] = [48, 48];
+const MARKER_RADIUS = 6.5;
+const MARKER_SELECTED_RADIUS = 9;
+/** Garis penanda: tipis, hanya sebagai pemisah dari ubin di belakangnya. */
+const MARKER_OUTLINE_WIDTH = 1.5;
 
 export function ProjectMap({ projects, selectedProjectId, onSelectProject }: ProjectMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
+  const tileLayerRef = useRef<L.TileLayer | null>(null);
   const markersRef = useRef<Map<string, L.CircleMarker>>(new Map());
   const [isNavigationHintVisible, setIsNavigationHintVisible] = useState(false);
 
-  // Ubin peta diminta ke rute milik kita sendiri (/api/map-tiles), bukan ke
-  // CARTO langsung. Rute itu yang menyisipkan kunci API di sisi server, jadi
-  // kunci tersebut tidak pernah sampai ke browser. Konsekuensinya rute itu
-  // wajib ada, dan kalau mati, peta tidak muncul.
-  //
-  // Style yang dipakai: CARTO Positron (light_all) sesuai brief.
-  const tileUrl = "/api/map-tiles/{z}/{x}/{y}";
+  /*
+   * Basemap mengikuti tema yang BENAR-BENAR berlaku, bukan pilihan tersimpan:
+   * pengguna yang belum memilih apa pun boleh berubah temanya dari pengaturan
+   * sistem, dan peta harus ikut saat itu juga.
+   */
+  const { resolvedTheme } = useTheme();
+  const isDark = resolvedTheme === "dark";
+
+  /*
+   * Ubin peta diminta ke rute milik kita sendiri (/api/map-tiles), bukan ke
+   * CARTO langsung. Rute itu yang menyisipkan kunci API di sisi server, jadi
+   * kunci tersebut tidak pernah sampai ke browser.
+   *
+   * Dua gaya yang ASLI, bukan ubin terang yang dibalik saringan CSS:
+   * Positron untuk tema terang, Dark Matter untuk tema gelap. Membalik ubin
+   * terang menghasilkan warna yang salah dan label yang tetap gelap.
+   */
+  const tileStyle = isDark ? "dark_all" : "light_all";
   const tileAttribution =
     '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, &copy; <a href="https://carto.com/attributions">CARTO</a>';
+
+  /** Warna garis penanda: kontras terhadap ubin, jadi berbeda per tema. */
+  const outlineColor = isDark ? "#0b0f10" : "#ffffff";
 
   // Efek pertama: buat peta sekali saja, sekaligus pasang cara berinteraksinya.
   useEffect(() => {
@@ -71,7 +91,13 @@ export function ProjectMap({ projects, selectedProjectId, onSelectProject }: Pro
       doubleClickZoom: true,
     });
 
-    L.tileLayer(tileUrl, { attribution: tileAttribution, maxZoom: 19, minZoom: 10 }).addTo(map);
+    const layer = L.tileLayer(`/api/map-tiles/{z}/{x}/{y}?style=${tileStyle}`, {
+      attribution: tileAttribution,
+      maxZoom: 19,
+      minZoom: 10,
+    }).addTo(map);
+
+    tileLayerRef.current = layer;
     mapRef.current = map;
 
     function handleControlWheel(event: WheelEvent) {
@@ -94,7 +120,8 @@ export function ProjectMap({ projects, selectedProjectId, onSelectProject }: Pro
     container.addEventListener("focusout", hideNavigationHint);
 
     // Leaflet menghitung ukuran wadah saat peta dibuat. Kalau wadahnya baru
-    // selesai ditata setelah itu, ubinnya perlu dihitung ulang.
+    // selesai ditata setelah itu — dan itu memang terjadi, karena explorer
+    // memakai tinggi yang dihitung — ubinnya perlu dihitung ulang.
     const resizeObserver = new ResizeObserver(() => map.invalidateSize());
     resizeObserver.observe(container);
 
@@ -107,9 +134,24 @@ export function ProjectMap({ projects, selectedProjectId, onSelectProject }: Pro
       resizeObserver.disconnect();
       map.remove();
       mapRef.current = null;
+      tileLayerRef.current = null;
       markersRef.current.clear();
     };
+    // Peta dibuat sekali saja. Gaya ubinnya diganti oleh efek di bawah, bukan
+    // dengan membongkar dan memasang ulang peta — itu akan menghapus posisi,
+    // zoom, dan penanda yang sedang aktif.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  /*
+   * Gaya ubin diganti saat tema berubah, memakai `setUrl` pada lapisan yang
+   * sudah ada. Yang TIDAK dilakukan di sini: memasang ulang peta. Pemasangan
+   * ulang akan mengembalikan pusat dan zoom ke nilai awal dan menghapus
+   * penanda yang sedang terpilih.
+   */
+  useEffect(() => {
+    tileLayerRef.current?.setUrl(`/api/map-tiles/{z}/{x}/{y}?style=${tileStyle}`);
+  }, [tileStyle]);
 
   // Efek kedua: gambar ulang penanda setiap daftar proyek yang terlihat berubah.
   useEffect(() => {
@@ -125,16 +167,18 @@ export function ProjectMap({ projects, selectedProjectId, onSelectProject }: Pro
 
     for (const project of projects) {
       const presentation = statusPresentation[project.status];
+      const isSelected = project.id === selectedProjectId;
       const marker = L.circleMarker([project.latitude, project.longitude], {
-        radius: 9,
-        color: "#ffffff",
-        weight: 2,
+        radius: isSelected ? MARKER_SELECTED_RADIUS : MARKER_RADIUS,
+        color: outlineColor,
+        weight: MARKER_OUTLINE_WIDTH,
         fillColor: presentation.markerColor,
         fillOpacity: 1,
       });
 
       marker.bindPopup(buildPopupHtml(project), { closeButton: true, maxWidth: 280 });
       marker.on("click", () => onSelectProject(project.id));
+      marker.bindTooltip(project.name, { direction: "top", offset: [0, -8], opacity: 0.95 });
       marker.addTo(map);
       markersRef.current.set(project.id, marker);
     }
@@ -142,7 +186,7 @@ export function ProjectMap({ projects, selectedProjectId, onSelectProject }: Pro
     if (projects.length > 0) {
       map.fitBounds(boundsOf(projects), { padding: ALL_PROJECTS_PADDING, maxZoom: 14 });
     }
-  }, [projects, onSelectProject]);
+  }, [projects, onSelectProject, outlineColor, selectedProjectId]);
 
   // Efek ketiga: saat satu proyek dipilih dari daftar, peta mengikutinya.
   useEffect(() => {
@@ -156,19 +200,20 @@ export function ProjectMap({ projects, selectedProjectId, onSelectProject }: Pro
       return;
     }
 
+    marker.bringToFront();
     map.flyTo([project.latitude, project.longitude], Math.max(map.getZoom(), 14), {
       duration: 0.6,
     });
     marker.openPopup();
   }, [projects, selectedProjectId]);
 
-  function zoomByOneStep(direction: 1 | -1) {
+  const zoomByOneStep = useCallback((direction: 1 | -1) => {
     const map = mapRef.current;
     if (map === null) {
       return;
     }
     map.setZoom(map.getZoom() + direction);
-  }
+  }, []);
 
   function showEveryProject() {
     const map = mapRef.current;
@@ -188,12 +233,25 @@ export function ProjectMap({ projects, selectedProjectId, onSelectProject }: Pro
       />
 
       {/*
-        Kontrol zoom dikelompokkan di kanan, tombol "semua proyek" dipisah di
-        kiri dan diberi tulisan. Alasannya: ikon saja mudah disalahartikan
-        (pernah ditebak sebagai "fullscreen"), sedangkan kontrol yang salah
-        dipahami lebih buruk daripada kontrol yang tidak ada.
+        Kontrol peta memakai bentuk yang sama dengan tombol aplikasi: permukaan
+        bertema, garis tipis, dan hover yang hanya mengganti warna teks. Tombol
+        ikon-saja di sini diberi `title` dan `aria-label`, dan tombol "Semua
+        proyek" tetap berlabel karena ikon saja pernah salah dibaca sebagai
+        "fullscreen".
       */}
-      <div className="absolute right-3 top-3 z-[900] flex flex-col gap-2">
+      <div className="map-controls">
+        <button
+          type="button"
+          onClick={showEveryProject}
+          title="Tampilkan seluruh proyek"
+          className="map-control map-control-wide"
+        >
+          <ShowAllIcon />
+          <span>Semua proyek</span>
+        </button>
+      </div>
+
+      <div className="map-controls map-controls-right">
         <MapControlButton label="Perbesar" onClick={() => zoomByOneStep(1)}>
           <PlusIcon />
         </MapControlButton>
@@ -202,20 +260,8 @@ export function ProjectMap({ projects, selectedProjectId, onSelectProject }: Pro
         </MapControlButton>
       </div>
 
-      <button
-        type="button"
-        onClick={showEveryProject}
-        title="Tampilkan semua proyek"
-        className="absolute left-3 top-3 z-[900] inline-flex h-10 items-center gap-2 rounded-control border border-control-border bg-canvas px-3 text-[13px] font-medium text-ink transition-colors duration-[180ms] ease-out hover:text-accent-text-text"
-      >
-        <ShowAllIcon />
-        Semua proyek
-      </button>
-
       {isNavigationHintVisible && (
-        <p className="pointer-events-none absolute bottom-5 left-1/2 z-[900] -translate-x-1/2 whitespace-nowrap rounded-control border border-hairline bg-canvas px-3 py-1.5 text-[12px] font-medium text-body">
-          Ctrl + gulir untuk zoom &middot; geser untuk menggeser peta
-        </p>
+        <p className="map-hint">Ctrl + gulir untuk zoom &middot; geser untuk menggeser peta</p>
       )}
     </div>
   );
@@ -235,13 +281,7 @@ function MapControlButton({
   children: ReactNode;
 }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      title={label}
-      aria-label={label}
-      className="grid h-10 w-10 place-items-center rounded-control border border-control-border bg-canvas text-ink transition-colors duration-[180ms] ease-out hover:text-accent-text-text"
-    >
+    <button type="button" onClick={onClick} title={label} aria-label={label} className="map-control">
       {children}
     </button>
   );
@@ -249,7 +289,7 @@ function MapControlButton({
 
 function PlusIcon() {
   return (
-    <svg viewBox="0 0 20 20" className="h-4 w-4" aria-hidden="true">
+    <svg viewBox="0 0 20 20" aria-hidden="true">
       <line x1="10" y1="4" x2="10" y2="16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
       <line x1="4" y1="10" x2="16" y2="10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
     </svg>
@@ -258,7 +298,7 @@ function PlusIcon() {
 
 function MinusIcon() {
   return (
-    <svg viewBox="0 0 20 20" className="h-4 w-4" aria-hidden="true">
+    <svg viewBox="0 0 20 20" aria-hidden="true">
       <line x1="4" y1="10" x2="16" y2="10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
     </svg>
   );
@@ -266,7 +306,7 @@ function MinusIcon() {
 
 function ShowAllIcon() {
   return (
-    <svg viewBox="0 0 20 20" className="h-4 w-4" aria-hidden="true">
+    <svg viewBox="0 0 20 20" aria-hidden="true">
       <path
         d="M4 7.5V4h3.5M16 7.5V4h-3.5M4 12.5V16h3.5M16 12.5V16h-3.5"
         fill="none"
