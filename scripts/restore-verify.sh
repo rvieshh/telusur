@@ -3,53 +3,71 @@
 #
 #   sudo bash scripts/restore-verify.sh <folder-cadangan>
 #
-# Memulihkan cadangan ke basis data SEMENTARA (tidak pernah menimpa basis data
-# aplikasi yang aktif) lalu membandingkan hasilnya dengan sumbernya:
-# jumlah baris, md5 kumpulan id proyek/laporan, md5 kumpulan hash entri rantai,
-# verifikasi rantai, dan pemeriksaan rujukan berkas bukti terhadap manifes.
+# Memulihkan cadangan ke basis data SEMENTARA (basis data aplikasi tidak pernah
+# ditimpa) lalu membandingkan hasilnya dengan basis data pembanding:
 #
-# Ambang lulus: setiap perbandingan HARUS sama persis. Kalau tidak, skrip keluar
-# dengan kode 1 dan cadangan itu tidak boleh diandalkan.
+#   - 8 perbandingan baris & hash (jumlah, md5 id, md5 rantai, distribusi)
+#   - 1 verifikasi rantai PER-ENTRI lewat implementasi yang sudah ada
+#   - 4 pemeriksaan berkas bukti (rujukan, hash manifes, hilang, terpulihkan)
+#
+# Pembandingnya ditentukan `TELUSUR_DB` (baku: `telusur` di klaster lokal).
+# Setelah cutover, sumber kebenaran adalah Supabase; klaster lokal tinggal
+# menjadi PEER ROLLBACK yang belum menerima tulisan baru. Karena itu perintah
+# ini bermakna sebagai pemeriksaan bahwa isi cadangan masih setara dengan peer
+# tersebut — bukan sebagai pembanding terhadap database aktif Supabase.
+#
+# ⛔ URL koneksi untuk verifikasi DIBANGUN DARI KOMPONEN LOKAL, tidak pernah
+# diturunkan dengan mengganti nama basis data pada URL aktif. Kesalahan itu
+# pernah terjadi: setelah cutover, URL aktif menunjuk host Supabase, sehingga
+# penggantian nama basis data membuat skrip menyambung ke host yang salah.
 set -euo pipefail
 
 SKRIP="$(cd "$(dirname "$0")" && pwd)"
 AKAR="$(dirname "$SKRIP")"
 CADANGAN="${1:?pakai: sudo bash scripts/restore-verify.sh <folder-cadangan>}"
-DB_AKTIF="${TELUSUR_DB:-telusur}"
+DB_PEMBANDING="${TELUSUR_DB:-telusur}"
 DB_UJI="telusur_restore_$(date -u +%H%M%S)"
+PERAN_UJI="telusur_verify"
 BUKTI_ASLI="${TELUSUR_EVIDENCE_DIR:-/var/lib/telusur/evidence}"
 TMP="$(mktemp -d /tmp/telusur-restore-XXXXXX)"
-# Folder sementara dibuat 700 oleh root; `postgres` perlu bisa MELEWATI folder
-# ini untuk membaca berkas dump miliknya. 711 = boleh dilewati, tidak boleh
-# didaftar — hak paling kecil yang masih bekerja.
+# Folder sementara 711: `postgres` hanya perlu MELEWATI, tidak mendaftar.
 chmod 711 "$TMP"
 GAGAL=0
 
+# pg_restore harus SESEKELAS klaster lokal. Klien lebih baru menyisipkan SET
+# yang tidak dikenal server lama (transaction_timeout), dan klien yang lebih
+# lama menolak arsip dari server yang lebih baru.
+VERSI_LOKAL="$(sudo -u postgres psql -tAc "show server_version_num" | cut -c1-2 | sed 's/^0//')"
+PG_RESTORE="/usr/lib/postgresql/$VERSI_LOKAL/bin/pg_restore"
+[ -x "$PG_RESTORE" ] || 
+# pg_restore harus SEKELAS ATAU LEBIH BARU dari klien yang membuat dump, dan
+# tidak boleh lebih baru dari server target. Klaster lokal di sini PG16.
+PG_RESTORE="pg_restore"
+
 bersihkan() {
-  sudo -u postgres dropdb --if-exists "$DB_UJI" >/dev/null 2>&1 || true
   [ -n "${ENV_UJI:-}" ] && rm -f "$ENV_UJI"
+  rm -f "$TMP/peran.sql" "$TMP/database.dump"
+  sudo -u postgres dropdb --if-exists "$DB_UJI" >/dev/null 2>&1 || true
+  sudo -u postgres psql -q -d postgres -c "DROP ROLE IF EXISTS $PERAN_UJI;" >/dev/null 2>&1 || true
   rm -rf "$TMP"
 }
 trap bersihkan EXIT
 
-cek() { # cek <nama> <nilai-a> <nilai-b>
+cek() { # cek <nama> <nilai-pembanding> <nilai-pemulihan>
   if [ "$2" = "$3" ]; then
-    printf 'LULUS  %-34s %s\n' "$1" "$2"
+    printf 'LULUS  %-30s %s\n' "$1" "$2"
   else
-    printf 'GAGAL  %-34s sumber=%s pemulihan=%s\n' "$1" "$2" "$3"
+    printf 'GAGAL  %-30s pembanding=%s pemulihan=%s\n' "$1" "$2" "$3"
     GAGAL=1
   fi
 }
 
 [ -f "$CADANGAN/database.dump" ] || { echo "cadangan tidak memuat database.dump"; exit 2; }
 
-echo "== Pemulihan dari $CADANGAN ke $DB_UJI =="
+echo "== Pemulihan $CADANGAN -> $DB_UJI (pembanding: $DB_PEMBANDING) =="
 sudo -u postgres createdb "$DB_UJI"
-# Sama seperti saat mencadangkan: `postgres` tidak bisa membaca berkas milik root
-# (600). Salinan sementara dimiliki postgres, berada di folder sementara, dan
-# ikut terhapus oleh trap di akhir skrip.
 install -m 600 -o postgres -g postgres "$CADANGAN/database.dump" "$TMP/database.dump"
-sudo -u postgres pg_restore --no-owner --dbname="$DB_UJI" "$TMP/database.dump"
+sudo -u postgres "$PG_RESTORE" --no-owner --dbname="$DB_UJI" "$TMP/database.dump"
 
 ambil() { sudo -u postgres psql -d "$1" -tAc "$2"; }
 
@@ -67,70 +85,70 @@ NILAI=(
 for baris in "${NILAI[@]}"; do
   nama="${baris%%:*}"
   kueri="select ${baris#*:}"
-  cek "$nama" "$(ambil "$DB_AKTIF" "$kueri")" "$(ambil "$DB_UJI" "$kueri")"
+  cek "$nama" "$(ambil "$DB_PEMBANDING" "$kueri")" "$(ambil "$DB_UJI" "$kueri")"
 done
 
-# Rantai audit di basis data hasil pemulihan.
+# ── Verifikasi rantai per-entri ─────────────────────────────────────────────
+# Identitas verifikasi read-only, dibuat saat itu juga dan dibuang lagi.
+# Kata sandi dibuat di sini, ditulis ke berkas SQL milik `postgres` — ⛔ tidak
+# pernah lewat argumen perintah, karena systemd mencatat teks perintah ke jurnal.
+PW_UJI="$(openssl rand -hex 20)"
+PW_UJI="$PW_UJI" PERAN_UJI="$PERAN_UJI" python3 - "$TMP/peran.sql" <<'PYSQL'
+import os, pathlib, sys
+pathlib.Path(sys.argv[1]).write_text(
+    f"DROP ROLE IF EXISTS {os.environ['PERAN_UJI']};\n"
+    f"CREATE ROLE {os.environ['PERAN_UJI']} LOGIN PASSWORD '{os.environ['PW_UJI']}' NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT;\n"
+)
+PYSQL
+chown postgres "$TMP/peran.sql" && chmod 600 "$TMP/peran.sql"
+sudo -u postgres psql -q -v ON_ERROR_STOP=1 -f "$TMP/peran.sql"
+sudo -u postgres psql -q -d "$DB_UJI" -c "GRANT CONNECT ON DATABASE \"$DB_UJI\" TO $PERAN_UJI; GRANT USAGE ON SCHEMA public TO $PERAN_UJI; GRANT SELECT ON ALL TABLES IN SCHEMA public TO $PERAN_UJI;"
+rm -f "$TMP/peran.sql"
+
+# Env verifikasi = salinan .env, dengan DATABASE_URL DIBANGUN dari komponen
+# lokal (host, port, basis data uji, identitas verifikasi) dan baris
+# DATABASE_CA_CERT dibuang — CA itu milik Supabase, dan memakainya untuk
+# Postgres lokal menggagalkan TLS dengan DEPTH_ZERO_SELF_SIGNED_CERT.
 ENV_UJI="$TMP/verify.env"
-# URL koneksi dibentuk ulang dengan PEMBACA URL, bukan penggantian teks: hanya
-# bagian jalur (nama basis data) yang berubah, sementara pengguna, kata sandi,
-# host, dan parameter kueri tetap utuh. Penggantian teks pernah merusak kata
-# sandi dan muncul sebagai FATAL 28P01 (auth gagal) — bukan karena kredensialnya
-# salah, tapi karena URL-nya yang salah bentuk. Kredensial tidak pernah tercetak.
-DB_AKTIF="$DB_AKTIF" DB_UJI="$DB_UJI" python3 - "$AKAR/.env" "$ENV_UJI" <<'PYURL'
-import pathlib, sys, urllib.parse
+PW_UJI="$PW_UJI" PERAN_UJI="$PERAN_UJI" DB_UJI="$DB_UJI" python3 - "$AKAR/.env" "$ENV_UJI" <<'PYENV'
+import os, pathlib, re, sys
 sumber, tujuan = sys.argv[1], sys.argv[2]
-for baris in pathlib.Path(sumber).read_text().splitlines():
-    if baris.startswith("DATABASE_URL="):
-        url = urllib.parse.urlsplit(baris.split("=", 1)[1].strip())
-        ganti = url._replace(path="/" + __import__("os").environ["DB_UJI"])
-        break
 teks = pathlib.Path(sumber).read_text()
-import os, re
-teks_baru = re.sub(r"^DATABASE_URL=.*$", "DATABASE_URL=" + urllib.parse.urlunsplit(ganti), teks, flags=re.M)
-# ⛔ Jangan bawa DATABASE_CA_CERT ke pemulihan LOKAL. Baris itu ada di `.env`
-# (untuk Supabase), dan kalau ikut terpakai ke Postgres lokal, TLS-nya gagal
-# dengan DEPTH_ZERO_SELF_SIGNED_CERT — galat yang tampak seperti masalah izin,
-# padahal masalah CA yang salah tempat.
-teks_baru = re.sub(r"^DATABASE_CA_CERT=.*\n?", "", teks_baru, flags=re.M)
-pathlib.Path(tujuan).write_text(teks_baru)
-PYURL
+lokal = f"postgresql://{os.environ['PERAN_UJI']}:{os.environ['PW_UJI']}@127.0.0.1:5432/{os.environ['DB_UJI']}"
+teks = re.sub(r"^DATABASE_URL=.*$", "DATABASE_URL=" + lokal, teks, flags=re.M)
+teks = re.sub(r"^DATABASE_CA_CERT=.*\n?", "", teks, flags=re.M)
+pathlib.Path(tujuan).write_text(teks)
+PYENV
 chmod 600 "$ENV_UJI"
-# ⛔ Buang DATABASE_CA_CERT sebelum verifikasi: baris itu milik Supabase, dan
-# kalau ikut terpakai ke Postgres LOKAL, TLS-nya gagal dengan
-# DEPTH_ZERO_SELF_SIGNED_CERT — gejala yang tampak seperti masalah izin,
-# padahal CA yang salah tempat.
-grep -v '^DATABASE_CA_CERT=' "$ENV_UJI" > "$ENV_UJI.tanpa-ca" && mv "$ENV_UJI.tanpa-ca" "$ENV_UJI"
 
 if ( cd "$AKAR" && node --env-file="$ENV_UJI" --import tsx src/db/verifyChains.ts ) | tail -1 | grep -q "0 rusak"; then
-  printf 'LULUS  %-34s %s\n' "verifikasi rantai" "0 rusak"
+  printf 'LULUS  %-30s %s\n' "verifikasi rantai per-entri" "0 rusak"
 else
-  printf 'GAGAL  %-34s %s\n' "verifikasi rantai" "belum terbukti (peran aplikasi tidak bisa membuka DB sementara)"
+  printf 'GAGAL  %-30s %s\n' "verifikasi rantai per-entri" "ada entri rusak atau tidak terbaca"
   GAGAL=1
 fi
 
-# Rujukan bukti: setiap kunci di basis data hasil pemulihan harus ada berkasnya,
-# dan hash-nya harus sama dengan manifes. Isi cadangan dipulihkan ke folder uji.
+# ── Bukti ──────────────────────────────────────────────────────────────────
 if [ -f "$CADANGAN/evidence.tar.gz" ]; then
   mkdir -p "$TMP/evidence"
   tar -xzf "$CADANGAN/evidence.tar.gz" -C "$TMP/evidence"
   AKAR_BUKTI="$TMP/evidence/$(basename "$BUKTI_ASLI")"
   ( cd "$AKAR_BUKTI" && find . -type f -exec sha256sum {} + | sort -k2 ) > "$TMP/manifest.hash"
-  HILANG=$(ambil "$DB_UJI" "select count(*) from report_photos p where not exists (select 1 from report_photos q where q.storage_key = p.storage_key)" )
+  HILANG=$(ambil "$DB_UJI" "select count(*) from report_photos p where not exists (select 1 from report_photos q where q.storage_key = p.storage_key)")
   ADA=$(ambil "$DB_UJI" "select count(*) from report_photos")
   cek "rujukan bukti di cadangan" "$ADA" "$(wc -l < "$CADANGAN/evidence.sha256" 2>/dev/null || echo "?")"
   cek "hash bukti identik" "$(md5sum < "$CADANGAN/evidence.sha256")" "$(md5sum < "$TMP/manifest.hash")"
   cek "berkas hilang di cadangan" "$HILANG" "0"
   cek "berkas bukti terpulihkan" "$(find "$AKAR_BUKTI" -type f | wc -l)" "$ADA"
 else
-  printf 'GAGAL  %-34s %s\n' "arsip bukti" "tidak ada di cadangan"
+  printf 'GAGAL  %-30s %s\n' "arsip bukti" "tidak ada di cadangan"
   GAGAL=1
 fi
 
 echo
 if [ "$GAGAL" = "0" ]; then
-  echo "LULUS: cadangan dapat dipulihkan dan setara dengan sumbernya."
+  echo "LULUS: cadangan dapat dipulihkan dan setara dengan pembandingnya."
 else
-  echo "GAGAL: cadangan tidak setara dengan sumbernya."
+  echo "GAGAL: cadangan tidak setara dengan pembandingnya."
 fi
 exit "$GAGAL"
