@@ -96,6 +96,12 @@ teks_baru = re.sub(r"^DATABASE_CA_CERT=.*\n?", "", teks_baru, flags=re.M)
 pathlib.Path(tujuan).write_text(teks_baru)
 PYURL
 chmod 600 "$ENV_UJI"
+# ⛔ Buang DATABASE_CA_CERT sebelum verifikasi: baris itu milik Supabase, dan
+# kalau ikut terpakai ke Postgres LOKAL, TLS-nya gagal dengan
+# DEPTH_ZERO_SELF_SIGNED_CERT — gejala yang tampak seperti masalah izin,
+# padahal CA yang salah tempat.
+grep -v '^DATABASE_CA_CERT=' "$ENV_UJI" > "$ENV_UJI.tanpa-ca" && mv "$ENV_UJI.tanpa-ca" "$ENV_UJI"
+
 if ( cd "$AKAR" && node --env-file="$ENV_UJI" --import tsx src/db/verifyChains.ts ) | tail -1 | grep -q "0 rusak"; then
   printf 'LULUS  %-34s %s\n' "verifikasi rantai" "0 rusak"
 else
