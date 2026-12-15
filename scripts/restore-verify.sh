@@ -88,6 +88,11 @@ for baris in pathlib.Path(sumber).read_text().splitlines():
 teks = pathlib.Path(sumber).read_text()
 import os, re
 teks_baru = re.sub(r"^DATABASE_URL=.*$", "DATABASE_URL=" + urllib.parse.urlunsplit(ganti), teks, flags=re.M)
+# ⛔ Jangan bawa DATABASE_CA_CERT ke pemulihan LOKAL. Baris itu ada di `.env`
+# (untuk Supabase), dan kalau ikut terpakai ke Postgres lokal, TLS-nya gagal
+# dengan DEPTH_ZERO_SELF_SIGNED_CERT — galat yang tampak seperti masalah izin,
+# padahal masalah CA yang salah tempat.
+teks_baru = re.sub(r"^DATABASE_CA_CERT=.*\n?", "", teks_baru, flags=re.M)
 pathlib.Path(tujuan).write_text(teks_baru)
 PYURL
 chmod 600 "$ENV_UJI"
