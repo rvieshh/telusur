@@ -11,8 +11,10 @@ next-env.d.ts
 .env.local
 .env.*.local
 
-# evidence storage (local adapter)
-storage/
+# Penyimpanan bukti di akar repo (default lama). Diikat ke akar dengan garis
+# miring depan: pola `storage/` tanpa garis miring juga menelan `src/storage/`,
+# dan itu membuat kode adapter penyimpanan tidak pernah masuk git.
+/storage/
 
 # misc
 *.log
