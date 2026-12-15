@@ -44,6 +44,18 @@ function shortcutLabel(): string {
 
 export function GlobalSearch() {
   const [isOpen, setOpen] = useState(false);
+
+  /*
+   * Pembukaan palet diumumkan lewat peristiwa di jendela, bukan pemanggilan
+   * langsung: yang perlu tahu adalah header (menu ponselnya harus menutup),
+   * dan komponen pencarian tidak perlu mengenal header. Ditaruh di efek supaya
+   * berlaku untuk semua jalan pembuka — tombol maupun pintasan Ctrl/Cmd+K.
+   */
+  useEffect(() => {
+    if (isOpen) {
+      window.dispatchEvent(new CustomEvent("telusur:pencarian-dibuka"));
+    }
+  }, [isOpen]);
   const [query, setQuery] = useState("");
   const [groups, setGroups] = useState<SearchGroup[]>([]);
   const [status, setStatus] = useState<Status>("siap");
@@ -72,6 +84,7 @@ export function GlobalSearch() {
 
   const open = useCallback(() => {
     setOpen(true);
+    window.dispatchEvent(new CustomEvent("telusur:pencarian-dibuka"));
   }, []);
 
   /*

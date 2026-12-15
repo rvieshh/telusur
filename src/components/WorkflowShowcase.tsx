@@ -543,14 +543,14 @@ function TahapSelisih({ project, estimasi }: { project: DemoCase["project"]; est
 
 export function TransparencyNotes({ waitingCount }: { waitingCount: number }) {
   return (
-    <div className="notes">
+    <div className="notes" id="transparansi">
       <h3 className="notes-title">Terbuka, termasuk tentang keterbatasannya.</h3>
       <p className="notes-lede">
         Yang bisa dan tidak bisa disimpulkan dari bukti warga, ditulis sebelum ditanya.
       </p>
 
       <div className="notes-kolom" id="metodologi">
-        <section className="notes-satu" aria-labelledby="batas-judul">
+        <section className="notes-satu" id="batasan" aria-labelledby="batas-judul">
           <IkonTumpuk />
           <h4 className="notes-satu-judul" id="batas-judul">
             Bukti memiliki batas
@@ -578,7 +578,7 @@ export function TransparencyNotes({ waitingCount }: { waitingCount: number }) {
                 <strong>Independensi perangkat.</strong> Dua laporan dianggap cukup independen bila
                 datang dari dua perangkat berbeda. Itu heuristik, bukan bukti dua orang berbeda.
               </li>
-              <li>
+              <li id="sumber-data">
                 <strong>Cakupan data.</strong> Seluruh isi halaman ini adalah data simulasi, dan
                 semuanya berada di Kota Denpasar serta kabupaten di sekitarnya. Bentuk kepulauan
                 dipakai sebagai konteks geografis; tidak ada klaim bahwa Telusur sudah memantau
@@ -588,7 +588,7 @@ export function TransparencyNotes({ waitingCount }: { waitingCount: number }) {
           </Rincian>
         </section>
 
-        <section className="notes-satu" aria-labelledby="riwayat-judul">
+        <section className="notes-satu" id="riwayat" aria-labelledby="riwayat-judul">
           <IkonRantai />
           <h4 className="notes-satu-judul" id="riwayat-judul">
             Riwayat dapat diperiksa

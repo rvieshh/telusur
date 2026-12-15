@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 import { AnnouncementBar } from "@/components/site/AnnouncementBar";
 import { SiteHeader } from "@/components/site/SiteHeader";
-import { SiteFooter } from "@/components/SiteFooter";
+import { SiteFooter } from "@/components/site/SiteFooter";
 import { ThemeProvider, themeInitScript } from "@/theme/ThemeProvider";
 
 import "./globals.css";

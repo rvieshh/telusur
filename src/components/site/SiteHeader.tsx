@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 import { GlobalSearch } from "@/components/search/GlobalSearch";
@@ -9,16 +9,24 @@ import { ThemeToggle } from "@/components/site/ThemeToggle";
 /**
  * Header aplikasi.
  *
- * Susunannya mengikuti pola yang sama dengan referensi: merek menempel kiri,
- * lalu satu ruang kosong yang lentur, lalu seluruh kendali berkumpul di kanan
- * dengan jarak rapat — pemicu pencarian, tautan navigasi, pengalih tema, dan
- * satu aksi utama beraksen. Tingginya 58px, tanpa bayangan dan tanpa latar
- * mengambang.
+ * Susunannya tiga kelompok, bukan satu deret kendali yang berdesakan:
  *
- * Di layar sempit tautan navigasi tidak muat berbaris, jadi ia pindah ke menu
- * yang dibuka tombol khusus. Aksi utama ikut ke dalam menu: di header ponsel
- * yang tersisa hanya merek, pencarian, tema, dan tombol menu — bukan lima
- * kendali berdesakan.
+ *   [ merek ] .................. [ pencarian · tema · menu ]
+ *
+ * Merek tidak menyusut, dan kelompok kanan memakai `margin-inline-start: auto`
+ * sehingga selalu menempel tepi kanan tanpa posisi absolut. Tombol menu selalu
+ * anak TERAKHIR kelompok itu, jadi dialah yang paling kanan di semua ukuran.
+ *
+ * Komposisinya berubah menurut ruang, bukan sekadar mengecil:
+ *  - Lebar: merek, pencarian berlabel, navigasi berbaris, tema, aksi utama.
+ *  - Menengah: merek tetap kiri; navigasi ke menu, pencarian menyusut, tema
+ *    tetap, aksi utama ikut ke menu.
+ *  - Sempit: satu baris; merek kiri, lalu pencarian ikon, tema, menu.
+ *
+ * Tinggi header dan bar pemberitahuan juga DIUKUR di sini lalu ditulis ke
+ * variabel CSS. Di ponsel bar pemberitahuannya bisa dua sampai tiga baris, jadi
+ * angka tetap (dulu 100px) akan salah: jangkar jadi tertutup header, dan
+ * potongan lengket berhenti di tempat yang keliru.
  */
 const NAV_ITEMS: { href: string; label: string }[] = [
   { href: "#peta", label: "Peta Proyek" },
@@ -29,30 +37,99 @@ const NAV_ITEMS: { href: string; label: string }[] = [
 
 export function SiteHeader() {
   const [isMenuOpen, setMenuOpen] = useState(false);
+  const tombolMenu = useRef<HTMLButtonElement | null>(null);
+  const panelMenu = useRef<HTMLElement | null>(null);
 
-  // Menu ponsel ditutup oleh Escape dan oleh klik di luar header.
+  const tutupMenu = useCallback((kembalikanFokus = false) => {
+    setMenuOpen(false);
+    if (kembalikanFokus) {
+      tombolMenu.current?.focus();
+    }
+  }, []);
+
+  useEffect(() => {
+    const akar = document.documentElement;
+    /*
+     * Yang diukur BARIS header, bukan wadah `<header>`-nya.
+     *
+     * Dua sebab. Pertama, wadah itu juga memuat panel menu yang sedang
+     * terbuka, jadi tingginya bisa ratusan piksel — menuliskan angka itu
+     * kembali ke `--header-height` membuat baris header melompat. Kedua,
+     * tinggi baris ditentukan oleh variabel yang sedang diukur ini, jadi
+     * mengukur wadahnya menutup lingkarannya: menulis hasil ukur memicu
+     * pengukuran berikutnya, dan tata letak bergetar.
+     */
+    const baris = document.querySelector<HTMLElement>(".site-header-inner");
+    const bar = document.querySelector<HTMLElement>(".announcement");
+    if (baris === null || bar === null) {
+      return;
+    }
+    let terakhir = "";
+    function ukur() {
+      const h = Math.round(baris!.getBoundingClientRect().height);
+      const a = Math.round(bar!.getBoundingClientRect().height);
+      const kunci = `${h}/${a}`;
+      if (kunci === terakhir) {
+        return;
+      }
+      terakhir = kunci;
+      akar.style.setProperty("--header-height", `${h}px`);
+      akar.style.setProperty("--announcement-height", `${a}px`);
+      akar.style.setProperty("--sticky-offset", `calc(${h}px + ${a}px + var(--sticky-breathing))`);
+      akar.style.setProperty("--floating-top", `${h + a + 12}px`);
+    }
+    ukur();
+    const pengamat = new ResizeObserver(ukur);
+    pengamat.observe(baris);
+    pengamat.observe(bar);
+    window.addEventListener("resize", ukur);
+    return () => {
+      pengamat.disconnect();
+      window.removeEventListener("resize", ukur);
+    };
+  }, []);
+
+  /* Menu ditutup oleh: Escape, klik di luar header, palet pencarian yang
+     dibuka, dan perpindahan ke tata letak lebar (navigasi berbaris kembali). */
   useEffect(() => {
     if (!isMenuOpen) {
       return;
     }
-    function handleKeyDown(event: KeyboardEvent) {
+    function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
-        setMenuOpen(false);
+        event.preventDefault();
+        tutupMenu(true);
       }
     }
-    function handlePointerDown(event: PointerEvent) {
+    function onPointerDown(event: PointerEvent) {
       const target = event.target as HTMLElement;
-      if (!target.closest(".site-header")) {
+      if (target.closest(".site-header") === null) {
         setMenuOpen(false);
       }
     }
-    document.addEventListener("keydown", handleKeyDown);
-    document.addEventListener("pointerdown", handlePointerDown);
+    function onCariDibuka() {
+      setMenuOpen(false);
+    }
+    const lebar = window.matchMedia("(min-width: 1025px)");
+    function onLebar(event: MediaQueryListEvent) {
+      if (event.matches) {
+        setMenuOpen(false);
+      }
+    }
+    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("telusur:pencarian-dibuka", onCariDibuka);
+    lebar.addEventListener("change", onLebar);
+    /* Fokus pindah ke tautan pertama panel. Tanpa ini, papan tombol tetap di
+       tombol menu dan Tab berikutnya melompati isi menu. */
+    panelMenu.current?.querySelector<HTMLElement>("a, button")?.focus();
     return () => {
-      document.removeEventListener("keydown", handleKeyDown);
-      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("telusur:pencarian-dibuka", onCariDibuka);
+      lebar.removeEventListener("change", onLebar);
     };
-  }, [isMenuOpen]);
+  }, [isMenuOpen, tutupMenu]);
 
   return (
     /* `data-sticky-overlay` menandai area yang selalu menempel di atas layar.
@@ -60,12 +137,12 @@ export function SiteHeader() {
        ditutupi — jadi komponennya tidak perlu tahu tinggi header. */
     <header className="site-header" data-sticky-overlay>
       <div className="shell site-header-inner">
-        <a href="#atas" className="brand" aria-label="Telusur, ke atas halaman">
+        <a href="#atas" className="brand brand-group" aria-label="Telusur, ke atas halaman">
           <LogoMark />
           <span className="brand-name">Telusur</span>
         </a>
 
-        <div className="header-controls">
+        <div className="header-actions">
           {/* Pemicu pencarian: di layar lebar berbentuk kolom kecil berisi
               pintasan, di layar sempit menyusut jadi ikon saja. */}
           <GlobalSearch />
@@ -84,13 +161,15 @@ export function SiteHeader() {
             Jelajahi Peta
           </a>
 
+          {/* Anak terakhir kelompok kanan: dialah yang paling kanan. */}
           <button
+            ref={tombolMenu}
             type="button"
             className="icon-button menu-toggle"
             aria-expanded={isMenuOpen}
             aria-controls="menu-utama"
             aria-label={isMenuOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
-            onClick={() => setMenuOpen((current) => !current)}
+            onClick={() => (isMenuOpen ? tutupMenu() : setMenuOpen(true))}
           >
             {isMenuOpen ? <CloseIcon /> : <MenuIcon />}
           </button>
@@ -98,7 +177,12 @@ export function SiteHeader() {
       </div>
 
       {isMenuOpen && (
-        <nav id="menu-utama" className="mobile-menu" aria-label="Navigasi utama (layar sempit)">
+        <nav
+          id="menu-utama"
+          ref={panelMenu}
+          className="mobile-menu"
+          aria-label="Navigasi utama (layar sempit)"
+        >
           {NAV_ITEMS.map((item) => (
             <a
               key={item.href}
@@ -146,9 +230,10 @@ function CloseIcon() {
  * Tanda pengenal: salib koordinat di dalam bidang.
  *
  * Digambar sebagai jalur SVG di dalam kotak beraksen, bukan logo pihak lain —
- * bentuknya mengacu pada penanda lokasi, bukan pada merek mana pun.
+ * bentuknya mengacu pada penanda lokasi, bukan pada merek mana pun. Dipakai
+ * header dan footer, jadi diekspor.
  */
-function LogoMark() {
+export function LogoMark() {
   return (
     <span className="brand-mark" aria-hidden="true">
       <svg viewBox="0 0 24 24" width="16" height="16">

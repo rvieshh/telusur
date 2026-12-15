@@ -735,7 +735,7 @@
   justify-content: center;
   flex-wrap: wrap;
   gap: 6px;
-  min-height: var(--announcement-height);
+  min-height: 44px;
   padding: 8px 32px;
   text-align: center;
   font-size: 14px;
@@ -4426,5 +4426,285 @@ html[data-tema-siap="true"] .notes-tautan {
   .map-canvas.leaflet-container .leaflet-popup-content-wrapper,
   .map-canvas .leaflet-popup-tip {
     background: var(--color-surface-raised);
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+ * Header responsif, panel menu ponsel, dan footer
+ *
+ * Ditulis di akhir lembar gaya supaya aturannya yang berlaku: berkas ini
+ * memuat beberapa blok tata letak lama dengan pemilih yang sama, dan aturan
+ * yang datang belakangan menang pada kekhususan yang setara.
+ * ───────────────────────────────────────────────────────────────────────── */
+
+/* Kelompok kanan header. `margin-inline-start: auto` yang mendorongnya ke tepi
+   kanan — bukan posisi absolut, dan bukan `justify-content` pada wadahnya. */
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-inline-start: auto;
+}
+
+.brand-group {
+  flex: none;
+}
+
+/* ── Tata letak menengah (≤1024px) ─────────────────────────────────────── */
+
+@media (max-width: 1024px) {
+  /* Sasaran sentuh 44px: ukuran ikon visualnya tetap, area tekannya yang
+     diperbesar. Tanpa ini, tombol 34px sulit ditekan dengan ibu jari. */
+  .site-header .icon-button,
+  .site-header .menu-toggle,
+  .site-header .search-trigger {
+    width: 44px;
+    height: 44px;
+  }
+
+  .site-header .theme-toggle {
+    min-height: 44px;
+  }
+
+  .header-actions {
+    gap: 8px;
+  }
+
+  .search-trigger {
+    min-width: 96px;
+    padding: 0 10px;
+  }
+
+  .mobile-menu {
+    padding: 8px 20px 16px;
+    background: color-mix(in srgb, var(--color-surface-raised) 88%, transparent);
+    backdrop-filter: blur(18px) saturate(120%);
+    border-bottom: 1px solid var(--color-hairline);
+    animation: menu-in 180ms ease-out;
+  }
+
+  @supports not (backdrop-filter: blur(1px)) {
+    .mobile-menu {
+      background: var(--color-surface-raised);
+    }
+  }
+
+  /* Panel menempel di dalam header yang lengket, jadi ia tidak pernah
+     terlepas dari barisnya saat halaman digulir. */
+  .site-header {
+    isolation: isolate;
+  }
+}
+
+/* ── Tata letak sempit (≤700px) ───────────────────────────────────────── */
+
+@media (max-width: 700px) {
+  .shell {
+    padding: 0 20px;
+  }
+
+  .announcement-inner {
+    padding: 9px 20px;
+  }
+
+  .header-actions {
+    gap: 4px;
+  }
+
+  /* Pencarian jadi ikon; label dan pintasan tidak muat di sini. */
+  .search-trigger {
+    min-width: 0;
+    width: 44px;
+    justify-content: center;
+  }
+
+  .mobile-menu {
+    padding: 6px 20px 14px;
+  }
+
+  .mobile-menu-link {
+    font-size: 15px;
+  }
+
+  /* Bar pemberitahuan: teksnya membungkus sendiri, tapi jaraknya dijaga
+     supaya tidak menempel ke tepi layar. */
+  .announcement-inner {
+    gap: 4px 8px;
+  }
+}
+
+/* ── Footer ───────────────────────────────────────────────────────────── */
+
+.site-footer {
+  /* Tanpa garis pemisah selebar layar dan tanpa panel berlatar berbeda:
+     jarak vertikal yang memisahkan footer dari bagian sebelumnya. */
+  padding: 92px 0 44px;
+}
+
+.footer-atas {
+  display: grid;
+  gap: 44px;
+}
+
+@media (min-width: 768px) {
+  .footer-atas {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr);
+    gap: 48px;
+    align-items: start;
+  }
+}
+
+@media (max-width: 767px) {
+  .footer-atas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 36px 24px;
+  }
+
+  .footer-merek,
+  .footer-kompetisi {
+    grid-column: 1 / -1;
+  }
+}
+
+.footer-merek {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.footer-teks {
+  max-width: 46ch;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--color-body);
+}
+
+.footer-nada {
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--color-muted);
+}
+
+.footer-judul {
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: var(--color-muted);
+}
+
+.footer-daftar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.footer-daftar a {
+  font-size: 13.5px;
+  color: var(--color-body);
+  text-decoration: none;
+  transition: color 160ms ease-out;
+}
+
+.footer-daftar a:hover {
+  color: var(--color-accent-text);
+}
+
+.footer-kompetisi p + p {
+  margin-top: 8px;
+}
+
+.footer-kompetisi .footer-teks {
+  margin-top: 16px;
+}
+
+.footer-bawah {
+  margin-top: 56px;
+}
+
+.footer-baris {
+  display: flex;
+  align-items: center;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+}
+
+.footer-hak {
+  font-size: 12.5px;
+  color: var(--color-body);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Pengalih tema di ujung kanan baris metadata. */
+.footer-baris .theme-toggle {
+  margin-inline-start: auto;
+}
+
+.footer-pengungkapan {
+  margin-top: 18px;
+  max-width: 84ch;
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--color-muted);
+}
+
+.footer-pengungkapan a {
+  color: var(--color-accent-text);
+  text-decoration: none;
+}
+
+.footer-pengungkapan a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 700px) {
+  .site-footer {
+    padding: 64px 0 32px;
+  }
+
+  .footer-bawah {
+    margin-top: 40px;
+  }
+
+  .footer-baris .theme-toggle {
+    margin-inline-start: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-menu {
+    animation: none;
+  }
+
+  .footer-daftar a {
+    transition: none;
+  }
+}
+
+/* Peralihan warna saat tema bertukar. */
+html[data-tema-siap="true"] .mobile-menu,
+html[data-tema-siap="true"] .footer-teks,
+html[data-tema-siap="true"] .footer-nada,
+html[data-tema-siap="true"] .footer-judul,
+html[data-tema-siap="true"] .footer-daftar a,
+html[data-tema-siap="true"] .footer-hak,
+html[data-tema-siap="true"] .footer-pengungkapan {
+  transition:
+    background-color 200ms ease-out,
+    color 200ms ease-out,
+    border-color 200ms ease-out;
+}
+
+/* Bar pemberitahuan di layar sempit: tetap membungkus sendiri, hanya
+   ukurannya dirapatkan supaya tidak memakan tinggi berlebihan. */
+@media (max-width: 700px) {
+  .announcement-inner {
+    padding: 7px 20px;
+    font-size: 12.5px;
+    line-height: 1.45;
   }
 }
