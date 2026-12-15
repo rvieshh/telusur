@@ -5,6 +5,12 @@ import { z } from "zod";
 const configurationSchema = z
   .object({
     DATABASE_URL: z.string().min(1),
+    /*
+     * Jalur berkas sertifikat CA untuk koneksi basis data terkelola (mis. Supabase).
+     * Kalau diisi, klien memverifikasi sertifikat server dengan CA itu. Kalau
+     * kosong, perilaku lama untuk Postgres lokal tidak berubah.
+     */
+    DATABASE_CA_CERT: z.string().min(1).optional(),
     PUBLIC_BASE_URL: z.string().min(1),
     DEVICE_TOKEN_SECRET: z.string().min(16),
     /* Hanya "local" yang ada: foto bukti disimpan di VPS, bukan object storage. */
