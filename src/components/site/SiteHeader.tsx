@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 import { GlobalSearch } from "@/components/search/GlobalSearch";
-import { ThemeToggle } from "@/components/site/ThemeToggle";
 
 /**
  * Header aplikasi.
@@ -18,10 +17,12 @@ import { ThemeToggle } from "@/components/site/ThemeToggle";
  * anak TERAKHIR kelompok itu, jadi dialah yang paling kanan di semua ukuran.
  *
  * Komposisinya berubah menurut ruang, bukan sekadar mengecil:
- *  - Lebar: merek, pencarian berlabel, navigasi berbaris, tema, aksi utama.
- *  - Menengah: merek tetap kiri; navigasi ke menu, pencarian menyusut, tema
- *    tetap, aksi utama ikut ke menu.
- *  - Sempit: satu baris; merek kiri, lalu pencarian ikon, tema, menu.
+ *  - Lebar: merek, pencarian berlabel, navigasi berbaris, aksi utama.
+ *  - Menengah: merek tetap kiri; navigasi ke menu, pencarian menyusut, aksi
+ *    utama ikut ke menu.
+ *  - Sempit: satu baris; merek kiri, lalu pencarian ikon dan menu.
+ *
+ * Pengalih tema TIDAK ada di sini: satu tempat saja, di footer.
  *
  * Tinggi header dan bar pemberitahuan juga DIUKUR di sini lalu ditulis ke
  * variabel CSS. Di ponsel bar pemberitahuannya bisa dua sampai tiga baris, jadi
@@ -154,8 +155,6 @@ export function SiteHeader() {
               </NavLink>
             ))}
           </nav>
-
-          <ThemeToggle />
 
           <a href="#peta" className="btn btn-primary header-cta">
             Jelajahi Peta

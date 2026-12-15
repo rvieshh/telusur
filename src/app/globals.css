@@ -4462,7 +4462,8 @@ html[data-tema-siap="true"] .notes-tautan {
     height: 44px;
   }
 
-  .site-header .theme-toggle {
+  /* Sasaran sentuh sakelar tema di footer (satu-satunya tempatnya sekarang). */
+  .footer-baris .theme-toggle {
     min-height: 44px;
   }
 
