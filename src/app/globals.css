@@ -3395,8 +3395,17 @@ html[data-tema-siap="true"] .tip-bubble {
   transform: translateX(2px);
 }
 
+/*
+ * Tombol "Sebelumnya" memakai ikon yang sama dengan "Berikutnya", jadi
+ * panahnya dicermin supaya menunjuk ke kiri. Pada keadaan disorot,
+ * pergeserannya ditulis setelah pencerminan agar arah geraknya tetap ke kiri.
+ */
+.flow-nav-btn:first-child .flow-nav-arrow {
+  transform: scaleX(-1);
+}
+
 .flow-nav-btn:first-child:hover .flow-nav-arrow {
-  transform: translateX(-2px);
+  transform: translateX(2px) scaleX(-1);
 }
 
 .flow-total {
