@@ -16,6 +16,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node --env-file=.env --import tsx src/db/migrate.ts",
     "db:seed": "node --env-file=.env --import tsx src/db/seed.ts",
+    "evidence:gc": "node --env-file=.env --import tsx src/storage/gcCli.ts",
     "db:verify": "node --env-file=.env --import tsx src/db/verifyChains.ts",
     "db:reset": "node --env-file=.env --import tsx src/db/reset.ts"
   },
