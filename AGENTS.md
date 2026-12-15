@@ -343,3 +343,14 @@ tombol kontrol peta. Dan saat memindahkan blok CSS dengan skrip: **periksa baris
 komentar yang jadi yatim** (`*/` tanpa pembuka) — pada percobaan pertama satu
 baris yatim membunuh aturan `.map-canvas`, tinggi peta jadi 0, dan seluruh
 bingkai peta salah tanpa satu pun galat konsol.
+
+## Disiplin commit (wajib)
+
+- **Setiap perubahan, sekecil apa pun, di-commit DAN di-push ke GitHub** sebelum laporan
+  disampaikan. Commit lokal saja tidak cukup: pekerjaan yang tidak ada di `origin` sama
+  dengan belum selesai, dan deliverable lomba menunjuk ke repo GitHub.
+- Pola yang benar: kerjakan → `npx vitest run` / `npx tsc --noEmit` → `git add -A` →
+  `git commit` → `git push origin main` → baru lapor.
+- Satu perubahan logis = satu commit; jangan menumpuk banyak perubahan dalam satu commit besar.
+- Kalau push gagal (jaringan/kredensial), **sebutkan di laporan** sebagai belum terkirim —
+  jangan diamkan.
