@@ -32,17 +32,22 @@ BUKTI_ASLI="${TELUSUR_EVIDENCE_DIR:-/var/lib/telusur/evidence}"
 TMP="$(mktemp -d /tmp/telusur-restore-XXXXXX)"
 # Folder sementara 711: `postgres` hanya perlu MELEWATI, tidak mendaftar.
 chmod 711 "$TMP"
+# ⛔ Variabel PG* dari lingkungan pemanggil bisa membajak koneksi. Kasus nyata:
+# PGSSLROOTCERT (CA Supabase) yang masih hidup di shell membuat koneksi LOKAL
+# gagal DEPTH_ZERO_SELF_SIGNED_CERT — tampak seperti masalah kode padahal
+# lingkungan. Skrip ini memverifikasi klaster LOKAL, jadi bersihkan dulu.
+unset PGHOST PGPORT PGUSER PGPASSWORD PGDATABASE PGSSLMODE PGSSLROOTCERT PGSSLKEY PGSSLCERT PGPASSFILE 2>/dev/null || true
+
 GAGAL=0
 
 # pg_restore harus SESEKELAS klaster lokal. Klien lebih baru menyisipkan SET
-# yang tidak dikenal server lama (transaction_timeout), dan klien yang lebih
-# lama menolak arsip dari server yang lebih baru.
+# yang tidak dikenal server lama (transaction_timeout); klien yang lebih lama
+# menolak arsip dari server yang lebih baru.
 VERSI_LOKAL="$(sudo -u postgres psql -tAc "show server_version_num" | cut -c1-2 | sed 's/^0//')"
 PG_RESTORE="/usr/lib/postgresql/$VERSI_LOKAL/bin/pg_restore"
-[ -x "$PG_RESTORE" ] || 
+[ -x "$PG_RESTORE" ] || PG_RESTORE="/usr/bin/pg_restore"
 # pg_restore harus SEKELAS ATAU LEBIH BARU dari klien yang membuat dump, dan
 # tidak boleh lebih baru dari server target. Klaster lokal di sini PG16.
-PG_RESTORE="pg_restore"
 
 bersihkan() {
   [ -n "${ENV_UJI:-}" ] && rm -f "$ENV_UJI"
@@ -119,6 +124,12 @@ teks = re.sub(r"^DATABASE_URL=.*$", "DATABASE_URL=" + lokal, teks, flags=re.M)
 teks = re.sub(r"^DATABASE_CA_CERT=.*\n?", "", teks, flags=re.M)
 pathlib.Path(tujuan).write_text(teks)
 PYENV
+# ⛔ Buang DATABASE_CA_CERT: baris itu milik Supabase, dan kalau ikut terpakai
+# ke Postgres LOKAL, TLS gagal dengan DEPTH_ZERO_SELF_SIGNED_CERT — galat yang
+# tampak seperti masalah izin padahal CA yang salah tempat. Dilakukan di lapisan
+# bash supaya tidak rapuh terhadap perubahan blok python di bawahnya.
+grep -v '^DATABASE_CA_CERT=' "$ENV_UJI" > "$ENV_UJI.tanpa-ca" && mv "$ENV_UJI.tanpa-ca" "$ENV_UJI"
+
 chmod 600 "$ENV_UJI"
 
 if ( cd "$AKAR" && node --env-file="$ENV_UJI" --import tsx src/db/verifyChains.ts ) | tail -1 | grep -q "0 rusak"; then
