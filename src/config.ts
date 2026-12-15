@@ -1,3 +1,5 @@
+import path from "node:path";
+
 import { z } from "zod";
 
 const configurationSchema = z
@@ -5,28 +7,22 @@ const configurationSchema = z
     DATABASE_URL: z.string().min(1),
     PUBLIC_BASE_URL: z.string().min(1),
     DEVICE_TOKEN_SECRET: z.string().min(16),
-    EVIDENCE_STORAGE_DRIVER: z.enum(["local", "b2"]),
-    EVIDENCE_STORAGE_DIRECTORY: z.string().min(1),
-    B2_KEY_ID: z.string().optional(),
-    B2_APPLICATION_KEY: z.string().optional(),
-    B2_BUCKET_NAME: z.string().optional(),
-    B2_ENDPOINT: z.string().optional(),
+    /* Hanya "local" yang ada: foto bukti disimpan di VPS, bukan object storage. */
+    EVIDENCE_STORAGE_DRIVER: z.enum(["local"]),
+    /* Wajib ABSOLUT dan di luar repo: direktori di dalam repo bisa hilang saat
+       aplikasi dibangun ulang atau dipasang ulang. */
+    EVIDENCE_STORAGE_DIRECTORY: z.string().min(1).refine((nilai) => path.isAbsolute(nilai), {
+      message: "EVIDENCE_STORAGE_DIRECTORY harus jalur absolut, mis. /var/lib/telusur/evidence",
+    }),
+    /* Batas unggahan. Angka awal untuk prototipe lomba, semuanya bisa disetel. */
+    EVIDENCE_MAX_BYTES: z.coerce.number().int().positive().default(5_242_880),
+    EVIDENCE_MAX_PIXELS: z.coerce.number().int().positive().default(36_000_000),
+    EVIDENCE_MAX_PER_REPORT: z.coerce.number().int().positive().default(3),
+    EVIDENCE_GRACE_HOURS: z.coerce.number().int().nonnegative().default(24),
     ADMIN_EMAIL: z.string().min(3),
     ADMIN_PASSWORD: z.string().min(8),
     CARTO_API_KEY: z.string().min(8),
-  })
-  .refine(
-    (values) =>
-      values.EVIDENCE_STORAGE_DRIVER === "local" ||
-      (values.B2_KEY_ID !== undefined &&
-        values.B2_APPLICATION_KEY !== undefined &&
-        values.B2_BUCKET_NAME !== undefined &&
-        values.B2_ENDPOINT !== undefined),
-    {
-      message:
-        "EVIDENCE_STORAGE_DRIVER=b2 requires B2_KEY_ID, B2_APPLICATION_KEY, B2_BUCKET_NAME and B2_ENDPOINT",
-    },
-  );
+  });
 
 const parsed = configurationSchema.safeParse(process.env);
 

@@ -119,6 +119,12 @@ export const reports = pgTable(
     isPubliclyVisible: boolean("is_publicly_visible").notNull().default(true),
     moderationNote: text("moderation_note"),
     submittedAt: timestamp("submitted_at", { withTimezone: true }).notNull().defaultNow(),
+    /*
+     * Asal data: hasil seed (SIMULASI) atau kiriman pengguna sungguhan
+     * (DEMO_SUBMISSION). Kiriman warga pada proyek simulasi tetap laporan
+     * demonstrasi, bukan bukti proyek pemerintah.
+     */
+    origin: text("origin").notNull().default("SIMULASI"),
   },
   (table) => [
     index("reports_project_index").on(table.projectId),
