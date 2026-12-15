@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+
+import { bukaLapisan } from "@/components/ui/overlayHistory";
 import { createPortal } from "react-dom";
 
 /**
@@ -81,6 +83,20 @@ export function GlobalSearch() {
     // terlempar ke awal halaman setelah menutup palet.
     triggerRef.current?.focus();
   }, []);
+
+  /*
+   * Selama palet terbuka, satu entri riwayat sementara hidup supaya tombol
+   * Back bawaan peramban/sistem menutup palet, bukan meninggalkan halaman.
+   * Pendaftarannya dilepas saat palet tertutup (lewat jalan apa pun), dan
+   * pelepasan itu yang mengonsumsi entri tersebut.
+   */
+  useEffect(() => {
+    if (!isOpen) {
+      return;
+    }
+    return bukaLapisan(close);
+    // `close` dari useCallback dan stabil; menambahkannya tidak membuat entri baru.
+  }, [isOpen, close]);
 
   const open = useCallback(() => {
     setOpen(true);

@@ -4709,3 +4709,93 @@ html[data-tema-siap="true"] .footer-pengungkapan {
     line-height: 1.45;
   }
 }
+
+/* ─────────────────────────────────────────────────────────────────────────
+ * Header ponsel: pemicu pencarian persegi panjang + tombol menu bergaris
+ *
+ * Keduanya setinggi 44px dengan radius yang sama, jadi keduanya terbaca
+ * sebagai sepasang kendali — bukan satu kolom pencarian dan satu ikon telanjang.
+ * ───────────────────────────────────────────────────────────────────────── */
+
+@media (max-width: 1024px) {
+  /* Tombol menu: kotak bergaris tipis dengan permukaan senada halaman.
+     Hover hanya mengubah warna ikon; tanpa garis terang, tanpa bayangan. */
+  .site-header .menu-toggle {
+    border: 1px solid var(--color-control-border);
+    border-radius: var(--radius-control);
+    background: var(--color-canvas);
+  }
+
+  .site-header .menu-toggle:hover {
+    color: var(--color-ink);
+  }
+
+  .site-header .search-trigger {
+    border-radius: var(--radius-control);
+  }
+}
+
+/* Ikon tiga garis -> silang, satu elemen, jadi perubahannya mulus. */
+.menu-bars {
+  display: grid;
+  gap: 3.5px;
+  width: 16px;
+}
+
+.menu-bars span {
+  height: 1.6px;
+  border-radius: 2px;
+  background: currentColor;
+  transition:
+    transform 200ms ease-out,
+    opacity 140ms ease-out;
+}
+
+.menu-toggle[aria-expanded="true"] .menu-bars span:nth-child(1) {
+  transform: translateY(5.1px) rotate(45deg);
+}
+
+.menu-toggle[aria-expanded="true"] .menu-bars span:nth-child(2) {
+  opacity: 0;
+}
+
+.menu-toggle[aria-expanded="true"] .menu-bars span:nth-child(3) {
+  transform: translateY(-5.1px) rotate(-45deg);
+}
+
+@media (max-width: 700px) {
+  /* Pemicu pencarian kembali berbentuk kolom: ikon + label "Cari...", tanpa
+     pintasan papan tombol (tidak ada di layar sentuh). */
+  .search-trigger {
+    width: 132px;
+    min-width: 112px;
+    justify-content: flex-start;
+    gap: 8px;
+    padding: 0 10px;
+  }
+
+  .search-trigger-label {
+    display: block;
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 360px) {
+  .search-trigger {
+    width: 112px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-bars span {
+    transition: none;
+  }
+}
+
+html[data-tema-siap="true"] .menu-toggle,
+html[data-tema-siap="true"] .menu-bars span {
+  transition:
+    background-color 200ms ease-out,
+    color 200ms ease-out,
+    border-color 200ms ease-out;
+}

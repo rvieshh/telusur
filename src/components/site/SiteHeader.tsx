@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 import { GlobalSearch } from "@/components/search/GlobalSearch";
+import { bukaLapisan } from "@/components/ui/overlayHistory";
 
 /**
  * Header aplikasi.
@@ -90,6 +91,17 @@ export function SiteHeader() {
     };
   }, []);
 
+  /* Menu ponsel juga lapisan penghalang: tombol Back menutupnya lebih dulu.
+     Kalau palet pencarian sudah menyisipkan entri riwayat, entri itu dipakai
+     ulang — bukan ditambah — supaya tidak ada entri yatim yang harus ditekan
+     Back berkali-kali untuk melewatinya. */
+  useEffect(() => {
+    if (!isMenuOpen) {
+      return;
+    }
+    return bukaLapisan(() => setMenuOpen(false));
+  }, [isMenuOpen]);
+
   /* Menu ditutup oleh: Escape, klik di luar header, palet pencarian yang
      dibuka, dan perpindahan ke tata letak lebar (navigasi berbaris kembali). */
   useEffect(() => {
@@ -170,7 +182,11 @@ export function SiteHeader() {
             aria-label={isMenuOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
             onClick={() => (isMenuOpen ? tutupMenu() : setMenuOpen(true))}
           >
-            {isMenuOpen ? <CloseIcon /> : <MenuIcon />}
+            <span className="menu-bars" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+            </span>
           </button>
         </div>
       </div>
@@ -206,22 +222,6 @@ function NavLink({ href, children }: { href: string; children: ReactNode }) {
     <a href={href} className="nav-link">
       {children}
     </a>
-  );
-}
-
-function MenuIcon() {
-  return (
-    <svg viewBox="0 0 20 20" aria-hidden="true">
-      <path d="M3.5 6h13M3.5 10h13M3.5 14h13" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-function CloseIcon() {
-  return (
-    <svg viewBox="0 0 20 20" aria-hidden="true">
-      <path d="M5.5 5.5l9 9M14.5 5.5l-9 9" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
-    </svg>
   );
 }
 
