@@ -5,7 +5,7 @@ import { StatusSummary } from "@/components/StatusSummary";
 import { TransparencyNotes, WorkflowShowcase } from "@/components/WorkflowShowcase";
 import { buildHeroMap } from "@/geospatial/shapes";
 import { formatBudgetShort } from "@/projects/format";
-import { listProjects } from "@/projects/queries";
+import { loadDemonstrationCase, listProjects } from "@/projects/queries";
 
 /**
  * Halaman ini selalu dirender ulang dari basis data, tidak dibekukan saat build.
@@ -16,6 +16,8 @@ export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const projects = await listProjects();
+
+  const kasus = await loadDemonstrationCase();
 
   const totalBudget = projects.reduce((sum, project) => sum + project.budgetAllocation, 0);
   const attentionCount = projects.filter(
@@ -118,7 +120,7 @@ export default async function HomePage() {
             Setiap laporan melewati proses yang terukur, transparan, dan dapat diperiksa kembali.
           </SectionHeading>
 
-          <WorkflowShowcase projects={projects} />
+          <WorkflowShowcase kasus={kasus} />
 
           {/*
             Pengungkapan batasan dan riwayat. `id="metodologi"` ada di sini

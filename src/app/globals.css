@@ -3156,21 +3156,42 @@ html[data-tema-siap="true"] .tip-bubble {
 /* ─────────────────────────────────────────────────────────────────────────
  * Cara Telusur bekerja (bagian 05)
  *
- * Deret tahap memakai garis sambung tipis di atas tiap tahap, bukan kartu atau
- * tombol besar: urutannya yang perlu terbaca, bukan kotaknya.
+ * Satu kasus nyata dari basis data dipakai untuk keempat tahap. Tiap tahap
+ * punya visualisasi sendiri; permukaan demo dibatasi 320-380px dan keterangan
+ * proses ditaruh di dasarnya supaya tidak ada ruang menganggur.
  * ───────────────────────────────────────────────────────────────────────── */
 
 .flow {
-  margin-top: 56px;
+  margin-top: 44px;
 }
+
+.flow-kasus {
+  max-width: 78ch;
+  margin-bottom: 30px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--color-muted);
+}
+
+.flow-kasus strong {
+  font-weight: 500;
+  color: var(--color-body);
+}
+
+.flow-kosong {
+  margin-top: 32px;
+  font-size: 13.5px;
+  color: var(--color-muted);
+}
+
+/* ── Deret tahap: garis sambung tipis, bukan kartu ──────────────────────── */
 
 .flow-steps {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  /* Tanpa jarak antar kolom supaya garis sambung di atas tiap tahap
-     benar-benar menyambung menjadi satu garis. */
+  /* Tanpa jarak antar kolom supaya garis di atas tiap tahap menyambung. */
   gap: 0;
-  margin-bottom: 44px;
+  margin-bottom: 36px;
 }
 
 .flow-step {
@@ -3249,74 +3270,43 @@ html[data-tema-siap="true"] .tip-bubble {
   color: var(--color-ink);
 }
 
-/* Demo 60%, penjelasan 40%. */
+/* ── Dua kolom: demo 60%, penjelasan 40% (tengah secara tegak) ──────────── */
+
 .flow-body {
   display: grid;
-  gap: 40px;
+  gap: 36px;
 }
 
 @media (min-width: 1024px) {
   .flow-body {
     grid-template-columns: minmax(0, 60fr) minmax(0, 40fr);
-    gap: 72px;
-    align-items: start;
+    align-items: center;
+    gap: 64px;
   }
 }
 
-/* Satu permukaan demo dengan batas tipis — bukan jendela palsu, bukan kartu. */
+/* Satu permukaan demo, batas tipis, tanpa chrome jendela palsu. */
 .flow-demo {
   display: flex;
   flex-direction: column;
-  padding: 24px;
+  padding: 20px 22px;
   border: 1px solid var(--color-hairline);
   border-radius: var(--radius-card);
-  background: var(--color-canvas);
+  background: var(--color-surface);
 }
 
 @media (min-width: 1024px) {
   .flow-demo {
-    /*
-     * Tinggi minimum disamakan dengan tahap terpanjang (tahap 02, sekitar
-     * 470px) supaya berpindah tahap tidak menggeser halaman. Kalau angkanya
-     * lebih kecil dari tahap terpanjang, halaman tetap melompat - dan itu
-     * terukur: tahap 02 sempat 469px sementara tahap lain 384px.
-     */
-    min-height: 470px;
+    /* Sasaran tinggi visualisasi; kalau isinya lebih panjang, tumbuh sendiri. */
+    min-height: 344px;
   }
 }
 
 .flow-panel {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   animation: flow-masuk 220ms ease-out;
-}
-
-@media (min-width: 1024px) {
-  /*
-   * Panel mengisi tinggi permukaan. `min-height: 100%` tidak bisa dipakai di
-   * sini: tinggi permukaan ditentukan `min-height`, jadi belum tentu, dan
-   * persentase terhadap tinggi tak tentu diabaikan peramban.
-   */
-  .flow-panel {
-    flex: 1 1 auto;
-  }
-
-  /* Isi tahap ikut mengisi tinggi panel supaya keterangannya bisa menempel
-     di dasar permukaan, bukan menyisakan ruang kosong di bawahnya. */
-  .flow-panel > .flow-stack {
-    flex: 1 1 auto;
-  }
-
-  /*
-   * Keterangan proses ditaruh di dasar permukaan. Permukaan demo tingginya
-   * disamakan supaya halaman tidak melompat antar tahap; kalau isinya lebih
-   * pendek, sisa ruangnya jadi menganggur di bawah. Ditempel di bawah, sisa
-   * itu terbaca sebagai jarak, bukan kekosongan.
-   */
-  .flow-panel .flow-caption:last-child {
-    margin-top: auto;
-    padding-top: 24px;
-  }
 }
 
 @keyframes flow-masuk {
@@ -3328,185 +3318,701 @@ html[data-tema-siap="true"] .tip-bubble {
   }
 }
 
-.flow-note-title {
-  font-size: 15px;
+.flow-note-tahap {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 11.5px;
   font-weight: 500;
+  letter-spacing: 0.06em;
+  color: var(--color-muted);
+}
+
+.flow-note-title {
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 1.24;
+  letter-spacing: -0.012em;
   color: var(--color-ink);
 }
 
 .flow-note-body {
-  margin-top: 8px;
-  font-size: 13.5px;
+  margin-top: 12px;
+  font-size: 14px;
   line-height: 1.6;
   color: var(--color-body);
 }
 
 .flow-note-detail {
-  margin-top: 12px;
+  margin-top: 10px;
   font-size: 12.5px;
   line-height: 1.65;
   color: var(--color-muted);
 }
 
-.flow-stack {
+.flow-nav {
   display: flex;
+  gap: 18px;
+  margin-top: 26px;
+}
+
+/* Tombol tanpa latar: tanda interaksinya perubahan warna, bukan kotak. */
+.flow-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-muted);
+  cursor: pointer;
+  transition: color 160ms ease-out;
+}
+
+.flow-nav-btn:hover {
+  color: var(--color-ink);
+}
+
+.flow-nav-btn:focus-visible {
+  border-radius: var(--radius-control);
+  outline: 2px solid var(--color-accent);
+  outline-offset: 4px;
+}
+
+.flow-nav-btn-maju {
+  margin-left: auto;
+}
+
+.flow-nav-arrow {
+  width: 15px;
+  height: 15px;
+  transition: transform 160ms ease-out;
+}
+
+.flow-nav-btn:hover .flow-nav-arrow {
+  transform: translateX(2px);
+}
+
+.flow-nav-btn:first-child:hover .flow-nav-arrow {
+  transform: translateX(-2px);
+}
+
+.flow-total {
+  margin-top: 28px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-hairline);
+  font-size: 12.5px;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Kerangka tiap visualisasi ─────────────────────────────────────────── */
+
+.viz {
+  display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: 16px;
 }
 
-.flow-card-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 14px;
-}
-
-.flow-card-kicker {
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--color-ink);
-}
-
-.flow-chip {
-  flex: none;
-  padding: 2px 9px;
-  border: 1px solid var(--color-hairline);
-  border-radius: 9999px;
-  font-size: 11.5px;
-  color: var(--color-muted);
-}
-
-.flow-facts {
-  display: grid;
-  gap: 12px 28px;
-  margin: 0;
-}
-
-@media (min-width: 700px) {
-  .flow-facts {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-.flow-fact {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-}
-
-.flow-fact dt {
-  font-size: 11.5px;
-  color: var(--color-muted);
-}
-
-.flow-fact dd {
-  margin: 0;
-  font-size: 13.5px;
-  color: var(--color-body);
-}
-
-.flow-fact dd[data-utama="true"] {
-  font-weight: 500;
-  color: var(--color-ink);
-}
-
-.flow-fact-note {
-  margin-top: 2px;
+.viz-caption {
+  margin-top: auto;
   padding-top: 14px;
-  border-top: 1px solid var(--color-hairline);
-  font-size: 12px;
+  font-size: 12.5px;
   line-height: 1.6;
   color: var(--color-muted);
 }
 
-.flow-caption {
-  max-width: 74ch;
-  font-size: 12.5px;
-  line-height: 1.65;
+/* ── Tahap 01: foto → pengiriman → laporan ────────────────────────────── */
+
+.submit-flow {
+  display: flex;
+  align-items: center;
+}
+
+.submit-photo {
+  flex: none;
+  width: 104px;
+  margin: 0;
+  padding: 8px 8px 6px;
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-control);
+  background: var(--color-canvas);
+  text-align: center;
   color: var(--color-muted);
 }
 
-.flow-checks {
+.submit-photo-svg {
+  width: 100%;
+  height: 50px;
+}
+
+.submit-photo figcaption {
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--color-muted);
+}
+
+/* Jalur penghubung tipis, dengan ujung kecil sebagai penanda arah. */
+.submit-garis {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 14px;
+  height: 1px;
+  background: var(--color-hairline);
+}
+
+.submit-garis::after {
+  content: "";
+  position: absolute;
+  top: -2px;
+  right: 0;
+  width: 5px;
+  height: 5px;
+  border-top: 1px solid var(--color-hairline);
+  border-right: 1px solid var(--color-hairline);
+  transform: rotate(45deg);
+}
+
+.submit-kartu {
+  flex: none;
+  width: 196px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-control);
+  background: var(--color-canvas);
+}
+
+.submit-kartu-judul {
+  display: block;
+  margin-bottom: 10px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--color-muted);
+}
+
+.submit-baris {
   display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12.5px;
+}
+
+.submit-baris + .submit-baris {
+  margin-top: 7px;
+}
+
+.submit-baris-label {
+  color: var(--color-muted);
+}
+
+.submit-baris-nilai {
+  font-weight: 500;
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.submit-meter {
+  height: 4px;
+  margin: 7px 0 11px;
+  border-radius: 9999px;
+  background: var(--color-surface-raised);
+  overflow: hidden;
+}
+
+.submit-meter span {
+  display: block;
+  height: 100%;
+  border-radius: 9999px;
+  background: var(--color-accent);
+}
+
+.submit-simpul {
+  flex: none;
+  padding: 10px 14px;
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-control);
+  background: var(--color-canvas);
+}
+
+.submit-simpul-ref {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--color-ink);
+}
+
+.submit-simpul-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--color-muted);
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-hairline);
+}
+
+.metric-value {
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.metric-label {
+  margin-top: 3px;
+  font-size: 11.5px;
+  color: var(--color-body);
+}
+
+/* ── Tahap 02: simpul pemeriksaan bercabang ───────────────────────────── */
+
+.net {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+}
+
+.net-simpul {
+  position: relative;
+  flex: none;
+  width: 168px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-control);
+  background: var(--color-canvas);
+}
+
+/* Gagang penghubung dari simpul ke tulang pemeriksaan. */
+.net-simpul::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  width: 14px;
+  height: 1px;
+  background: var(--color-hairline);
+}
+
+.net-simpul-judul {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--color-ink);
+}
+
+.net-simpul-sub {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--color-muted);
+}
+
+.net-daftar {
+  position: relative;
+  flex: 1 1 auto;
+  margin: 0;
+  padding: 0 0 0 16px;
+  list-style: none;
+}
+
+/* Tulang tegak yang menyambungkan keempat pemeriksaan. */
+.net-daftar::before {
+  content: "";
+  position: absolute;
+  top: 14px;
+  bottom: 14px;
+  left: 0;
+  width: 1px;
+  background: var(--color-hairline);
+}
+
+.net-butir {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 9px 0 9px 18px;
+}
+
+.net-butir::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 14px;
+  height: 1px;
+  background: var(--color-hairline);
+}
+
+.net-butir-ikon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--color-status-wajar);
+}
+
+.net-butir-ikon-gagal {
+  color: var(--color-status-menunggu);
+}
+
+.net-node-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.net-butir-teks {
+  min-width: 0;
+}
+
+.net-butir-label {
+  display: block;
+  font-size: 12.5px;
+  color: var(--color-ink);
+}
+
+.net-butir-nilai {
+  display: block;
+  margin-top: 1px;
+  font-size: 11.5px;
+  color: var(--color-muted);
+}
+
+.net-hasil {
+  font-size: 13.5px;
+  color: var(--color-body);
+}
+
+.net-hasil strong {
+  font-weight: 500;
+  color: var(--color-status-wajar);
+}
+
+/* ── Tahap 03: laporan masuk → satu estimasi berbobot ─────────────────── */
+
+.agg {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+
+.agg-masuk {
+  display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
+  gap: 14px;
+  min-width: 0;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.flow-check {
-  display: grid;
-  grid-template-columns: 18px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 6px 14px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--color-hairline);
-}
-
-.flow-check:first-child {
-  border-top: 1px solid var(--color-hairline);
-}
-
-.flow-check-icon {
-  width: 18px;
-  height: 18px;
-  color: var(--color-status-wajar);
-}
-
-.flow-check-icon[data-lolos="false"] {
-  color: var(--color-status-menunggu);
-}
-
-.flow-check-name {
-  font-size: 13px;
-  color: var(--color-ink);
-}
-
-.flow-check-criteria {
-  grid-column: 2 / 3;
-  font-size: 12px;
-  color: var(--color-muted);
-}
-
-.flow-check-result {
-  grid-row: 1 / 2;
-  grid-column: 3 / 4;
-  font-size: 12.5px;
-  color: var(--color-body);
-  font-variant-numeric: tabular-nums;
-}
-
-.flow-verdicts {
+.agg-butir {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  align-items: center;
 }
 
-.flow-verdict {
-  font-size: 13px;
-  line-height: 1.6;
-  color: var(--color-body);
+.agg-kotak {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-control);
+  background: var(--color-canvas);
 }
 
-.flow-verdict strong {
+.agg-kotak-atas {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.agg-ref {
+  font-size: 12px;
   font-weight: 500;
   color: var(--color-ink);
 }
 
-.flow-verdict[data-gagal="true"] {
+.agg-klaim {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.agg-bobot {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.agg-share {
+  display: block;
+  height: 3px;
+  margin-top: 8px;
+  border-radius: 9999px;
+  background: var(--color-surface-raised);
+  overflow: hidden;
+}
+
+.agg-share span {
+  display: block;
+  height: 100%;
+  background: var(--color-accent);
+}
+
+.agg-bagian {
+  display: block;
+  margin-top: 5px;
+  font-size: 11px;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Lebarnya tetap; TINGGINYA diatur dari besar bobot oleh komponen. */
+.agg-garis {
+  flex: none;
+  width: 22px;
+  background: var(--color-accent);
+}
+
+.agg-tulang {
+  flex: none;
+  align-self: stretch;
+  width: 1px;
+  min-height: 40px;
+  background: var(--color-hairline);
+}
+
+.agg-keluar {
+  flex: none;
+  width: 40%;
+  min-width: 160px;
+  padding-left: 4px;
+}
+
+.agg-keluar-label {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
   color: var(--color-muted);
 }
 
+/* Titik fokus tahap ini: angka estimasi warga. */
+.agg-keluar-nilai {
+  display: block;
+  margin-top: 6px;
+  font-size: 38px;
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.agg-keluar-sub {
+  display: block;
+  margin-top: 8px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--color-muted);
+}
+
+.agg-garis,
+.agg-tulang,
+.agg-kotak {
+  transition: background-color 200ms ease-out;
+}
+
+/* ── Tahap 04: dua angka, dua jalur, satu selisih ─────────────────────── */
+
+.diff {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+
+.diff-sisi-label {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: var(--color-muted);
+}
+
+.diff-sisi-nilai {
+  display: block;
+  margin-top: 4px;
+  font-size: 32px;
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.diff-sisi-nilai-warga {
+  color: var(--color-accent-text);
+}
+
+.diff-jalur {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 14px;
+}
+
+.diff-jalur-baris {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 54px;
+  align-items: center;
+  gap: 12px;
+}
+
+.diff-jalur-label {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+.diff-jalur-nilai {
+  font-size: 12px;
+  color: var(--color-body);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.diff-bar {
+  height: 10px;
+  border: 1px solid var(--color-hairline);
+  border-radius: 9999px;
+  background: var(--color-canvas);
+  overflow: hidden;
+}
+
+.diff-bar-isi {
+  display: block;
+  height: 100%;
+  transition: width 260ms ease-out;
+}
+
+.diff-bar-resmi {
+  background: var(--color-control-border);
+}
+
+.diff-bar-warga {
+  background: var(--color-accent);
+}
+
+.diff-bawah {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-hairline);
+}
+
+.diff-selisih {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.diff-selisih-nilai {
+  font-size: 19px;
+  font-weight: 500;
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.diff-selisih-label {
+  font-size: 11.5px;
+  color: var(--color-muted);
+}
+
+.diff-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.diff-status-titik {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+}
+
+/* ── Pengungkapan bertahap (detail) ───────────────────────────────────── */
+
+.fold {
+  margin-top: 2px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-hairline);
+}
+
+.fold-ringkas {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--color-muted);
+  cursor: pointer;
+  transition: color 160ms ease-out;
+}
+
+.fold-ringkas:hover {
+  color: var(--color-ink);
+}
+
+.fold-ringkas::-webkit-details-marker {
+  display: none;
+}
+
+.fold-tanda {
+  width: 12px;
+  height: 12px;
+  transition: transform 180ms ease-out;
+}
+
+.fold[open] .fold-tanda {
+  transform: rotate(180deg);
+}
+
+.fold-isi {
+  padding-top: 14px;
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--color-muted);
+}
+
+.fold-isi p + p {
+  margin-top: 10px;
+}
+
+/* Tabel perhitungan di dalam pengungkapan. */
 .flow-table {
   width: 100%;
-  /*
-   * Lebar kolom dibagi tetap, bukan mengikuti isi terpanjang: dengan lebar
-   * otomatis, judul kolom yang panjang membuat tabel lebih lebar dari layar
-   * dan halaman jadi bisa digulir mendatar.
-   */
-  table-layout: fixed;
   border-collapse: collapse;
+  table-layout: fixed;
   font-size: 12.5px;
   font-variant-numeric: tabular-nums;
 }
@@ -3518,7 +4024,7 @@ html[data-tema-siap="true"] .tip-bubble {
 
 .flow-table th,
 .flow-table td {
-  padding: 10px 12px 10px 0;
+  padding: 9px 12px 9px 0;
   border-bottom: 1px solid var(--color-hairline);
   text-align: left;
   vertical-align: baseline;
@@ -3556,61 +4062,7 @@ html[data-tema-siap="true"] .tip-bubble {
   color: var(--color-ink);
 }
 
-.flow-result {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.flow-result-label {
-  font-size: 12.5px;
-  color: var(--color-muted);
-}
-
-.flow-result-value {
-  font-size: 26px;
-  font-weight: 500;
-  color: var(--color-ink);
-  font-variant-numeric: tabular-nums;
-}
-
-.flow-result-note {
-  font-size: 12px;
-  color: var(--color-muted);
-}
-
-.flow-compare {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-top: 14px;
-}
-
-.flow-compare-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.flow-status {
-  flex: none;
-  font-size: 12.5px;
-  font-weight: 500;
-}
-
-.flow-gap {
-  margin-top: 4px;
-  font-size: 13px;
-  color: var(--color-body);
-}
-
-.flow-gap strong {
-  font-weight: 500;
-}
-
-/* ── Transparansi sejak awal ─────────────────────────────────────────────── */
+/* ── Transparansi: terbuka, termasuk tentang keterbatasannya ──────────── */
 
 .notes {
   margin-top: 96px;
@@ -3628,85 +4080,133 @@ html[data-tema-siap="true"] .tip-bubble {
   color: var(--color-muted);
 }
 
-.notes-columns {
+.notes-kolom {
   display: grid;
   gap: 40px;
-  margin-top: 36px;
+  margin-top: 34px;
 }
 
 @media (min-width: 1024px) {
-  .notes-columns {
+  .notes-kolom {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 72px;
+    gap: 64px;
   }
 }
 
-.notes-column-title {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  font-size: 14px;
+.notes-figure {
+  display: block;
+  width: 92px;
+  height: 62px;
+  color: var(--color-muted);
+}
+
+.notes-satu-judul {
+  margin-top: 18px;
+  font-size: 15px;
   font-weight: 500;
   color: var(--color-ink);
 }
 
-.notes-icon {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  color: var(--color-muted);
-}
-
-.notes-list {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  margin: 18px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.notes-list li {
+.notes-satu-teks {
+  margin-top: 8px;
   font-size: 13.5px;
   line-height: 1.65;
   color: var(--color-body);
 }
 
-.notes-list strong {
-  font-weight: 500;
-  color: var(--color-ink);
-}
-
-.notes-link {
+.notes-tautan {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  margin-top: 36px;
-  color: var(--color-accent-text);
-  font-size: 13.5px;
+  gap: 5px;
+  margin-top: 12px;
+  font-size: 13px;
   font-weight: 500;
+  color: var(--color-accent-text);
   text-decoration: none;
   transition: color 160ms ease-out;
 }
 
-.notes-link:hover {
+.notes-tautan:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
+.notes-daftar {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notes-daftar li {
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--color-muted);
+}
+
+.notes-daftar strong {
+  font-weight: 500;
+  color: var(--color-body);
+}
+
+/* ── Layar sempit ─────────────────────────────────────────────────────── */
+
+@media (max-width: 900px) {
+  .submit-flow,
+  .net,
+  .agg {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+  }
+
+  /* Jalur penghubung ikut tegak supaya alurnya tetap terbaca. */
+  .submit-garis {
+    min-width: 1px;
+    width: 1px;
+    height: 18px;
+    margin-left: 52px;
+  }
+
+  .submit-garis::after {
+    top: auto;
+    right: -2px;
+    bottom: 0;
+    transform: rotate(135deg);
+  }
+
+  .submit-photo,
+  .submit-kartu,
+  .submit-simpul,
+  .net-simpul {
+    width: 100%;
+  }
+
+  .net-simpul::after {
+    display: none;
+  }
+
+  .net-daftar {
+    padding-left: 16px;
+  }
+
+  .agg-tulang {
+    display: none;
+  }
+
+  .agg-keluar {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .agg-garis {
+    width: 22px;
+  }
+}
+
 @media (max-width: 700px) {
-  .flow-table {
-    font-size: 11.5px;
-  }
-
-  .flow-table th,
-  .flow-table td {
-    padding-right: 6px;
-    /* Angka panjang dipotong rapi daripada melebarkan tabel. */
-    overflow-wrap: anywhere;
-  }
-
-  /* Dua kolom: keempat tahap tetap terbaca tanpa gulir mendatar. */
   .flow-steps {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     row-gap: 26px;
@@ -3714,6 +4214,33 @@ html[data-tema-siap="true"] .tip-bubble {
 
   .flow-demo {
     padding: 18px;
+  }
+
+  .flow-note-title {
+    font-size: 22px;
+  }
+
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .diff-sisi-nilai {
+    font-size: 28px;
+  }
+
+  .agg-keluar-nilai {
+    font-size: 32px;
+  }
+
+  .flow-table {
+    font-size: 11.5px;
+  }
+
+  .flow-table th,
+  .flow-table td {
+    padding-right: 6px;
+    overflow-wrap: anywhere;
   }
 
   .notes {
@@ -3729,38 +4256,59 @@ html[data-tema-siap="true"] .tip-bubble {
   .flow-step-rail,
   .flow-step-head,
   .flow-step-label,
-  .notes-link {
+  .flow-nav-btn,
+  .flow-nav-arrow,
+  .fold-ringkas,
+  .fold-tanda,
+  .notes-tautan,
+  .diff-bar-isi {
     transition: none;
   }
 }
 
 /* Peralihan warna saat tema bertukar, seperti bagian lain halaman. */
+html[data-tema-siap="true"] .flow-kasus,
 html[data-tema-siap="true"] .flow-step-head,
 html[data-tema-siap="true"] .flow-step-label,
 html[data-tema-siap="true"] .flow-step-rail,
+html[data-tema-siap="true"] .flow-demo,
 html[data-tema-siap="true"] .flow-note-title,
 html[data-tema-siap="true"] .flow-note-body,
 html[data-tema-siap="true"] .flow-note-detail,
-html[data-tema-siap="true"] .flow-demo,
-html[data-tema-siap="true"] .flow-card-kicker,
-html[data-tema-siap="true"] .flow-chip,
-html[data-tema-siap="true"] .flow-fact dt,
-html[data-tema-siap="true"] .flow-fact dd,
-html[data-tema-siap="true"] .flow-caption,
-html[data-tema-siap="true"] .flow-check,
-html[data-tema-siap="true"] .flow-check-name,
-html[data-tema-siap="true"] .flow-check-criteria,
-html[data-tema-siap="true"] .flow-check-result,
-html[data-tema-siap="true"] .flow-verdict,
+html[data-tema-siap="true"] .flow-note-tahap,
+html[data-tema-siap="true"] .flow-nav-btn,
+html[data-tema-siap="true"] .flow-total,
+html[data-tema-siap="true"] .viz-caption,
+html[data-tema-siap="true"] .submit-photo,
+html[data-tema-siap="true"] .submit-kartu,
+html[data-tema-siap="true"] .submit-simpul,
+html[data-tema-siap="true"] .submit-meter,
+html[data-tema-siap="true"] .submit-garis,
+html[data-tema-siap="true"] .metric-value,
+html[data-tema-siap="true"] .metric-label,
+html[data-tema-siap="true"] .net-simpul,
+html[data-tema-siap="true"] .net-simpul-judul,
+html[data-tema-siap="true"] .net-butir-label,
+html[data-tema-siap="true"] .net-butir-nilai,
+html[data-tema-siap="true"] .net-butir::before,
+html[data-tema-siap="true"] .net-daftar::before,
+html[data-tema-siap="true"] .net-hasil,
+html[data-tema-siap="true"] .agg-kotak,
+html[data-tema-siap="true"] .agg-ref,
+html[data-tema-siap="true"] .agg-klaim,
+html[data-tema-siap="true"] .agg-keluar-nilai,
+html[data-tema-siap="true"] .agg-share,
+html[data-tema-siap="true"] .diff-sisi-nilai,
+html[data-tema-siap="true"] .diff-bar,
+html[data-tema-siap="true"] .diff-selisih-nilai,
+html[data-tema-siap="true"] .fold-ringkas,
 html[data-tema-siap="true"] .flow-table th,
 html[data-tema-siap="true"] .flow-table td,
-html[data-tema-siap="true"] .flow-result-value,
-html[data-tema-siap="true"] .flow-gap,
 html[data-tema-siap="true"] .notes-title,
 html[data-tema-siap="true"] .notes-lede,
-html[data-tema-siap="true"] .notes-column-title,
-html[data-tema-siap="true"] .notes-list li,
-html[data-tema-siap="true"] .notes-link {
+html[data-tema-siap="true"] .notes-satu-judul,
+html[data-tema-siap="true"] .notes-satu-teks,
+html[data-tema-siap="true"] .notes-tautan {
   transition:
     background-color 200ms ease-out,
     color 200ms ease-out,

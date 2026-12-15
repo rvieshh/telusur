@@ -1,8 +1,8 @@
-import { desc } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { z } from "zod";
 
 import { db } from "@/db/client";
-import { monitoringSnapshots, projects } from "@/db/schema";
+import { monitoringSnapshots, projects, reports } from "@/db/schema";
 import type { MonitoringFlag, MonitoringStatus, ProjectCategory } from "@/domain/types";
 
 export type ProjectListItem = {
@@ -100,4 +100,85 @@ export async function listProjects(): Promise<ProjectListItem[]> {
       computedAt: snapshot.computedAt,
     };
   });
+}
+
+
+/**
+ * Satu laporan yang dipakai sebagai contoh pada bagian "Cara Telusur bekerja".
+ * Nilainya dibaca apa adanya dari basis data; tidak ada angka yang dikarang.
+ */
+export type DemoReport = {
+  claimedProgress: number;
+  distanceMeters: number | null;
+  takenAt: Date | null;
+  evidenceClass: string;
+  evidenceWeight: number;
+  isAnonymous: boolean;
+  /** Awalan hash perangkat, bukan tokennya. */
+  deviceRef: string;
+  /**
+   * Usia laporan saat halaman dibuat, dalam hari. Dihitung di server, bukan di
+   * peramban: kalau dihitung di peramban, angkanya bisa berbeda antara render
+   * server dan render klien.
+   */
+  ageDays: number | null;
+};
+
+export type DemoCase = {
+  project: ProjectListItem;
+  laporan: DemoReport[];
+};
+
+/**
+ * Contoh tunggal untuk seluruh tahap bagian 05.
+ *
+ * Dipilih secara pasti, bukan manual: proyek dengan selisih terjauh yang
+ * berstatus ANOMALI dan punya minimal dua laporan layak. Dengan begitu tahap
+ * 01, 02, 03, dan 04 bercerita tentang proyek yang sama, dan angka estimasi
+ * warga di tahap 03 sama dengan yang dipakai tahap 04.
+ *
+ * Hanya membaca. Tidak ada perhitungan pemantauan yang diubah.
+ */
+export async function loadDemonstrationCase(): Promise<DemoCase | null> {
+  const semua = await listProjects();
+  const kandidat = semua
+    .filter((p) => p.status === "ANOMALI" && p.eligibleReportCount >= 2 && p.progressGap !== null)
+    .sort((a, b) => (b.progressGap ?? 0) - (a.progressGap ?? 0))[0];
+
+  if (kandidat === undefined) {
+    return null;
+  }
+
+  const rows = await db
+    .select({
+      claimedProgress: reports.claimedProgress,
+      distanceMeters: reports.distanceMeters,
+      takenAt: reports.takenAt,
+      evidenceClass: reports.evidenceClass,
+      evidenceWeight: reports.evidenceWeight,
+      isAnonymous: reports.isAnonymous,
+      deviceTokenHash: reports.deviceTokenHash,
+    })
+    .from(reports)
+    .where(eq(reports.projectId, kandidat.id))
+    .orderBy(desc(reports.evidenceWeight));
+
+  return {
+    project: kandidat,
+    laporan: rows
+      .filter((row) => row.evidenceClass === "LAYAK")
+      .map((row) => ({
+        claimedProgress: row.claimedProgress,
+        distanceMeters: row.distanceMeters,
+        takenAt: row.takenAt,
+        evidenceClass: String(row.evidenceClass),
+        evidenceWeight: row.evidenceWeight,
+        isAnonymous: row.isAnonymous,
+        deviceRef: row.deviceTokenHash.slice(0, 6),
+        ageDays:
+          row.takenAt === null
+            ? null
+            : Math.max(0, Math.round((Date.now() - row.takenAt.getTime()) / 86_400_000)),
+      })),
+  };
 }
