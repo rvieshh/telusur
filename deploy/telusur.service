@@ -1,0 +1,27 @@
+# Draf unit layanan non-root untuk Telusur. BELUM dipasang — menunggu persetujuan
+# (lihat docs/roadmap.md bagian "Layanan non-root: prosedur").
+[Unit]
+Description=Telusur (Next.js) — dikembangkan untuk TECHCOMFEST 2027
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=telusur
+Group=telusur
+WorkingDirectory=/opt/telusur
+# Konfigurasi rahasia: hanya akar dan grup telusur yang bisa membaca.
+EnvironmentFile=/etc/telusur/app.env
+Environment=NODE_ENV=production
+Environment=HOME=/opt/telusur
+ExecStart=/opt/node-v22.23.4-linux-x64/bin/node /opt/telusur/node_modules/next/dist/bin/next start -p 3100
+Restart=on-failure
+RestartSec=3
+# Pengerasan dasar
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ReadWritePaths=/var/lib/telusur
+
+[Install]
+WantedBy=multi-user.target
