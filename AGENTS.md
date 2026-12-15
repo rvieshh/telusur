@@ -344,6 +344,50 @@ komentar yang jadi yatim** (`*/` tanpa pembuka) — pada percobaan pertama satu
 baris yatim membunuh aturan `.map-canvas`, tinggi peta jadi 0, dan seluruh
 bingkai peta salah tanpa satu pun galat konsol.
 
+## 15. Alur kerja implementasi (wajib)
+
+Telusur adalah **prototipe lomba**, bukan platform pemerintah berskala nasional.
+Prioritaskan pengiriman fitur, kecepatan, kesederhanaan, dan kesiapan presentasi.
+
+**Otonomi.** Untuk setiap tugas yang sudah disetujui:
+
+- Baca kode dan dokumen yang relevan lebih dulu; pakai ulang komponen, util, dan
+  arsitektur yang sudah ada.
+- Kerjakan fiturnya sampai selesai. Temukan dan betulkan sendiri galat
+  implementasinya: uji yang gagal, build yang rusak, integrasi, dan regresi.
+- **Pastikan patch benar-benar masuk** dengan memeriksa sumber dan `git diff`,
+  bukan dari "commit berhasil".
+- Ulangi uji dan debug sampai fiturnya benar. **Jangan berhenti di "menemukan
+  perbaikan yang bisa dilakukan".** Jangan minta pemilik menyampaikan laporan
+  galat ke asisten lain. Jangan minta persetujuan untuk debug rutin, perbaikan
+  dependensi yang kompatibel, atau keputusan implementasi yang masih di dalam
+  lingkup yang disetujui.
+- ⛔ Jangan menyembunyikan galat, mengarang hasil uji, melemahkan kontrol
+  keamanan, menghapus fungsionalitas, atau melewati uji yang gagal demi
+  mengklaim selesai.
+- Kalau sebuah masalah memang butuh kredensial yang tidak ada, akses luar,
+  operasi destruktif, perubahan arsitektur, atau keputusan pemilik: selesaikan
+  dulu semua pekerjaan mandiri yang lain, lalu **minta intervensi minimum**.
+
+**Sederhana.** Utamakan alur pengguna yang jelas, demonstrasi ujung-ke-ujung yang
+berfungsi, aturan bisnis yang bisa dijelaskan, administrasi sederhana, dan
+implementasi yang bisa dirawat. Hindari: rekayasa berlebihan, infrastruktur tak
+perlu, arsitektur skala perusahaan, opsi konfigurasi berlebihan, dependensi
+tambahan, alur yang sulit dijelaskan anggota tim non-teknis, **membuat "fase"
+baru hanya untuk memperbaiki bug kecil**, dan memperluas lingkup tanpa manfaat
+nyata bagi pengguna.
+
+**Jangan merusak desain.** Pertahankan DESIGN.md, tipografi, perilaku responsif,
+sistem tema, interaksi peta, dan beranda yang sudah disetujui. Halaman baru harus
+terasa bagian dari produk yang sama, bukan templat asing.
+
+**Syarat sebelum bilang selesai.** (1) verifikasi perilaku ujung-ke-ujung yang
+sebenarnya; (2) betulkan galat dan regresi yang ditemukan; (3) jalankan uji, tsc,
+lint, dan build produksi; (4) periksa tata letak ponsel dan desktop; (5) periksa
+perubahan sumber akhir; (6) perbarui dokumentasi; (7) commit. Ringkas laporan
+akhirnya — bukan audit teknis yang panjang. Laporkan penghalang hanya kalau
+benar-benar tidak bisa diselesaikan sendiri.
+
 ## Disiplin commit (wajib)
 
 - **Setiap perubahan, sekecil apa pun, di-commit DAN di-push ke GitHub** sebelum laporan
