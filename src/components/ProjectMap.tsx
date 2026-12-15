@@ -13,6 +13,8 @@ import "leaflet/dist/leaflet.css";
 
 export type MapProject = {
   id: string;
+  /** Dipakai tautan detail: /proyek/<slug>. */
+  slug: string;
   name: string;
   category: ProjectCategory;
   kecamatan: string;
@@ -160,18 +162,12 @@ export function ProjectMap({
      * peta yang bergerak dua kali. Kamera di peta ini hanya digerakkan oleh
      * satu tempat — fungsi moveIntoView di bawah.
      */
-    map.on("popupopen", (event) => {
-      const element = (event as L.PopupEvent).popup.getElement();
-      const action = element?.querySelector<HTMLButtonElement>("[data-detail-project]");
-      if (action !== null && action !== undefined) {
-        action.addEventListener("click", () => {
-          const projectId = action.dataset.detailProject;
-          if (projectId !== undefined) {
-            selectRef.current(projectId);
-          }
-        });
-      }
-    });
+    /*
+     * Tidak ada lagi penanganan klik untuk aksi di dalam popup. Aksi "Lihat
+     * detail proyek" kini tautan biasa ke /proyek/<slug>: tautan asli bisa
+     * dibuka di tab baru, bisa dibagikan, dan tombol Back peramban berperilaku
+     * wajar — tiga hal yang tidak didapat dari tombol ber-JavaScript.
+     */
 
     /*
      * Pengguna menutup popup sendiri. Yang penting di sini: identitas proyeknya
@@ -689,9 +685,9 @@ function buildPopupHtml(project: MapProject): string {
         <div><dt>Estimasi warga</dt><dd>${escapeHtml(formatPercent(project.communityProgress))}</dd></div>
       </dl>
       <p class="map-popup-budget">Pagu ${escapeHtml(formatBudgetShort(project.budgetAllocation))}</p>
-      <button type="button" class="map-popup-action" data-detail-project="${escapeHtml(project.id)}">
+      <a class="map-popup-action" href="/proyek/${escapeHtml(project.slug)}">
         Lihat detail proyek &rarr;
-      </button>
+      </a>
     </div>
   `;
 }

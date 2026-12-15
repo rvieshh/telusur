@@ -4799,3 +4799,599 @@ html[data-tema-siap="true"] .menu-bars span {
     color 200ms ease-out,
     border-color 200ms ease-out;
 }
+
+/* ══ Halaman detail proyek (/proyek/[slug]) ═══════════════════════════════
+ * Satu warna latar seperti beranda: batas antar bagian ditandai jarak dan
+ * tipografi, bukan garis dekoratif atau kotak. Garis yang ada di sini
+ * fungsional (pemisah baris fakta, bingkai peta) atau tidak ada sama sekali.
+ */
+.proyek {
+  padding-block: 28px 80px;
+}
+.proyek-header,
+.proyek-isi,
+.proyek-ajakan {
+  width: 100%;
+  max-width: var(--layout-max);
+  margin-inline: auto;
+  padding-inline: var(--layout-gutter);
+}
+
+/* ── A. Identitas ─────────────────────────────────────────────────────── */
+.proyek-remah ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 22px;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--color-muted);
+}
+.proyek-remah li + li::before {
+  content: "/";
+  margin-right: 8px;
+  color: var(--color-hairline);
+}
+.proyek-remah a {
+  color: var(--color-muted);
+  text-decoration: none;
+}
+.proyek-remah a:hover {
+  color: var(--color-accent-text);
+}
+.proyek-remah [aria-current="page"] {
+  color: var(--color-body);
+}
+.proyek-kategori {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-accent-text);
+}
+.proyek-judul {
+  margin: 0 0 18px;
+  max-width: 26ch;
+  font-family: var(--font-display);
+  font-size: clamp(28px, 4vw, 42px);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  color: var(--color-ink);
+}
+.proyek-header-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 22px;
+  margin-bottom: 22px;
+  font-size: 14px;
+}
+.proyek-status {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  font-weight: 600;
+}
+.proyek-status-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  align-self: center;
+}
+.proyek-status-arti {
+  font-weight: 400;
+  color: var(--color-muted);
+}
+.proyek-lokasi,
+.proyek-diperbarui {
+  margin: 0;
+  color: var(--color-body);
+}
+.proyek-diperbarui {
+  color: var(--color-muted);
+}
+.proyek-header-aksi {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-bottom: 6px;
+}
+.proyek-header-aksi .btn[disabled],
+.proyek-ajakan .btn[disabled] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.proyek-aksi-catatan {
+  margin: 0;
+  max-width: 52ch;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-muted);
+}
+.proyek-disclosure {
+  margin: 16px 0 0;
+  max-width: 70ch;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--color-muted);
+}
+.proyek-disclosure-kecil {
+  margin-top: 12px;
+}
+
+/* ── Kerangka isi: kolom utama + kolom samping ────────────────────────── */
+.proyek-isi {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 48px 56px;
+  margin-top: 40px;
+}
+.proyek-bagian + .proyek-bagian {
+  margin-top: 56px;
+}
+.proyek-bagian h2,
+.proyek-samping h2,
+.proyek-ajakan h2 {
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--color-ink);
+}
+.proyek-bagian h3,
+.proyek-sumber h3,
+.banding-penjelasan h3 {
+  margin: 24px 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+.proyek-lede,
+.proyek-deskripsi,
+.banding-penjelasan p,
+.banding-alasan {
+  margin: 0 0 18px;
+  max-width: 72ch;
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--color-body);
+}
+.proyek-kosong {
+  margin: 0;
+  padding: 20px 0;
+  max-width: 72ch;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--color-muted);
+}
+
+/* ── B. Fakta proyek: daftar definisi, bukan kartu per kolom ──────────── */
+.proyek-fakta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 40px;
+  margin: 24px 0 0;
+}
+.proyek-fakta > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding: 11px 0;
+  border-top: 1px solid var(--color-hairline-subtle);
+}
+.proyek-fakta dt {
+  font-size: 14px;
+  color: var(--color-muted);
+}
+.proyek-fakta dd {
+  margin: 0;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink);
+}
+.proyek-fakta-catatan {
+  font-size: 13px;
+  color: var(--color-muted);
+}
+.proyek-belum {
+  color: var(--color-muted);
+  font-style: italic;
+}
+.proyek-sumber ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.proyek-sumber li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  padding: 8px 0;
+  font-size: 14px;
+  border-top: 1px solid var(--color-hairline-subtle);
+}
+.proyek-sumber a {
+  color: var(--color-link);
+}
+.proyek-sumber-status {
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
+/* ── C. Perbandingan progress ─────────────────────────────────────────── */
+.banding {
+  margin: 26px 0 0;
+}
+.banding-batang + .banding-batang,
+.banding-kosong {
+  margin-top: 22px;
+}
+.banding-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+.banding-label {
+  font-size: 14px;
+  color: var(--color-body);
+}
+.banding-nilai {
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink);
+}
+.banding-track {
+  position: relative;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-hairline);
+  overflow: hidden;
+}
+.banding-fill {
+  height: 100%;
+  border-radius: 999px;
+}
+.banding-fill-netral {
+  background: var(--color-body);
+}
+.banding-fill-aksen {
+  background: var(--color-accent);
+}
+.banding-alasan {
+  margin: 8px 0 0;
+  font-size: 13px;
+}
+.banding-skala {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--color-muted);
+}
+.banding-ringkas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  margin: 28px 0 0;
+}
+.banding-ringkas dt {
+  font-size: 13px;
+  color: var(--color-muted);
+}
+.banding-ringkas dd {
+  margin: 6px 0 0;
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink);
+}
+.banding-selisih {
+  font-size: 22px !important;
+}
+.banding-penjelasan {
+  margin-top: 28px;
+  padding-top: 22px;
+  border-top: 1px solid var(--color-hairline-subtle);
+}
+.banding-penjelasan h3 {
+  margin-top: 0;
+}
+.banding-bendera {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+.banding-bendera li {
+  padding: 4px 10px;
+  font-size: 12px;
+  border: 1px solid var(--color-control-border);
+  border-radius: 999px;
+  color: var(--color-body);
+}
+.banding-catatan {
+  margin: 0;
+  max-width: 68ch;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--color-muted);
+}
+
+/* ── D. Peta lokasi ───────────────────────────────────────────────────── */
+.proyek-samping {
+  position: sticky;
+  top: calc(var(--sticky-offset, 96px) + 16px);
+  align-self: start;
+}
+.proyek-map-bingkai {
+  margin-top: 14px;
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+.proyek-map-canvas {
+  height: 300px;
+  width: 100%;
+  background: var(--color-surface);
+  z-index: var(--z-base);
+}
+.proyek-map-canvas.leaflet-container {
+  font-family: var(--font-sans);
+  background: var(--color-surface);
+}
+.proyek-map-alamat {
+  margin: 12px 0 2px;
+  font-size: 14px;
+  color: var(--color-ink);
+}
+.proyek-map-koordinat {
+  margin: 0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-muted);
+}
+
+/* ── E. Galeri bukti ──────────────────────────────────────────────────── */
+.bukti-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 16px;
+  margin: 22px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.bukti-item {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  overflow: hidden;
+  cursor: zoom-in;
+  text-align: start;
+}
+.bukti-item img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background: var(--color-surface-raised);
+}
+.bukti-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  font-size: 13px;
+}
+.bukti-tanggal {
+  color: var(--color-muted);
+}
+.bukti-angka {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink);
+}
+.bukti-item:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.bukti-viewer {
+  width: min(1000px, 92vw);
+  max-height: 92vh;
+  padding: 0;
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-panel);
+  background: var(--color-canvas);
+  color: var(--color-body);
+}
+.bukti-viewer::backdrop {
+  background: var(--color-backdrop);
+}
+.bukti-viewer figure {
+  margin: 0;
+}
+.bukti-viewer img {
+  display: block;
+  width: 100%;
+  max-height: 72vh;
+  object-fit: contain;
+  background: var(--color-surface-raised);
+}
+.bukti-viewer figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  padding: 14px 18px 0;
+  font-size: 13px;
+}
+.bukti-viewer-tanda {
+  color: var(--color-muted);
+}
+.bukti-viewer-catatan {
+  color: var(--color-body);
+}
+.bukti-viewer-kendali {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 14px 18px 18px;
+  font-size: 13px;
+}
+.bukti-viewer-kendali button {
+  padding: 7px 12px;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-body);
+  cursor: pointer;
+}
+.bukti-viewer-kendali button:hover {
+  color: var(--color-accent-text);
+}
+.bukti-viewer-tutup {
+  margin-inline-start: auto;
+}
+
+/* ── F. Linimasa ──────────────────────────────────────────────────────── */
+.linimasa {
+  margin: 22px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.linimasa li {
+  position: relative;
+  padding: 0 0 22px 22px;
+  border-inline-start: 1px solid var(--color-hairline-subtle);
+}
+.linimasa li:last-child {
+  padding-bottom: 0;
+  border-inline-start-color: transparent;
+}
+.linimasa li::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -4.5px;
+  top: 6px;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--color-hairline);
+}
+.linimasa-judul {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+.linimasa-waktu {
+  margin: 2px 0 0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-muted);
+}
+.linimasa-detail {
+  margin: 6px 0 0;
+  max-width: 68ch;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--color-body);
+}
+
+/* ── G. Ajakan melapor ────────────────────────────────────────────────── */
+.proyek-ajakan {
+  margin-top: 72px;
+  padding-top: 32px;
+  border-top: 1px solid var(--color-hairline-subtle);
+}
+.proyek-ajakan p {
+  max-width: 62ch;
+}
+.proyek-ajakan-pagu {
+  margin-top: 18px;
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
+/* Tautan detail di daftar penjelajah proyek. */
+.project-row-detail {
+  display: inline-block;
+  margin: 6px 0 12px 12px;
+  font-size: 13px;
+  color: var(--color-muted);
+  text-decoration: none;
+}
+.project-row-detail:hover {
+  color: var(--color-accent-text);
+}
+
+/* ── Responsif ────────────────────────────────────────────────────────── */
+@media (max-width: 1024px) {
+  .proyek-isi {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 44px;
+  }
+  .proyek-samping {
+    position: static;
+    order: 2;
+  }
+  .proyek-map-canvas {
+    height: 280px;
+  }
+}
+@media (max-width: 720px) {
+  .proyek {
+    padding-block: 20px 64px;
+  }
+  .proyek-judul {
+    max-width: none;
+  }
+  .proyek-fakta {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .proyek-fakta > div {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+  .banding-ringkas {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .bukti-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .proyek-bagian + .proyek-bagian {
+    margin-top: 44px;
+  }
+  .proyek-samping h2 {
+    margin-top: 8px;
+  }
+}
+@media (max-width: 430px) {
+  .bukti-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

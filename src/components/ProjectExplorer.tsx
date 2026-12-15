@@ -184,6 +184,7 @@ export function ProjectExplorer({ projects }: { projects: ProjectListItem[] }) {
 
   const mapProjects: MapProject[] = visibleProjects.map((project) => ({
     id: project.id,
+    slug: project.slug,
     name: project.name,
     category: project.category,
     kecamatan: project.kecamatan,
@@ -361,6 +362,16 @@ export function ProjectExplorer({ projects }: { projects: ProjectListItem[] }) {
                        langsung oleh pengujian peramban. */
                     projectId={project.id}
                   />
+                  {/*
+                    Tautan detail diletakkan DI LUAR tombol baris, bukan di
+                    dalamnya: <a> di dalam <button> tidak sah, dan pembaca layar
+                    akan membacanya sebagai satu kendali. Baris tetap memilih
+                    proyek di peta; tautan ini membuka halaman detailnya.
+                  */}
+                  <a className="project-row-detail" href={`/proyek/${project.slug}`}>
+                    Detail proyek
+                    <span aria-hidden="true"> →</span>
+                  </a>
                 </li>
               ))}
             </ul>
