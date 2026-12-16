@@ -6,6 +6,7 @@ import sharp from "sharp";
 import { appendAuditEntry } from "@/db/audit";
 import { db, type Database } from "@/db/client";
 import { reportPhotos, reports } from "@/db/schema";
+import { cariDuplikat, putuskanKelayakan, type FotoDiketahui } from "@/reports/automated";
 import type { FormatCitra } from "@/storage/policy";
 import { buatKunciPenyimpanan } from "@/storage/policy";
 import { perceptualHashHex, sha256Hex } from "@/storage/image";
@@ -165,6 +166,40 @@ export async function kirimLaporan(masukan: MasukanLaporan): Promise<HasilLapora
         );
       }
 
+      /*
+       * Validasi OTOMATIS dijalankan di dalam transaksi yang sama dengan
+       * penyimpanan laporan: hasilnya ikut tersimpan bersama barisnya, sehingga
+       * tidak mungkin ada laporan tanpa hasil validasi.
+       */
+      const fotoDiketahui: FotoDiketahui[] = await tx
+        .select({
+          reportId: reportPhotos.reportId,
+          storageKey: reportPhotos.storageKey,
+          sha256Hash: reportPhotos.sha256Hash,
+          perceptualHash: reportPhotos.perceptualHash,
+        })
+        .from(reportPhotos);
+
+      const temuanDuplikat = cariDuplikat(
+        foto.map((item) => ({ sha256Hash: item.sha256Hash, perceptualHash: item.perceptualHash })),
+        fotoDiketahui,
+      );
+
+      /*
+       * Dasar waktu untuk bobot kesegaran adalah WAKTU KIRIM dari server, bukan
+       * waktu pemotretan: laporan warga selalu tiba tanpa metadata waktu yang
+       * bisa dipercaya (memilih berkas tidak membuktikan kapan foto diambil),
+       * dan waktu kirim tidak bisa dikarang pengirim.
+       */
+      const keputusan = putuskanKelayakan({
+        jumlahFoto: foto.length,
+        distanceMeters: masukan.distanceMeters,
+        waktuEfektif: waktu,
+        sekarang: waktu,
+        duplikat: temuanDuplikat,
+        dasarWaktu: "submitted_at",
+      });
+
       const [baris] = await tx
         .insert(reports)
         .values({
@@ -179,8 +214,20 @@ export async function kirimLaporan(masukan: MasukanLaporan): Promise<HasilLapora
           note: masukan.note,
           isAnonymous: masukan.isAnonymous,
           pseudonym: masukan.isAnonymous ? null : masukan.pseudonym,
-          evidenceClass: "PERLU_TINJAUAN",
-          evidenceWeight: 0,
+          evidenceClass: keputusan.evidenceClass,
+          evidenceWeight: keputusan.evidenceWeight,
+          duplicateOfReportId: temuanDuplikat?.reportId ?? null,
+          validationJson: {
+            jumlahFoto: foto.length,
+            distanceMeters: masukan.distanceMeters,
+            dasarWaktu: "submitted_at",
+            alasan: keputusan.alasan,
+            peringatan: keputusan.peringatan,
+            evidenceClass: keputusan.evidenceClass,
+            evidenceWeight: keputusan.evidenceWeight,
+            duplikat: temuanDuplikat,
+            dinilaiPada: waktu.toISOString(),
+          },
           deviceTokenHash: masukan.deviceTokenHash,
           isPubliclyVisible: false,
           reviewStatus: "MENUNGGU_TINJAUAN",
@@ -222,6 +269,12 @@ export async function kirimLaporan(masukan: MasukanLaporan): Promise<HasilLapora
           reviewStatus: "MENUNGGU_TINJAUAN",
           hasLocation: true,
           hasAccuracy: masukan.accuracyMeters !== null,
+          evidenceClass: keputusan.evidenceClass,
+          // Bobot ditulis sebagai bilangan bulat permil: payload audit tidak
+          // memakai angka pecahan supaya tidak ternormalisasi oleh jsonb.
+          evidenceWeightPermille: Math.round(keputusan.evidenceWeight * 1000),
+          distanceMeters: Math.round(masukan.distanceMeters),
+          duplicateFound: temuanDuplikat !== null,
         },
         createdAt: waktu,
       });

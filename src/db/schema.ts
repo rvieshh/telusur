@@ -57,6 +57,8 @@ export const auditEventType = pgEnum("audit_event_type", [
   "REPORT_SUBMITTED",
   "REPORT_HIDDEN",
   "REPORT_RESTORED",
+  "REPORT_APPROVED",
+  "REPORT_REJECTED",
   "STATUS_CHANGED",
 ]);
 
@@ -148,6 +150,17 @@ export const reports = pgTable(
     publicRef: text("public_ref"),
     /** Ketelitian lokasi yang dilaporkan perangkat, dalam meter. */
     locationAccuracyMeters: doublePrecision("location_accuracy_meters"),
+    /*
+     * Hasil VALIDASI OTOMATIS, terpisah dari keputusan moderator. Bentuknya
+     * ringkasan yang bisa dibaca manusia: kelas bukti, alasan dalam bahasa
+     * Indonesia, jarak, umur laporan, dan temuan duplikat. Dipakai dashboard
+     * admin nanti; halaman publik tidak membacanya.
+     */
+    validationJson: jsonb("validation_json"),
+    /** Jejak moderasi. Diisi oleh operasi server, bukan oleh pengirim laporan. */
+    moderatedAt: timestamp("moderated_at", { withTimezone: true }),
+    moderatedBy: text("moderated_by"),
+    moderationReason: text("moderation_reason"),
   },
   (table) => [
     index("reports_project_index").on(table.projectId),
