@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { formatDateShort, formatPercentPlain } from "@/projects/format";
 import { categoryLabel, statusPresentation, statusDisplayOrder } from "@/projects/presentation";
-import { listProjects } from "@/projects/queries";
+import { listProjectsAdmin } from "@/projects/queries";
 
 /**
  * Kelola proyek.
@@ -20,7 +20,7 @@ export default async function AdminProyekPage({
 }) {
   const { status, q } = await searchParams;
   const cari = (q ?? "").trim().toLowerCase();
-  const semua = await listProjects();
+  const semua = await listProjectsAdmin();
 
   const tersaring = semua.filter((proyek) => {
     const cocokStatus = status === undefined || status === "SEMUA" || proyek.status === status;
@@ -32,12 +32,17 @@ export default async function AdminProyekPage({
 
   return (
     <>
-      <header className="admin-judul-halaman">
-        <h1>Kelola Proyek</h1>
+      <header className="admin-judul-halaman admin-judul-dengan-aksi">
+        <div>
+          <h1>Kelola Proyek</h1>
         <p>
           {semua.length} proyek dipantau. Status dan estimasi warga di bawah dibaca dari mesin
-          pemantauan yang sama dengan situs publik.
-        </p>
+            pemantauan yang sama dengan situs publik.
+          </p>
+        </div>
+        <Link className="btn btn-primary" href="/admin/proyek/baru">
+          Tambah Proyek
+        </Link>
       </header>
 
       {/* Saringan status memakai tautan, bukan <select> bawaan: daftar pilihan
@@ -93,7 +98,10 @@ export default async function AdminProyekPage({
                   <Link className="admin-sel-utama" href={`/admin/proyek/${proyek.slug}`}>
                     {proyek.name}
                   </Link>
-                  <span className="admin-sel-kecil">{proyek.desa}</span>
+                  <span className="admin-sel-kecil">
+                    {proyek.desa}
+                    {proyek.archivedAt !== null && <span className="admin-lencana-arsip">diarsipkan</span>}
+                  </span>
                 </td>
                 <td data-label="Kecamatan">{proyek.kecamatan}</td>
                 <td data-label="Kategori">{categoryLabel[proyek.category]}</td>

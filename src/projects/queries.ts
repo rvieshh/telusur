@@ -1,4 +1,4 @@
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 
 import { db } from "@/db/client";
@@ -29,6 +29,11 @@ export type ProjectListItem = {
   computedAt: Date;
   /** Dipakai pencarian global; bukan bagian dari tampilan kartu proyek. */
   contractor: string;
+  /** NULL = proyek aktif. Terisi = diarsipkan (tidak tampil di publik). */
+  archivedAt: Date | null;
+  /** Penanggung jawab & pelaksana, dipakai panel admin saat menyunting. */
+  fundingSource: string;
+  description: string;
 };
 
 const monitoringFlagsSchema = z.array(z.enum(["MOLOR", "KLAIM_SELESAI_MERAGUKAN"]));
@@ -41,6 +46,24 @@ const monitoringFlagsSchema = z.array(z.enum(["MOLOR", "KLAIM_SELESAI_MERAGUKAN"
  * mudah dibaca serta diperiksa daripada satu kueri bersarang.
  */
 export async function listProjects(): Promise<ProjectListItem[]> {
+  return ambilProyek(false);
+}
+
+/**
+ * Daftar proyek untuk panel admin: TERMASUK yang sudah diarsipkan, supaya
+ * administrator bisa memulihkannya. Urutannya aktif lebih dulu, lalu arsip.
+ */
+export async function listProjectsAdmin(): Promise<ProjectListItem[]> {
+  const semua = await ambilProyek(true);
+  return [...semua].sort((a, b) => {
+    if ((a.archivedAt === null) !== (b.archivedAt === null)) {
+      return a.archivedAt === null ? -1 : 1;
+    }
+    return a.name.localeCompare(b.name, "id");
+  });
+}
+
+async function ambilProyek(sertakanArsip: boolean): Promise<ProjectListItem[]> {
   const [projectRows, snapshotRows] = await Promise.all([
     db
       .select({
@@ -58,8 +81,12 @@ export async function listProjects(): Promise<ProjectListItem[]> {
         startDate: projects.startDate,
         endDate: projects.endDate,
         contractor: projects.contractor,
+        fundingSource: projects.fundingSource,
+        description: projects.description,
+        archivedAt: projects.archivedAt,
       })
       .from(projects)
+      .where(sertakanArsip ? undefined : isNull(projects.archivedAt))
       .orderBy(projects.name),
     db
       .selectDistinctOn([monitoringSnapshots.projectId], {
@@ -83,10 +110,27 @@ export async function listProjects(): Promise<ProjectListItem[]> {
 
   return projectRows.map((project) => {
     const snapshot = latestSnapshotByProject.get(project.id);
+    /*
+     * Proyek yang baru dibuat administrator belum punya snapshot pemantauan.
+     * Sebelumnya keadaan itu melempar galat dan bisa mematikan beranda; sekarang
+     * ditampilkan apa adanya sebagai "menunggu verifikasi" tanpa angka warga.
+     * Ini satu-satunya nilai yang dibuat aplikasi di sini — dan bukan angka
+     * pemantauan: status, estimasi warga, dan selisih tetap hanya lahir dari
+     * mesin pemantauan.
+     */
     if (snapshot === undefined) {
-      throw new Error(
-        `Proyek ${project.slug} belum punya snapshot pemantauan. Jalankan "npm run db:seed".`,
-      );
+      return {
+        ...project,
+        status: "MENUNGGU_VERIFIKASI" as MonitoringStatus,
+        communityProgress: null,
+        progressGap: null,
+        eligibleReportCount: 0,
+        eligibleDeviceCount: 0,
+        flags: [] as MonitoringFlag[],
+        explanation:
+          "Proyek ini belum punya hasil pemantauan. Angka pemantauan pertama muncul setelah ada laporan warga yang layak dan disetujui.",
+        computedAt: project.startDate,
+      };
     }
     return {
       ...project,

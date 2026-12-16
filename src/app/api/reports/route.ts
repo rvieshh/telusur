@@ -9,6 +9,8 @@ import { hashDeviceToken } from "@/privacy/deviceToken";
 import { configuration } from "@/config";
 import { periksaBerkasUnggahan } from "@/storage/policy";
 import { kirimLaporan, LaporanDitolak, type BerkasSah } from "@/reports/submit";
+import { alamatIpPermintaan, catatPeristiwaIp, periksaBatasLaju } from "@/reports/limits";
+import { turnstileAktif, verifikasiTurnstile } from "@/reports/turnstile";
 import {
   asalDiizinkan,
   periksaCatatan,
@@ -28,6 +30,11 @@ import {
  * panjang catatan, jumlah foto, jenis berkas dari ISI berkasnya, ukuran, dan
  * dimensi setelah didekode. Nama berkas kiriman tidak pernah dipakai sebagai
  * jalur penyimpanan — kunci penyimpanan dibuat server.
+ *
+ * Urutan pemeriksaan disengaja: yang MURAH lebih dulu, yang MAHAL belakangan.
+ * Jebakan, batas laju, dan Turnstile semuanya diperiksa sebelum satu byte pun
+ * gambar didekode, sehingga kiriman bot tidak pernah menghasilkan baris laporan
+ * maupun berkas bukti.
  */
 export const dynamic = "force-dynamic";
 
@@ -35,11 +42,35 @@ const NAMA_COOKIE = "telusur_perangkat";
 /** Batas kasar ukuran permintaan, diperiksa sebelum badannya dibaca. */
 const BATAS_PERMINTAAN_BYTES = 24 * 1024 * 1024;
 
+/**
+ * Nama kolom jebakan (honeypot).
+ *
+ * Sengaja bukan nama yang lazim diisi pengelola kata sandi peramban ("name",
+ * "email", "url"), supaya pengisian otomatis yang sah tidak ikut terisi dan
+ * pengguna sungguhan tidak terkena.
+ */
+const KOLOM_JEBAKAN = "situs_web";
+
 function jawab(pesan: string, status: number, tambahan?: Record<string, unknown>) {
   return Response.json({ pesan, ...tambahan }, { status });
 }
 
 export async function POST(request: Request) {
+  // Alamat IP dibaca sekali di awal supaya jalur gagal pun bisa dicatat.
+  const { ip, tepercaya } = alamatIpPermintaan(request.headers);
+
+  const respons = await tangani(request, ip, tepercaya);
+
+  // Percobaan gagal ikut dihitung supaya percobaan berulang bisa dibatasi.
+  // Percobaan yang berhasil dicatat di dalam `tangani`.
+  if (respons.status >= 400) {
+    await catatPeristiwaIp(db, ip, tepercaya, false).catch(() => {});
+  }
+
+  return respons;
+}
+
+async function tangani(request: Request, ip: string | null, tepercaya: boolean): Promise<Response> {
   const panjang = Number(request.headers.get("content-length") ?? "0");
   if (Number.isFinite(panjang) && panjang > BATAS_PERMINTAAN_BYTES) {
     return jawab("Ukuran kiriman melebihi batas yang diizinkan.", 413);
@@ -69,18 +100,71 @@ export async function POST(request: Request) {
     return jawab("Format kiriman tidak dikenali.", 400);
   }
 
+  /*
+   * Lapisan A — jebakan.
+   *
+   * Kolomnya tidak terlihat manusia, tidak bisa dijangkau Tab, dan disembunyikan
+   * dari teknologi bantu. Yang mengisinya hampir pasti skrip. Kiriman seperti itu
+   * dibalas seperti kiriman tidak sah biasa — tanpa menjelaskan kolom mana yang
+   * menipu, dan ⛔ tanpa membuat baris laporan atau berkas bukti apa pun.
+   */
+  const jebakan = form.get(KOLOM_JEBAKAN);
+  if (typeof jebakan === "string" && jebakan.trim() !== "") {
+    return jawab("Laporan tidak dapat diproses. Silakan muat ulang halaman dan coba lagi.", 400);
+  }
+
   const slug = form.get("projectSlug");
   if (typeof slug !== "string" || slug.trim() === "") {
     return jawab("Pilih proyek yang dilaporkan terlebih dahulu.", 400);
   }
 
+  /*
+   * Lapisan C — batas laju, diperiksa sebelum pekerjaan mahal apa pun.
+   * Batas perangkat selalu berlaku; batas per-IP hanya berlaku kalau alamatnya
+   * benar-benar datang lewat proksi balik kita (lihat `alamatIpPermintaan`).
+   */
+  const batas = await periksaBatasLaju({ ip, ipTepercaya: tepercaya, deviceTokenHash });
+  if (!batas.ok) {
+    const respons = jawab(batas.pesan, 429);
+    respons.headers.set("Retry-After", String(batas.retryAfterDetik));
+    return respons;
+  }
+
+  /*
+   * Lapisan B — Cloudflare Turnstile.
+   *
+   * Kalau kuncinya sudah dipasang, pemeriksaan ini WAJIB dan tidak ada jalan
+   * melewatinya dari peramban. Kalau kuncinya belum ada, lapisan ini belum aktif
+   * — dan itu dinyatakan terbuka di halaman pelaporan, bukan diam-diam dianggap
+   * aman.
+   */
+  if (turnstileAktif()) {
+    const tokenTurnstile = form.get("cf-turnstile-response");
+    const hasil = await verifikasiTurnstile(typeof tokenTurnstile === "string" ? tokenTurnstile : null, ip);
+    if (!hasil.ok) {
+      return jawab(hasil.pesan, 403);
+    }
+  }
+
   const [proyek] = await db
-    .select({ id: projects.id, slug: projects.slug, name: projects.name, latitude: projects.latitude, longitude: projects.longitude })
+    .select({
+      id: projects.id,
+      slug: projects.slug,
+      name: projects.name,
+      latitude: projects.latitude,
+      longitude: projects.longitude,
+      archivedAt: projects.archivedAt,
+    })
     .from(projects)
     .where(eq(projects.slug, slug.trim()))
     .limit(1);
   if (proyek === undefined) {
     return jawab("Proyek yang dipilih tidak ditemukan.", 404);
+  }
+  // Proyek yang diarsipkan tidak menerima laporan baru — tetapi laporan lamanya
+  // tetap tersimpan dan tetap bisa ditinjau administrator.
+  if (proyek.archivedAt !== null) {
+    return jawab("Proyek ini sudah diarsipkan dan tidak menerima laporan baru.", 409);
   }
 
   const progress = periksaProgress(form.get("claimedProgress"));
@@ -120,6 +204,7 @@ export async function POST(request: Request) {
     return jawab(jumlah.pesan, 400);
   }
 
+  // Baru di sini pekerjaan mahal dimulai: setiap gambar didekode dan diperiksa.
   const berkas: BerkasSah[] = [];
   for (const item of berkasMentah) {
     const bytes = Buffer.from(await item.arrayBuffer());
@@ -153,6 +238,9 @@ export async function POST(request: Request) {
       berkas,
     });
 
+    // Kiriman yang berhasil ikut dihitung untuk batas per-IP.
+    await catatPeristiwaIp(db, ip, tepercaya, true).catch(() => {});
+
     const respons = Response.json({
       pesan: "Laporan Berhasil Dikirim",
       rujukan: hasil.rujukan,
@@ -170,7 +258,11 @@ export async function POST(request: Request) {
     return respons;
   } catch (galat) {
     if (galat instanceof LaporanDitolak) {
-      return jawab(galat.message, galat.kode === "GAGAL_SIMPAN" ? 500 : 429);
+      const respons = jawab(galat.message, galat.kode === "GAGAL_SIMPAN" ? 500 : 429);
+      if (respons.status === 429) {
+        respons.headers.set("Retry-After", String(24 * 3600));
+      }
+      return respons;
     }
     console.error("Pengiriman laporan gagal:", galat);
     return jawab(

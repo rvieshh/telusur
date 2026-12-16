@@ -83,8 +83,17 @@ export const projects = pgTable(
     description: text("description").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-  },
-  (table) => [
+    /*
+     * Pengarsipan (Fase 06). NULL = proyek aktif.
+     *
+     * Diarsipkan berarti: tidak muncul di daftar & statistik publik, tidak bisa
+     * menerima laporan baru, tetapi SEMUA laporan, foto, dan catatan auditnya
+     * tetap utuh dan tetap bisa dibuka administrator. Ini kebalikan dari
+     * penghapusan, dan memang sengaja begitu.
+     */
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+    },
+    (table) => [
     uniqueIndex("projects_slug_key").on(table.slug),
     index("projects_kecamatan_index").on(table.kecamatan),
     index("projects_category_index").on(table.category),
@@ -268,6 +277,24 @@ export const adminLoginAttempts = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [index("admin_login_attempts_created_index").on(table.createdAt)],
+);
+
+/**
+ * Catatan kiriman laporan per ALAMAT IP (Fase 06).
+ *
+ * Yang disimpan adalah HMAC alamat IP, bukan alamatnya: cukup untuk menghitung
+ * batas laju, tidak cukup untuk mengenali orang. Baris lebih tua dari jendela
+ * retensi dibuang saat penulisan, jadi tabelnya tidak tumbuh tanpa batas.
+ */
+export const reportIpEvents = pgTable(
+  "report_ip_events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    ipHash: text("ip_hash").notNull(),
+    berhasil: boolean("berhasil").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("report_ip_events_lookup_index").on(table.ipHash, table.createdAt)],
 );
 
 export const statusLog = pgTable(

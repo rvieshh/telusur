@@ -8,6 +8,7 @@ import { LocationPreviewMap } from "@/components/lapor/LocationPreviewMap";
 import { PhotoField, type ItemFoto } from "@/components/lapor/PhotoField";
 import { ProgressField } from "@/components/lapor/ProgressField";
 import { ProjectPicker } from "@/components/lapor/ProjectPicker";
+import { Turnstile } from "@/components/lapor/Turnstile";
 import type { ProjectOption, Titik } from "@/components/lapor/types";
 import { BATAS_CATATAN, BATAS_NAMA_TAMPILAN } from "@/reports/validate";
 
@@ -36,10 +37,16 @@ export function ReportForm({
   opsi,
   proyekAwal,
   peringatanAwal,
+  kunciTurnstile,
 }: {
   opsi: ProjectOption[];
   proyekAwal: string | null;
   peringatanAwal: string | null;
+  /**
+   * Kunci SITUS Turnstile dari server. `null` berarti lapisan itu belum aktif —
+   * dan halaman menyatakannya apa adanya, tidak diam-diam dianggap aman.
+   */
+  kunciTurnstile: string | null;
 }) {
   const [proyek, setProyek] = useState<ProjectOption | null>(
     opsi.find((item) => item.slug === proyekAwal) ?? null,
@@ -56,6 +63,10 @@ export function ReportForm({
   const [mengirim, setMengirim] = useState(false);
   const [galat, setGalat] = useState<string | null>(null);
   const [sukses, setSukses] = useState<Sukses | null>(null);
+  /** Token Turnstile terakhir; token itu sekali pakai. */
+  const [tokenTurnstile, setTokenTurnstile] = useState("");
+  /** Bertambah untuk memaksa tantangan baru setelah kiriman selesai/gagal. */
+  const [resetTurnstile, setResetTurnstile] = useState(0);
 
   function ubahLokasi(baru: Titik | null, status: StatusLokasi, pesan: string | null) {
     setTitik(baru);
@@ -87,6 +98,11 @@ export function ReportForm({
       setGalat("Centang pernyataan bahwa laporan ini berisi pengamatan Anda sendiri.");
       return;
     }
+    // Turnstile hanya dituntut kalau lapisan itu memang aktif di server.
+    if (kunciTurnstile !== null && tokenTurnstile === "") {
+      setGalat("Selesaikan pemeriksaan keamanan di bawah tombol kirim, lalu kirim ulang laporan.");
+      return;
+    }
 
     const data = new FormData();
     data.set("projectSlug", proyek.slug);
@@ -101,6 +117,16 @@ export function ReportForm({
       data.set("note", catatan.trim());
     }
     data.set("pernyataan", "ya");
+    // Kolom jebakan: kalau ada yang mengisinya (skrip atau perkakas otomatis),
+    // nilainya diteruskan apa adanya supaya server bisa menolak kiriman ini
+    // sebelum ada baris laporan atau berkas bukti yang dibuat.
+    const jebakan = (event.currentTarget.elements.namedItem("situs_web") as HTMLInputElement | null)?.value ?? "";
+    if (jebakan.trim() !== "") {
+      data.set("situs_web", jebakan);
+    }
+    if (kunciTurnstile !== null) {
+      data.set("cf-turnstile-response", tokenTurnstile);
+    }
     for (const item of foto) {
       data.append("photos", item.file, item.file.name);
     }
@@ -125,6 +151,9 @@ export function ReportForm({
       );
     } finally {
       setMengirim(false);
+      // Tantangan baru setelah setiap percobaan: token Turnstile sekali pakai,
+      // jadi yang lama memang tidak boleh dikirim ulang.
+      setResetTurnstile((naik) => naik + 1);
     }
   }
 
@@ -367,6 +396,38 @@ export function ReportForm({
       {galat !== null && (
         <p className="lapor-galat lapor-galat-besar" role="alert">
           {galat}
+        </p>
+      )}
+
+      {/*
+        Lapisan A — kolom jebakan.
+        Tidak terlihat, tidak bisa dijangkau Tab (tabIndex -1), disembunyikan
+        dari teknologi bantu (aria-hidden), dan namanya sengaja bukan nama yang
+        lazim diisi pengisian otomatis peramban supaya pengguna asli tidak
+        terkena. Nilainya hanya diteruskan kalau memang terisi — dan kalau
+        terisi, server menolak kiriman itu sebelum membuat apa pun.
+      */}
+      <div className="lapor-jebakan" aria-hidden="true">
+        <label>
+          <span>Alamat situs web</span>
+          <input type="text" name="situs_web" tabIndex={-1} autoComplete="off" />
+        </label>
+      </div>
+
+      {kunciTurnstile !== null ? (
+        <div className="lapor-keamanan">
+          <h3 className="lapor-sub">Pemeriksaan keamanan</h3>
+          <p className="lapor-catatan-bidang">
+            Pemeriksaan singkat ini membantu meredam kiriman otomatis. Laporan Anda tidak dikirim
+            sebelum pemeriksaan selesai.
+          </p>
+          <Turnstile kunciSitus={kunciTurnstile} onToken={setTokenTurnstile} resetPenanda={resetTurnstile} />
+        </div>
+      ) : (
+        <p className="lapor-catatan-bidang">
+          Pemeriksaan keamanan Cloudflare Turnstile <b>belum aktif</b> di pemasangan ini. Lapisan
+          perlindungan lain tetap berjalan: kolom jebakan, batas laju per perangkat dan per jaringan,
+          deteksi duplikat bukti, serta peninjauan manual setiap laporan.
         </p>
       )}
 

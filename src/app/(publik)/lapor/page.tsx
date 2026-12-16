@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { ReportForm, type ProjectOption } from "@/components/lapor/ReportForm";
+import { kunciSitus } from "@/reports/turnstile";
 import { listProjects } from "@/projects/queries";
 import { categoryLabel, statusPresentation } from "@/projects/presentation";
 
@@ -86,7 +87,12 @@ export default async function LaporPage({
       </header>
 
       <div className="lapor-isi">
-        <ReportForm opsi={opsi} proyekAwal={ditemukan?.slug ?? null} peringatanAwal={peringatan} />
+        <ReportForm
+          opsi={opsi}
+          proyekAwal={ditemukan?.slug ?? null}
+          peringatanAwal={peringatan}
+          kunciTurnstile={kunciSitus()}
+        />
       </div>
     </article>
   );

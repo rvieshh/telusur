@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
 
 import { db } from "@/db/client";
 import {
@@ -108,7 +108,9 @@ export async function loadProjectDetail(slug: string): Promise<ProjectDetail | n
   const [projectRow] = await db
     .select()
     .from(projects)
-    .where(eq(projects.slug, slug))
+    // Proyek yang diarsipkan tidak punya halaman publik: dijawab 404 yang sama
+    // seperti slug yang tidak ada, jadi arsipnya tidak bisa ditebak dari luar.
+    .where(and(eq(projects.slug, slug), isNull(projects.archivedAt)))
     .limit(1);
 
   if (projectRow === undefined) {
@@ -215,6 +217,11 @@ export async function loadProjectDetail(slug: string): Promise<ProjectDetail | n
 
   return {
     project: {
+      /*
+       * Bidang arsip selalu null di halaman publik: proyek yang diarsipkan
+       * sudah dijawab 404 oleh kueri di atas, jadi tidak pernah sampai ke sini.
+       */
+      archivedAt: null,
       id: projectRow.id,
       slug: projectRow.slug,
       name: projectRow.name,

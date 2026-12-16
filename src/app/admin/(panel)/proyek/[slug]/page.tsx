@@ -1,11 +1,15 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { perbaruiProgresAction } from "@/app/admin/(panel)/proyek/actions";
+import {
+  arsipProyekAction,
+  perbaruiProgresAction,
+  suntingProyekAction,
+} from "@/app/admin/(panel)/proyek/actions";
 import { wajibAdmin } from "@/admin/auth";
 import { formatDateShort, formatPercentPlain, formatRupiah } from "@/projects/format";
 import { categoryLabel, statusPresentation } from "@/projects/presentation";
-import { listProjects } from "@/projects/queries";
+import { listProjectsAdmin } from "@/projects/queries";
 
 /**
  * Kelola satu proyek.
@@ -28,7 +32,7 @@ export default async function AdminProyekDetailPage({
   const { slug } = await params;
   const { pesan } = await searchParams;
 
-  const proyek = (await listProjects()).find((p) => p.slug === slug);
+  const proyek = (await listProjectsAdmin()).find((p) => p.slug === slug);
   if (proyek === undefined) {
     notFound();
   }
@@ -110,6 +114,108 @@ export default async function AdminProyekDetailPage({
                 Buka halaman publik proyek ↗
               </Link>
             </p>
+          </section>
+        </div>
+
+        <div className="admin-tinjau-utama">
+          <section className="admin-panel" aria-labelledby="sunting">
+            <h2 id="sunting">Sunting informasi proyek</h2>
+            <p className="admin-catatan">
+              Slug publik <code>/{proyek.slug}</code> tidak ikut berubah: itu rujukan tetap untuk
+              tautan, laporan, dan catatan audit yang sudah ada. Perubahan dicatat lengkap
+              (sebelum → sesudah) di riwayat aktivitas.
+            </p>
+            <form action={suntingProyekAction} className="admin-form">
+              <input type="hidden" name="csrf" value={sesi.csrfToken} />
+              <input type="hidden" name="slug" value={proyek.slug} />
+              <div className="admin-form-kisi">
+                <label className="admin-bidang admin-bidang-lebar">
+                  <span>Nama proyek</span>
+                  <input type="text" name="nama" defaultValue={proyek.name} required minLength={5} maxLength={160} />
+                </label>
+                <label className="admin-bidang">
+                  <span>Kecamatan</span>
+                  <input type="text" name="kecamatan" defaultValue={proyek.kecamatan} required maxLength={80} />
+                </label>
+                <label className="admin-bidang">
+                  <span>Desa / kelurahan</span>
+                  <input type="text" name="desa" defaultValue={proyek.desa} required maxLength={80} />
+                </label>
+                <label className="admin-bidang">
+                  <span>Instansi penanggung jawab</span>
+                  <input type="text" name="instansi" defaultValue={proyek.fundingSource} required maxLength={120} />
+                </label>
+                <label className="admin-bidang">
+                  <span>Pelaksana proyek</span>
+                  <input type="text" name="pelaksana" defaultValue={proyek.contractor} required maxLength={120} />
+                </label>
+                <label className="admin-bidang">
+                  <span>Pagu anggaran (rupiah)</span>
+                  <input type="number" name="anggaran" defaultValue={proyek.budgetAllocation} min={1} step={1} required />
+                </label>
+                <label className="admin-bidang">
+                  <span>Realisasi pembayaran (rupiah)</span>
+                  <input type="number" name="realisasi" defaultValue={proyek.paymentRealization} min={0} step={1} required />
+                </label>
+                <label className="admin-bidang">
+                  <span>Target selesai</span>
+                  <input
+                    type="date"
+                    name="selesai"
+                    defaultValue={proyek.endDate.toISOString().slice(0, 10)}
+                    required
+                  />
+                </label>
+                <label className="admin-bidang admin-bidang-lebar">
+                  <span>Deskripsi</span>
+                  <textarea name="deskripsi" rows={4} defaultValue={proyek.description} required minLength={20} maxLength={1200} />
+                </label>
+                <label className="admin-bidang admin-bidang-lebar">
+                  <span>Alasan penyuntingan (wajib)</span>
+                  <input type="text" name="alasan" required minLength={8} maxLength={240} placeholder="mis. Koreksi nilai kontrak hasil audit internal" />
+                </label>
+              </div>
+              <div className="admin-form-aksi">
+                <button type="submit" className="btn btn-primary">
+                  Simpan Perubahan
+                </button>
+              </div>
+            </form>
+          </section>
+
+          <section className="admin-panel" aria-labelledby="arsip">
+            <h2 id="arsip">{proyek.archivedAt === null ? "Arsipkan proyek" : "Proyek diarsipkan"}</h2>
+            <p className="admin-catatan">
+              {proyek.archivedAt === null
+                ? "Mengarsipkan menyembunyikan proyek dari daftar & statistik publik dan menutupnya dari laporan baru. Laporan, foto, dan catatan auditnya TIDAK dihapus, dan Anda bisa memulihkannya kapan saja."
+                : `Proyek ini diarsipkan dan tidak tampil di publik. Laporan, foto, dan catatannya masih utuh dan bisa Anda tinjau lewat menu Laporan Warga.`}
+            </p>
+            <details className="admin-konfirmasi">
+              <summary>
+                {proyek.archivedAt === null ? "Konfirmasi pengarsipan" : "Konfirmasi pemulihan"}
+              </summary>
+              <form action={arsipProyekAction} className="admin-form">
+                <input type="hidden" name="csrf" value={sesi.csrfToken} />
+                <input type="hidden" name="slug" value={proyek.slug} />
+                <input type="hidden" name="aksi" value={proyek.archivedAt === null ? "arsipkan" : "pulihkan"} />
+                <label className="admin-bidang">
+                  <span>Alasan (wajib, minimal 8 karakter)</span>
+                  <input
+                    type="text"
+                    name="alasan"
+                    required
+                    minLength={8}
+                    maxLength={240}
+                    placeholder={proyek.archivedAt === null ? "mis. Proyek dihentikan sementara oleh instansi" : "mis. Pekerjaan dilanjutkan kembali"}
+                  />
+                </label>
+                <div className="admin-form-aksi">
+                  <button type="submit" className="btn btn-secondary">
+                    {proyek.archivedAt === null ? "Arsipkan proyek ini" : "Pulihkan proyek ini"}
+                  </button>
+                </div>
+              </form>
+            </details>
           </section>
         </div>
 

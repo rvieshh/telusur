@@ -6323,3 +6323,77 @@ html[data-tema-siap="true"] .menu-bars span {
     color: var(--color-muted);
   }
 }
+
+/* ── Lapisan proteksi pelaporan (Fase 06) ──────────────────────────────────── */
+
+/*
+ * Kolom jebakan: tidak terlihat, tidak bisa dijangkau Tab, tidak dibacakan
+ * teknologi bantu. Memakai pemotongan (bukan `display: none`) karena sebagian
+ * skrip bot melewati kolom yang benar-benar `display: none` — kolom yang
+ * terpotong masih dianggap "ada" oleh mereka.
+ */
+.lapor-jebakan {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.lapor-keamanan { margin: 24px 0 8px; }
+.lapor-turnstile { min-height: 66px; }
+/* Widget Turnstile tidak ikut tema lewat CSS-nya sendiri; "auto" menyerahkan
+   pilihan tema ke peramban, jadi tidak ada aturan warna tambahan di sini. */
+.lapor-turnstile iframe { color-scheme: auto; }
+
+/* ── Formulir panel admin (Fase 06) ───────────────────────────────────────── */
+
+.admin-form-kisi {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px 20px;
+  margin-top: 14px;
+}
+.admin-bidang-lebar { grid-column: 1 / -1; }
+.admin-form fieldset { border: 0; margin: 0; padding: 0; }
+.admin-form legend { padding: 0 0 8px; font-size: 13px; color: var(--color-muted); }
+.admin-radio-baris { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.admin-radio {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  color: var(--color-body);
+  cursor: pointer;
+}
+.admin-radio input { accent-color: var(--color-accent); }
+.admin-form-aksi { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+.admin-lencana-arsip {
+  margin-inline-start: 8px;
+  padding: 1px 7px;
+  border: 1px solid var(--color-hairline);
+  border-radius: 999px;
+  font-size: 11px;
+  color: var(--color-muted);
+}
+.admin-konfirmasi {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--color-status-waspada);
+  border-radius: var(--radius-control);
+}
+.admin-konfirmasi summary { cursor: pointer; font-size: 14px; color: var(--color-ink); }
+.admin-konfirmasi[open] summary { margin-bottom: 10px; }
+
+/* Judul halaman dengan aksi di kanan (mis. Tambah Proyek). */
+.admin-judul-dengan-aksi {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
