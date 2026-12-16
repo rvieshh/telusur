@@ -6491,3 +6491,97 @@ html[data-tema-siap="true"] .menu-bars span {
 .metodologi-hasil div { display: flex; flex-direction: column; gap: 2px; }
 .metodologi-hasil dt { font-size: 12px; color: var(--color-muted); }
 .metodologi-hasil dd { margin: 0; font-size: 15px; color: var(--color-ink); font-variant-numeric: tabular-nums; }
+
+/* ── Asisten Telusur ───────────────────────────────────────────────────────── */
+.asisten { position: fixed; inset-inline-end: 20px; inset-block-end: 20px; z-index: 1100; }
+.asisten-pemicu {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border: 1px solid var(--color-control-border);
+  border-radius: 999px;
+  background: var(--color-surface-raised);
+  color: var(--color-ink);
+  font-family: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.28);
+}
+.asisten-pemicu:hover { color: var(--color-accent-text); }
+.asisten-panel {
+  display: flex;
+  flex-direction: column;
+  width: min(380px, calc(100vw - 32px));
+  max-height: min(560px, calc(100vh - 40px));
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+  box-shadow: 0 18px 48px rgb(0 0 0 / 0.42);
+  overflow: hidden;
+}
+.asisten-kepala {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--color-hairline-subtle);
+}
+.asisten-judul { margin: 0; font-family: var(--font-display); font-size: 15px; font-weight: 600; color: var(--color-ink); }
+.asisten-catatan { margin: 2px 0 0; font-size: 12px; line-height: 1.5; color: var(--color-muted); }
+.asisten-ikon {
+  padding: 4px 8px;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+.asisten-ikon:hover { color: var(--color-accent-text); }
+.asisten-isi { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; }
+.asisten-gelembung { max-width: 92%; padding: 10px 12px; border-radius: var(--radius-control); font-size: 14px; line-height: 1.65; }
+.asisten-gelembung p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.asisten-asisten { align-self: flex-start; background: var(--color-surface-raised); color: var(--color-body); }
+.asisten-pengguna { align-self: flex-end; background: var(--color-accent); color: var(--color-accent-ink); }
+.asisten-gelembung.is-galat { border: 1px solid var(--color-status-anomali); }
+.asisten-rujukan { margin-top: 8px !important; display: flex; flex-wrap: wrap; gap: 8px; }
+.asisten-rujukan a { font-size: 12px; color: var(--color-accent-text); text-decoration: none; }
+.asisten-rujukan a:hover { text-decoration: underline; }
+.asisten-saran { display: grid; gap: 8px; }
+.asisten-saran p { margin: 0; font-size: 12px; color: var(--color-muted); }
+.asisten-saran ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.asisten-saran button {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-body);
+  font-family: inherit;
+  font-size: 13px;
+  text-align: start;
+  cursor: pointer;
+}
+.asisten-saran button:hover { color: var(--color-accent-text); }
+.asisten-memuat { margin: 0; font-size: 13px; color: var(--color-muted); }
+.asisten-nonaktif { padding: 0 16px 12px; }
+.asisten-input { display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--color-hairline-subtle); }
+.asisten-input input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 11px;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-control);
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: inherit;
+  font-size: 14px;
+}
+.asisten-kaki { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding: 0 16px 14px; }
+.asisten-ulang { padding: 4px 8px; border: 1px solid var(--color-control-border); border-radius: var(--radius-control); background: transparent; color: var(--color-body); font-family: inherit; font-size: 12px; cursor: pointer; }
+.asisten-ulang:hover { color: var(--color-accent-text); }
+@media (max-width: 560px) {
+  .asisten { inset-inline-end: 12px; inset-block-end: 12px; }
+  .asisten-panel { width: calc(100vw - 24px); max-height: calc(100vh - 96px); }
+}

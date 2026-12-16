@@ -165,7 +165,23 @@ async function utama(): Promise<void> {
   periksa("jarak terhitung di server", laporanJauh !== undefined && Number(laporanJauh.distanceMeters) > 2000, String(laporanJauh?.distanceMeters));
 
   console.log("\n— 4. Persetujuan laporan LAYAK + hitung ulang —");
-  const { setujuiLaporan, tolakLaporan } = await import("../src/moderation/operations");
+  const modModerasi = (await import("../src/moderation/operations")) as unknown as {
+    setujuiLaporan?: unknown;
+    tolakLaporan?: unknown;
+    default?: { setujuiLaporan?: unknown; tolakLaporan?: unknown };
+  };
+  const setujuiLaporan = (modModerasi.setujuiLaporan ?? modModerasi.default?.setujuiLaporan) as (
+    id: string,
+    o: { oleh: string },
+  ) => Promise<{ id: string; reviewStatus: string; moderatedAt: Date; moderatedBy: string; hitungUlang: unknown }>;
+  const tolakLaporan = (modModerasi.tolakLaporan ?? modModerasi.default?.tolakLaporan) as (
+    id: string,
+    o: { oleh: string; alasan: string },
+  ) => Promise<{ id: string; reviewStatus: string; moderatedAt: Date; moderatedBy: string; hitungUlang: unknown }>;
+  if (setujuiLaporan === undefined || tolakLaporan === undefined) {
+    periksa("modul moderasi bisa dimuat", false, "fungsi tidak ditemukan pada modul");
+    return;
+  }
   const statusSebelum = (await db
     .select({ community: sql<number | null>`community_progress`, status: sql<string>`status` })
     .from((await import("../src/db/schema")).monitoringSnapshots)
@@ -185,7 +201,7 @@ async function utama(): Promise<void> {
 
   if (laporanA !== undefined && laporanA.evidenceClass === "LAYAK" && laporanA.evidenceWeight > 0) {
     const hasilA = await setujuiLaporan(laporanA.id, { oleh: "uji08-admin@telusur.local" });
-    periksa("laporan layak disetujui", hasilA.reviewStatus === "DISETUJUI", String(hasilA.laporan.reviewStatus));
+    periksa("laporan layak disetujui", hasilA.reviewStatus === "DISETUJUI", String(hasilA.reviewStatus));
     periksa("persetujuan memicu hitung ulang pemantauan", hasilA.hitungUlang !== null);
   } else {
     periksa("laporan pertama layak untuk diuji persetujuan", false, `kelas ${laporanA?.evidenceClass} bobot ${laporanA?.evidenceWeight}`);

@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { AnnouncementBar } from "@/components/site/AnnouncementBar";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteHeader } from "@/components/site/SiteHeader";
+import { AsistenTelusur } from "@/components/site/AsistenTelusur";
 
 /**
  * Shell halaman publik.
@@ -22,6 +23,8 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
       <AnnouncementBar />
       <main id="atas">{children}</main>
       <SiteFooter />
+      {/* Asisten hanya ada di halaman publik, tidak di panel admin. */}
+      <AsistenTelusur />
     </>
   );
 }
