@@ -40,7 +40,10 @@ try {
   await halaman.fill('input[name="bujur"]', "115.138000");
   await halaman.fill('input[name="mulai"]', "2026-10-01");
   await halaman.fill('input[name="selesai"]', "2027-03-31");
-  await halaman.click('button[type="submit"]');
+  // ⛔ Pilih tombol di dalam formulir proyek. `button[type="submit"]` polos juga
+  // mencocokkan tombol "Keluar" di sidebar (lebih dulu di DOM) — itulah yang
+  // bikin uji sebelumnya selalu berakhir di halaman masuk.
+  await halaman.click('form.admin-form button[type="submit"]');
   await halaman.waitForLoadState("domcontentloaded");
   await halaman.waitForTimeout(600);
 
@@ -62,6 +65,77 @@ try {
   periksa("halaman publik menyatakan data simulasi", /simulasi/i.test(isiPublik));
   periksa("belum ada angka pemantauan warga", /menunggu/i.test(isiPublik));
   await publik.close();
+
+  console.log("\n— Sunting proyek —");
+  await halaman.goto(`${BASIS}/admin/proyek/${slugProyek}`, { waitUntil: "domcontentloaded" });
+  periksa("halaman kelola proyek terbuka", ((await halaman.textContent("h1")) ?? "").includes(namaProyek));
+  await halaman.fill('input[name="nama"]', `${namaProyek} sunting`);
+  await halaman.fill('input[name="alasan"]', "Uji otomatis Fase 07: memeriksa penyuntingan informasi proyek.");
+  await halaman.click('form.admin-form button[type="submit"]');
+  await halaman.waitForLoadState("domcontentloaded");
+  await halaman.waitForTimeout(500);
+  const pesanSunting = (await halaman.textContent(".admin-pesan").catch(() => "")) ?? "";
+  periksa("penyuntingan tersimpan", /tersimpan/i.test(pesanSunting), pesanSunting.slice(0, 80));
+  periksa("slug publik TIDAK berubah setelah disunting", halaman.url().includes(slugProyek), halaman.url());
+  periksa("nama baru tampil", ((await halaman.textContent("h1")) ?? "").includes("sunting"));
+
+  console.log("\n— Perbarui progres resmi —");
+  await halaman.fill('form.admin-keputusan-form input[name="progres"]', "45");
+  await halaman.fill('form.admin-keputusan-form textarea[name="alasan"]', "Uji otomatis Fase 07: progres resmi dinaikkan untuk memeriksa hitung ulang.");
+  await halaman.click('form.admin-keputusan-form button[type="submit"]');
+  await halaman.waitForLoadState("domcontentloaded");
+  await halaman.waitForTimeout(700);
+  periksa("progres resmi diperbarui", ((await halaman.textContent("body")) ?? "").includes("45%"));
+
+  console.log("\n— Arsipkan proyek —");
+  await halaman.click("details.admin-konfirmasi summary");
+  await halaman.fill('details.admin-konfirmasi input[name="alasan"]', "Uji otomatis Fase 07: proyek uji diarsipkan setelah selesai diuji.");
+  await halaman.click('details.admin-konfirmasi button[type="submit"]');
+  await halaman.waitForLoadState("domcontentloaded");
+  await halaman.waitForTimeout(600);
+  const pesanArsip = (await halaman.textContent(".admin-pesan").catch(() => "")) ?? "";
+  periksa("proyek diarsipkan dengan pesan yang jelas", /diarsipkan/i.test(pesanArsip), pesanArsip.slice(0, 90));
+
+  const cekPublik2 = await peramban.newContext();
+  const p2 = await cekPublik2.newPage();
+  const jawabArsip = await p2.goto(`${BASIS}/proyek/${slugProyek}`, { waitUntil: "domcontentloaded" });
+  periksa("halaman publik proyek terarsip → 404", jawabArsip?.status() === 404, `status ${jawabArsip?.status()}`);
+  const cariDiBeranda = await p2.goto(`${BASIS}/`, { waitUntil: "domcontentloaded" });
+  periksa("beranda masih 200 setelah pengarsipan", cariDiBeranda?.status() === 200);
+  const teksBeranda = (await p2.textContent("body")) ?? "";
+  periksa("nama proyek terarsip tidak muncul di beranda", !teksBeranda.includes("uji-fase-06-14"), "nama uji masih tampil");
+
+  const jawabLapor = await p2.request.post(`${BASIS}/api/reports`, {
+    headers: { Origin: BASIS },
+    multipart: { projectSlug: slugProyek, claimedProgress: "50" },
+  });
+  periksa("proyek terarsip menolak laporan baru (409)", jawabLapor.status() === 409, `status ${jawabLapor.status()}`);
+  await cekPublik2.close();
+
+  console.log("\n— Pulihkan proyek —");
+  await halaman.goto(`${BASIS}/admin/proyek/${slugProyek}`, { waitUntil: "domcontentloaded" });
+  await halaman.click("details.admin-konfirmasi summary");
+  await halaman.fill('details.admin-konfirmasi input[name="alasan"]', "Uji otomatis Fase 07: memeriksa pemulihan proyek terarsip.");
+  await halaman.click('details.admin-konfirmasi button[type="submit"]');
+  await halaman.waitForLoadState("domcontentloaded");
+  await halaman.waitForTimeout(600);
+  const pesanPulih = (await halaman.textContent(".admin-pesan").catch(() => "")) ?? "";
+  periksa("proyek dipulihkan", /dipulihkan/i.test(pesanPulih), pesanPulih.slice(0, 90));
+  const cekPublik3 = await peramban.newContext();
+  const p3 = await cekPublik3.newPage();
+  const jawabPulih = await p3.goto(`${BASIS}/proyek/${slugProyek}`, { waitUntil: "domcontentloaded" });
+  periksa("halaman publik kembali terbuka setelah dipulihkan", jawabPulih?.status() === 200, `status ${jawabPulih?.status()}`);
+
+  console.log("\n— Arsipkan lagi (keadaan akhir bersih) —");
+  await halaman.goto(`${BASIS}/admin/proyek/${slugProyek}`, { waitUntil: "domcontentloaded" });
+  await halaman.click("details.admin-konfirmasi summary");
+  await halaman.fill('details.admin-konfirmasi input[name="alasan"]', "Uji otomatis Fase 07 selesai: proyek uji diarsipkan agar daftar publik tetap bersih.");
+  await halaman.click('details.admin-konfirmasi button[type="submit"]');
+  await halaman.waitForLoadState("domcontentloaded");
+  await halaman.waitForTimeout(600);
+  const jawabAkhir = await p3.goto(`${BASIS}/proyek/${slugProyek}`, { waitUntil: "domcontentloaded" });
+  periksa("keadaan akhir: proyek uji terarsip, publik 404", jawabAkhir?.status() === 404, `status ${jawabAkhir?.status()}`);
+  await cekPublik3.close();
 } catch (galat) {
   periksa("uji berjalan tanpa galat tak terduga", false, galat instanceof Error ? galat.message : String(galat));
 } finally {

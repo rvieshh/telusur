@@ -1,13 +1,12 @@
 import Link from "next/link";
 
-import { buatProyekAction } from "@/app/admin/(panel)/proyek/actions";
 import { wajibAdmin } from "@/admin/auth";
 import { categoryLabel, categoryDisplayOrder } from "@/projects/presentation";
 
 /**
  * Formulir tambah proyek.
  *
- * Semuanya diperiksa ulang di server (`buatProyekAction`): nama, kategori,
+ * Semuanya diperiksa ulang di server (rute POST `/admin/api/proyek`): nama, kategori,
  * lokasi, pagu, realisasi, progres, koordinat, dan urutan tanggal. Slug dibuat
  * server dari nama dan dijamin tidak bertabrakan dengan proyek mana pun.
  *
@@ -45,7 +44,8 @@ export default async function AdminProyekBaruPage({
         </p>
       )}
 
-      <form action={buatProyekAction} className="admin-form">
+      <form method="POST" action="/admin/api/proyek" className="admin-form">
+        <input type="hidden" name="aksi" value="buat" />
         <input type="hidden" name="csrf" value={sesi.csrfToken} />
 
         <section className="admin-panel" aria-labelledby="identitas">

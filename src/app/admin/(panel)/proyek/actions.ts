@@ -110,8 +110,30 @@ function teks(form: FormData, nama: string): string {
   return typeof nilai === "string" ? nilai.trim() : "";
 }
 
-function angka(form: FormData, nama: string): number | null {
-  const nilai = Number(teks(form, nama).replace(/\./g, "").replace(",", "."));
+/**
+ * Angka rupiah: titik/koma/spasi diperlakukan sebagai pemisah ribuan.
+ * Dipakai hanya untuk pagu, realisasi, dan progres.
+ */
+function rupiah(form: FormData, nama: string): number | null {
+  const mentah = teks(form, nama).replace(/[^0-9-]/g, "");
+  if (mentah === "") {
+    return null;
+  }
+  const nilai = Number(mentah);
+  return Number.isFinite(nilai) ? nilai : null;
+}
+
+/**
+ * Angka desimal: ⛔ TIDAK menghapus titik, karena titik adalah pemisah desimal.
+ * Sebelumnya fungsi ini membuang titik sehingga lintang -8.647 menjadi -8647 dan
+ * ditolak sebagai di luar rentang — bug yang membuat formulir tidak pernah lolos.
+ */
+function desimal(form: FormData, nama: string): number | null {
+  const mentah = teks(form, nama).replace(",", ".").replace(/\s/g, "");
+  if (mentah === "") {
+    return null;
+  }
+  const nilai = Number(mentah);
   return Number.isFinite(nilai) ? nilai : null;
 }
 
@@ -160,11 +182,11 @@ export async function buatProyekAction(formData: FormData): Promise<void> {
   const deskripsi = teks(formData, "deskripsi");
   const instansi = teks(formData, "instansi");
   const pelaksana = teks(formData, "pelaksana");
-  const anggaran = angka(formData, "anggaran");
-  const realisasi = angka(formData, "realisasi");
-  const progres = angka(formData, "progres");
-  const lintang = angka(formData, "lintang");
-  const bujur = angka(formData, "bujur");
+  const anggaran = rupiah(formData, "anggaran");
+  const realisasi = rupiah(formData, "realisasi");
+  const progres = rupiah(formData, "progres");
+  const lintang = desimal(formData, "lintang");
+  const bujur = desimal(formData, "bujur");
   const mulai = teks(formData, "mulai");
   const selesai = teks(formData, "selesai");
 
@@ -259,8 +281,8 @@ export async function suntingProyekAction(formData: FormData): Promise<void> {
   const deskripsi = teks(formData, "deskripsi");
   const instansi = teks(formData, "instansi");
   const pelaksana = teks(formData, "pelaksana");
-  const anggaran = angka(formData, "anggaran");
-  const realisasi = angka(formData, "realisasi");
+  const anggaran = rupiah(formData, "anggaran");
+  const realisasi = rupiah(formData, "realisasi");
   const target = teks(formData, "selesai");
   const alasan = teks(formData, "alasan");
 

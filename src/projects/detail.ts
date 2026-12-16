@@ -124,11 +124,26 @@ export async function loadProjectDetail(slug: string): Promise<ProjectDetail | n
     .orderBy(desc(monitoringSnapshots.computedAt))
     .limit(1);
 
-  if (snapshotRow === undefined) {
-    throw new Error(
-      `Proyek ${slug} belum punya snapshot pemantauan. Jalankan "npm run db:seed".`,
-    );
-  }
+  /*
+   * Proyek yang baru dibuat administrator belum punya snapshot pemantauan.
+   * Sebelumnya keadaan itu MELEMPAR galat dan mematikan halaman publiknya
+   * (HTTP 500). Sekarang dipakai keadaan awal "menunggu verifikasi" tanpa angka
+   * warga — ⛔ bukan angka yang dikarang: estimasi warga, selisih, dan status
+   * tetap hanya lahir dari mesin pemantauan saat ada bukti layak yang disetujui.
+   */
+  const snapshotTerpakai: NonNullable<typeof snapshotRow> =
+    snapshotRow ??
+    ({
+      status: "MENUNGGU_VERIFIKASI",
+      communityProgress: null,
+      progressGap: null,
+      eligibleReportCount: 0,
+      eligibleDeviceCount: 0,
+      flags: [],
+      explanation:
+        "Proyek ini belum punya hasil pemantauan. Angka pemantauan pertama muncul setelah ada laporan warga yang layak dan disetujui.",
+      computedAt: projectRow.startDate,
+    } as unknown as NonNullable<typeof snapshotRow>);
 
   /*
    * Kebijakan visibilitas publik, ditulis eksplisit di sini dan di rute
@@ -238,16 +253,16 @@ export async function loadProjectDetail(slug: string): Promise<ProjectDetail | n
       contractor: projectRow.contractor,
       fundingSource: projectRow.fundingSource,
       description: projectRow.description,
-      status: snapshotRow.status as MonitoringStatus,
-      communityProgress: snapshotRow.communityProgress,
-      progressGap: snapshotRow.progressGap,
-      eligibleReportCount: snapshotRow.eligibleReportCount,
-      eligibleDeviceCount: snapshotRow.eligibleDeviceCount,
-      flags: snapshotRow.flags as MonitoringFlag[],
-      explanation: snapshotRow.explanation,
-      computedAt: snapshotRow.computedAt,
+      status: snapshotTerpakai.status as MonitoringStatus,
+      communityProgress: snapshotTerpakai.communityProgress,
+      progressGap: snapshotTerpakai.progressGap,
+      eligibleReportCount: snapshotTerpakai.eligibleReportCount,
+      eligibleDeviceCount: snapshotTerpakai.eligibleDeviceCount,
+      flags: snapshotTerpakai.flags as MonitoringFlag[],
+      explanation: snapshotTerpakai.explanation,
+      computedAt: snapshotTerpakai.computedAt,
     },
-    computedAt: snapshotRow.computedAt,
+    computedAt: snapshotTerpakai.computedAt,
     sources: sourceRows.map((row) => ({
       name: row.name,
       url: row.url,

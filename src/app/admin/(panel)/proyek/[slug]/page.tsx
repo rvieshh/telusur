@@ -1,11 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import {
-  arsipProyekAction,
-  perbaruiProgresAction,
-  suntingProyekAction,
-} from "@/app/admin/(panel)/proyek/actions";
 import { wajibAdmin } from "@/admin/auth";
 import { formatDateShort, formatPercentPlain, formatRupiah } from "@/projects/format";
 import { categoryLabel, statusPresentation } from "@/projects/presentation";
@@ -125,7 +120,8 @@ export default async function AdminProyekDetailPage({
               tautan, laporan, dan catatan audit yang sudah ada. Perubahan dicatat lengkap
               (sebelum → sesudah) di riwayat aktivitas.
             </p>
-            <form action={suntingProyekAction} className="admin-form">
+            <form method="POST" action="/admin/api/proyek" className="admin-form">
+              <input type="hidden" name="aksi" value="sunting" />
               <input type="hidden" name="csrf" value={sesi.csrfToken} />
               <input type="hidden" name="slug" value={proyek.slug} />
               <div className="admin-form-kisi">
@@ -194,7 +190,7 @@ export default async function AdminProyekDetailPage({
               <summary>
                 {proyek.archivedAt === null ? "Konfirmasi pengarsipan" : "Konfirmasi pemulihan"}
               </summary>
-              <form action={arsipProyekAction} className="admin-form">
+              <form method="POST" action="/admin/api/proyek" className="admin-form">
                 <input type="hidden" name="csrf" value={sesi.csrfToken} />
                 <input type="hidden" name="slug" value={proyek.slug} />
                 <input type="hidden" name="aksi" value={proyek.archivedAt === null ? "arsipkan" : "pulihkan"} />
@@ -228,7 +224,8 @@ export default async function AdminProyekDetailPage({
               aktivitas.
             </p>
 
-            <form action={perbaruiProgresAction} className="admin-keputusan-form">
+            <form method="POST" action="/admin/api/proyek" className="admin-keputusan-form">
+              <input type="hidden" name="aksi" value="progres" />
               <input type="hidden" name="slug" value={proyek.slug} />
               <input type="hidden" name="csrf" value={sesi.csrfToken} />
               <label className="admin-bidang">
