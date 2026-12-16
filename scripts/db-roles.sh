@@ -32,6 +32,18 @@ GRANT SELECT, INSERT, UPDATE ON projects, project_sources, reports, monitoring_s
 GRANT SELECT, INSERT, DELETE ON report_photos TO telusur_app;
 GRANT SELECT, INSERT ON status_log TO telusur_app;
 REVOKE UPDATE, DELETE ON status_log FROM telusur_app;
+
+-- Tabel panel admin (Fase 05). Izinnya sesempit mungkin:
+--   admin_users            : aplikasi hanya membaca dan memperbarui waktu masuk
+--                            terakhir; kata sandi hanya ditulis oleh perintah
+--                            `npm run admin:buat` memakai identitas migrasi.
+--   admin_sessions         : dibuat saat masuk, dibaca saat memeriksa, dihapus
+--                            saat keluar atau kedaluwarsa.
+--   admin_login_attempts   : dicatat untuk membatasi serangan tebak kata sandi.
+-- Tidak ada DELETE pada admin_users: akun admin tidak dihapus oleh aplikasi.
+GRANT SELECT, UPDATE ON admin_users TO telusur_app;
+GRANT SELECT, INSERT, DELETE ON admin_sessions TO telusur_app;
+GRANT SELECT, INSERT, DELETE ON admin_login_attempts TO telusur_app;
 SQL
 
 echo "Peran siap. Uji:"

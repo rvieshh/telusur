@@ -40,6 +40,20 @@ export function formatDateShort(value: Date): string {
 }
 
 /**
+ * Tanggal dan jam, dipakai di riwayat aktivitas: di sana urutan waktu adalah
+ * informasi, jadi jamnya ikut ditampilkan.
+ */
+export function formatDateTime(value: Date): string {
+  const tanggal = dateMedium.format(value);
+  const jam = new Intl.DateTimeFormat("id-ID", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Asia/Jakarta",
+  }).format(value);
+  return `${tanggal}, ${jam}`;
+}
+
+/**
  * Selisih progress satuannya poin persentase, bukan persen. Menuliskannya
  * dengan tanda supaya arah selisihnya langsung terbaca.
  */

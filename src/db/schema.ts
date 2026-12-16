@@ -212,6 +212,64 @@ export const monitoringSnapshots = pgTable(
   (table) => [index("monitoring_snapshots_project_index").on(table.projectId, table.computedAt)],
 );
 
+/**
+ * Akun administrator.
+ *
+ * Kata sandi TIDAK pernah disimpan apa adanya: yang tersimpan hanya hash scrypt
+ * beserta garam dan parameternya. Tidak ada pendaftaran publik — akun dibuat
+ * lewat perintah server `npm run admin:buat`.
+ */
+export const adminUsers = pgTable(
+  "admin_users",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    email: text("email").notNull(),
+    passwordHash: text("password_hash").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    passwordChangedAt: timestamp("password_changed_at", { withTimezone: true }).notNull().defaultNow(),
+    lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
+  },
+  (table) => [uniqueIndex("admin_users_email_key").on(table.email)],
+);
+
+/**
+ * Sesi administrator.
+ *
+ * Yang disimpan adalah HASH token sesi, bukan tokennya: kalau isi basis data
+ * terbaca, sesi yang sedang berjalan tidak bisa dipakai orang lain. Token baru
+ * dibuat saat login (mencegah session fixation), dan sesi punya masa berlaku.
+ */
+export const adminSessions = pgTable(
+  "admin_sessions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    adminId: uuid("admin_id")
+      .notNull()
+      .references(() => adminUsers.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull(),
+    csrfToken: text("csrf_token").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("admin_sessions_token_key").on(table.tokenHash),
+    index("admin_sessions_admin_index").on(table.adminId),
+  ],
+);
+
+/** Percobaan login, untuk membatasi serangan tebak kata sandi. */
+export const adminLoginAttempts = pgTable(
+  "admin_login_attempts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    email: text("email").notNull(),
+    ipAddress: text("ip_address").notNull(),
+    berhasil: boolean("berhasil").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("admin_login_attempts_created_index").on(table.createdAt)],
+);
+
 export const statusLog = pgTable(
   "status_log",
   {

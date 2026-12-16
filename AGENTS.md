@@ -398,3 +398,22 @@ benar-benar tidak bisa diselesaikan sendiri.
 - Satu perubahan logis = satu commit; jangan menumpuk banyak perubahan dalam satu commit besar.
 - Kalau push gagal (jaringan/kredensial), **sebutkan di laporan** sebagai belum terkirim —
   jangan diamkan.
+
+## §16. Invarian panel admin (Fase 05)
+
+- **Otorisasi di server, selalu.** Setiap halaman panel memanggil `wajibAdmin()` dari
+  tata letak `(panel)`; setiap aksi tulis memanggil `wajibAdminAksi()` + `periksaCsrf()`.
+  Menyembunyikan tombol di peramban bukan otorisasi.
+- **Kata sandi tidak pernah lewat argumen perintah.** Provosining membaca masukan
+  standar; argumen perintah tercatat di riwayat shell dan jurnal.
+- **Tabel admin adalah milik identitas migrasi.** Peran runtime `telusur_app` hanya
+  mendapat `SELECT, UPDATE` pada `admin_users`, dan `SELECT, INSERT, DELETE` pada
+  `admin_sessions` dan `admin_login_attempts`. Membuat admin pertama HARUS memakai
+  identitas pemilik, bukan peran runtime.
+- **Tidak ada rute publik ke moderasi.** Panel hanya memanggil operasi Fase 04.
+- **Angka pemantauan tidak pernah dihitung di peramban.** Aksi progres resmi memakai
+  satu transaksi: simpan → audit → `hitungUlangDalamTransaksi`.
+- **Kelompok rute `(publik)` memisahkan shell.** Jangan pindahkan halaman publik keluar
+  dari kelompok itu tanpa memindahkan header/footer ke tata letak lain.
+- **`/admin/bukti` adalah satu-satunya jalan bukti privat.** Syaratnya sesi sah +
+  baris `report_photos` ada + jalur dari `evidenceFilePath`. Tanpa sesi → 404, bukan 401.
