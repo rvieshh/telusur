@@ -32,6 +32,19 @@ export const monitoringStatus = pgEnum("monitoring_status", [
 
 export const evidenceClass = pgEnum("evidence_class", ["LAYAK", "PERLU_TINJAUAN", "LEMAH"]);
 
+/**
+ * Keadaan peninjauan sebuah laporan warga.
+ *
+ * Sengaja TERPISAH dari `evidence_class` dan dari status pemantauan proyek:
+ * diterimanya sebuah laporan, kelayakan buktinya, dan klasifikasi pemantauan
+ * proyek adalah tiga hal yang berbeda dan tidak boleh saling menimpa.
+ */
+export const reportReviewStatus = pgEnum("report_review_status", [
+  "MENUNGGU_TINJAUAN",
+  "DISETUJUI",
+  "DITOLAK",
+]);
+
 export const sourceVerificationStatus = pgEnum("source_verification_status", [
   "SIMULASI",
   "TERVERIFIKASI",
@@ -125,10 +138,21 @@ export const reports = pgTable(
      * demonstrasi, bukan bukti proyek pemerintah.
      */
     origin: text("origin").notNull().default("SIMULASI"),
+    /*
+     * Laporan baru SELALU mulai dari MENUNGGU_TINJAUAN. Baris lama (data
+     * simulasi yang sudah tayang) ditandai DISETUJUI oleh migrasi, sehingga
+     * hasil pemantauan yang sudah disetujui tidak berubah.
+     */
+    reviewStatus: reportReviewStatus("review_status").notNull().default("MENUNGGU_TINJAUAN"),
+    /** Rujukan publik pendek yang aman ditampilkan ke pengirim. */
+    publicRef: text("public_ref"),
+    /** Ketelitian lokasi yang dilaporkan perangkat, dalam meter. */
+    locationAccuracyMeters: doublePrecision("location_accuracy_meters"),
   },
   (table) => [
     index("reports_project_index").on(table.projectId),
     index("reports_project_device_index").on(table.projectId, table.deviceTokenHash),
+    uniqueIndex("reports_public_ref_key").on(table.publicRef),
     check("reports_claimed_progress_range", sql`${table.claimedProgress} between 0 and 100`),
   ],
 );

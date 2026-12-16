@@ -79,12 +79,12 @@ export default async function ProjectDetailPage({ params }: Params) {
         </div>
 
         <div className="proyek-header-aksi">
-          <button type="button" className="btn btn-primary" disabled aria-describedby="alasan-belum-bisa">
+          <Link className="btn btn-primary" href={`/lapor?proyek=${project.slug}`}>
             Laporkan Kondisi
-          </button>
-          <p id="alasan-belum-bisa" className="proyek-aksi-catatan">
-            Pelaporan warga dibuka pada tahap berikutnya. Tombol ini belum aktif supaya tidak ada
-            laporan yang hilang tanpa diproses.
+          </Link>
+          <p className="proyek-aksi-catatan">
+            Laporan Anda diperiksa lebih dulu: laporan baru tidak langsung mengubah hasil pemantauan
+            publik maupun tampil di galeri bukti.
           </p>
         </div>
 
@@ -296,12 +296,12 @@ export default async function ProjectDetailPage({ params }: Params) {
         <p>
           Aktualisasi informasi proyek dengan mengirimkan laporan dan bukti kondisi pembangunan.
         </p>
-        <button type="button" className="btn btn-primary" disabled aria-describedby="alasan-ajakan">
+        <Link className="btn btn-primary" href={`/lapor?proyek=${project.slug}`}>
           Laporkan Kondisi
-        </button>
-        <p id="alasan-ajakan" className="proyek-aksi-catatan">
-          Tahap pelaporan warga sedang disiapkan. Sampai itu aktif, halaman ini menampilkan data
-          yang sudah tercatat tanpa menerima kiriman baru.
+        </Link>
+        <p className="proyek-aksi-catatan">
+          Anda akan diminta memilih proyek ini kembali di formulir, mengirim foto, mengambil lokasi,
+          dan menandai tab "progress". Semuanya dalam satu halaman.
         </p>
         <p className="proyek-ajakan-pagu">
           Pagu proyek ini {formatBudgetShort(project.budgetAllocation)} · status pemantauan{" "}

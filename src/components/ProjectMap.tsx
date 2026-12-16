@@ -688,6 +688,9 @@ function buildPopupHtml(project: MapProject): string {
       <a class="map-popup-action" href="/proyek/${escapeHtml(project.slug)}">
         Lihat detail proyek &rarr;
       </a>
+      <a class="map-popup-report" href="/lapor?proyek=${escapeHtml(project.slug)}">
+        Laporkan kondisi proyek ini
+      </a>
     </div>
   `;
 }
