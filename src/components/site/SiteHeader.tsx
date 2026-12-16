@@ -34,7 +34,8 @@ const NAV_ITEMS: { href: string; label: string }[] = [
   { href: "#peta", label: "Peta Proyek" },
   { href: "#ringkasan", label: "Ringkasan" },
   { href: "#cara-kerja", label: "Cara Kerja" },
-  { href: "#metodologi", label: "Metodologi" },
+  { href: "/proyek", label: "Jelajahi Proyek" },
+  { href: "/metodologi", label: "Metodologi" },
 ];
 
 export function SiteHeader() {

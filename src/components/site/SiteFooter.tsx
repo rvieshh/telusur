@@ -21,7 +21,8 @@ const JELAJAHI: { href: string; label: string }[] = [
   { href: "#ringkasan", label: "Ringkasan" },
   { href: "#cara-kerja", label: "Cara kerja" },
   { href: "#transparansi", label: "Transparansi" },
-  { href: "#metodologi", label: "Metodologi" },
+  { href: "/metodologi", label: "Metodologi" },
+  { href: "/proyek", label: "Jelajahi Proyek" },
   { href: "#batasan", label: "Batasan sistem" },
   { href: "#sumber-data", label: "Sumber data" },
 ];

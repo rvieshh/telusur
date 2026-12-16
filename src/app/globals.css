@@ -6465,3 +6465,29 @@ html[data-tema-siap="true"] .menu-bars span {
   .proyek-jelajah { padding: 32px 0 72px; }
   .proyek-jelajah-aksi { width: 100%; }
 }
+
+/* ── Halaman metodologi ────────────────────────────────────────────────────── */
+.metodologi { padding: 48px 0 96px; max-width: 78ch; }
+.metodologi-kepala { margin-bottom: 32px; }
+.metodologi h1 {
+  margin: 0 0 12px;
+  font-family: var(--font-display);
+  font-size: clamp(28px, 4vw, 40px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--color-ink);
+}
+.metodologi h2 { margin: 34px 0 10px; font-size: 18px; font-weight: 600; color: var(--color-ink); }
+.metodologi p { margin: 0 0 12px; font-size: 15px; line-height: 1.75; color: var(--color-body); }
+.metodologi ul { margin: 0 0 12px; padding-inline-start: 20px; }
+.metodologi li { margin-bottom: 8px; font-size: 15px; line-height: 1.7; color: var(--color-body); }
+.metodologi a { color: var(--color-accent-text); text-decoration: none; }
+.metodologi a:hover { text-decoration: underline; }
+.metodologi-periksa { margin-top: 34px; padding: 20px; border: 1px solid var(--color-hairline); border-radius: var(--radius-card); background: var(--color-surface); }
+.metodologi-periksa-badan { display: grid; gap: 14px; justify-items: start; }
+.metodologi-hasil { width: 100%; padding: 14px 16px; border: 1px solid var(--color-hairline); border-radius: var(--radius-control); background: var(--color-canvas); }
+.metodologi-hasil-status { margin: 0 0 10px; font-size: 15px; color: var(--color-ink); }
+.metodologi-hasil dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px 20px; margin: 0; }
+.metodologi-hasil div { display: flex; flex-direction: column; gap: 2px; }
+.metodologi-hasil dt { font-size: 12px; color: var(--color-muted); }
+.metodologi-hasil dd { margin: 0; font-size: 15px; color: var(--color-ink); font-variant-numeric: tabular-nums; }
