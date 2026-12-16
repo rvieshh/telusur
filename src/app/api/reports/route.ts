@@ -55,6 +55,21 @@ function jawab(pesan: string, status: number, tambahan?: Record<string, unknown>
   return Response.json({ pesan, ...tambahan }, { status });
 }
 
+/**
+ * Apakah permintaan ini sampai lewat HTTPS.
+ *
+ * Di belakang proksi balik, `request.url` di aplikasi masih `http` — jadi header
+ * `X-Forwarded-Proto` dari nginx ikut diperiksa. Tanpa ini, cookie perangkat
+ * tidak pernah mendapat penanda `Secure` walau situsnya sudah HTTPS.
+ */
+function protokolAman(request: Request): boolean {
+  const dariProksi = request.headers.get("x-forwarded-proto");
+  if (dariProksi !== null && dariProksi !== "") {
+    return (dariProksi.split(",")[0] ?? "").trim().toLowerCase() === "https";
+  }
+  return new URL(request.url).protocol === "https:";
+}
+
 export async function POST(request: Request) {
   // Alamat IP dibaca sekali di awal supaya jalur gagal pun bisa dicatat.
   const { ip, tepercaya } = alamatIpPermintaan(request.headers);
@@ -252,7 +267,7 @@ async function tangani(request: Request, ip: string | null, tepercaya: boolean):
     respons.headers.append(
       "Set-Cookie",
       `${NAMA_COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000${
-        new URL(request.url).protocol === "https:" ? "; Secure" : ""
+        protokolAman(request) ? "; Secure" : ""
       }`,
     );
     return respons;

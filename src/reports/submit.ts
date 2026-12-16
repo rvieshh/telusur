@@ -148,6 +148,17 @@ export async function kirimLaporan(masukan: MasukanLaporan): Promise<HasilLapora
       }
 
       const batasDuplikat = new Date(waktu.getTime() - JEDA_DUPLIKAT_JAM * 3_600_000);
+      /*
+       * Kunci penasihat per (proyek + perangkat) sebelum memeriksa duplikat.
+       * Tanpa ini, dua kiriman yang datang BERSAMAAN bisa dua-duanya membaca
+       * keadaan "belum ada laporan" lalu dua-duanya tersimpan. Kuncinya dilepas
+       * otomatis saat transaksi selesai, dan namanya memakai pola yang sama
+       * dengan rantai audit supaya tidak bertabrakan.
+       */
+      await tx.execute(
+        sql`select pg_advisory_xact_lock(hashtext(${`lapor:${masukan.projectId}:${masukan.deviceTokenHash}`}))`,
+      );
+
       const [duplikat] = await tx
         .select({ id: reports.id })
         .from(reports)
