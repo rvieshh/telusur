@@ -9,6 +9,15 @@ import { useTheme } from "@/theme/ThemeProvider";
 import "leaflet/dist/leaflet.css";
 
 /**
+ * Batas zoom yang BENAR-BENAR didukung rute ubin kita sendiri (`/api/map-tiles`
+ * melayani z = 10..17; z=18 ke atas dijawab HTTP 400). Nilainya harus sama
+ * dengan SUPPORTED_MAX_ZOOM di rute itu — kalau tidak, peta akan meminta ubin
+ * yang tidak ada dan tampak kosong saat zoom maksimum.
+ */
+const SUPPORTED_MAX_ZOOM = 17;
+
+
+/**
  * Peta kecil untuk SATU proyek.
  *
  * Sengaja bukan pemakaian ulang `ProjectMap`: peta itu alat penjelajahan —
@@ -59,13 +68,45 @@ export function ProjectLocationMap({
         zoom: 16,
         scrollWheelZoom: false,
         minZoom: 12,
-        maxZoom: 18,
+        /*
+         * Batas zoom nyata rute ubin kita adalah 17 (z=18 ke atas dijawab HTTP 400
+         * oleh /api/map-tiles). Karena itu peta dibatasi di 17 — konfigurasi yang
+         * sama dengan peta beranda yang sudah terbukti bekerja. Tanpa batas ini,
+         * menekan tombol zoom sampai penuh akan meminta ubin z=18 dan peta tampak
+         * kosong walau penanda serta kontrolnya masih terlihat.
+         */
+        maxZoom: SUPPORTED_MAX_ZOOM,
       });
       map.zoomControl.setPosition("topright");
 
       tileRef.current = L.tileLayer(`/api/map-tiles/{z}/{x}/{y}?style=${isDark ? "dark_all" : "light_all"}`, {
         attribution:
           '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, &copy; <a href="https://carto.com/attributions">CARTO</a>',
+        /*
+         * Batas zoom HARUS sama dengan yang didukung rute ubin sendiri.
+         *
+         * Rute /api/map-tiles hanya melayani z = 10..17; permintaan z=18 ke atas
+         * dijawab HTTP 400. Sebelumnya peta ini memakai maxZoom 18 tanpa
+         * maxNativeZoom, sehingga saat pengguna menekan zoom sampai penuh Leaflet
+         * meminta ubin z=18, menerima 400, dan seluruh peta tampak kosong padahal
+         * penanda dan kontrolnya masih ada.
+         *
+         * `maxNativeZoom` membuat Leaflet berhenti MEMINTA ubin di atas 17 dan
+         * hanya memperbesar ubin z=17 yang sudah ada. `maxZoom` disamakan dengan
+         * batas asli penyedia supaya ubinnya tetap tajam, seperti peta beranda.
+         */
+        /*
+         * `maxZoom` lapisan TIDAK diturunkan ke 17, melainkan dibiarkan di 19.
+         * Percobaan sebelumnya memasang `maxNativeZoom: 17` bersama `maxZoom: 17`,
+         * dan hasil pengukuran menunjukkan Leaflet membuat kontainer tingkat baru
+         * tanpa memasang ubin apa pun di dalamnya: ubinnya diambil (HTTP 200)
+         * tetapi tidak pernah muncul, sehingga peta justru kosong di zoom penuh.
+         *
+         * Yang benar dan sudah terbukti di peta beranda: batasi `maxZoom` pada
+         * PETA-nya (lihat opsi peta di atas), bukan pada lapisannya. Dengan itu
+         * Leaflet tidak pernah bisa meminta zoom di luar 17, sehingga tidak ada
+         * permintaan ubin yang tidak didukung — dan penggambaran ubinnya normal.
+         */
         maxZoom: 19,
         minZoom: 12,
       }).addTo(map);

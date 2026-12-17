@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 
 import { EvidenceGallery } from "@/components/proyek/EvidenceGallery";
 import { ProjectLocationMap } from "@/components/proyek/ProjectLocationMap";
-import { formatBudgetShort, formatDateShort, formatPercent, formatProgressPointDifference, formatRupiah } from "@/projects/format";
+import { IkonKamera, IkonPanahKanan } from "@/components/ui/Ikon";
+import { formatDateShort, formatPercent, formatProgressPointDifference, formatRupiah } from "@/projects/format";
 import { loadProjectDetail, type ProjectDetail } from "@/projects/detail";
 import { flagLabel, statusPresentation, categoryLabel } from "@/projects/presentation";
 import { timelineHintFor, timelineLabelFor } from "@/projects/timeline";
@@ -240,7 +241,7 @@ export default async function ProjectDetailPage({ params }: Params) {
             <p className="proyek-lede">
               Foto yang dikirim warga beserta estimasi progress yang mereka laporkan.
             </p>
-            <EvidenceGallery items={detail.evidence} />
+            <EvidenceGallery items={detail.evidence} namaProyek={project.name} />
             <p className="proyek-disclosure proyek-disclosure-kecil">
               Semua foto di galeri ini berasal dari data simulasi untuk demonstrasi lomba.
             </p>
@@ -292,21 +293,21 @@ export default async function ProjectDetailPage({ params }: Params) {
 
       {/* ── G. Ajakan melapor ─────────────────────────────────────────────── */}
       <section className="proyek-ajakan" aria-labelledby="ajakan">
-        <h2 id="ajakan">Mengetahui kondisi proyek ini di lapangan?</h2>
-        <p>
-          Aktualisasi informasi proyek dengan mengirimkan laporan dan bukti kondisi pembangunan.
-        </p>
-        <Link className="btn btn-primary" href={`/lapor?proyek=${project.slug}`}>
-          Laporkan Kondisi
-        </Link>
-        <p className="proyek-aksi-catatan">
-          Anda akan diminta memilih proyek ini kembali di formulir, mengirim foto, mengambil lokasi,
-          dan menandai tab “progress”. Semuanya dalam satu halaman.
-        </p>
-        <p className="proyek-ajakan-pagu">
-          Pagu proyek ini {formatBudgetShort(project.budgetAllocation)} · status pemantauan{" "}
-          {presentation.label.toLowerCase()}
-        </p>
+        <div className="proyek-ajakan-teks">
+          <h2 id="ajakan">Mengetahui kondisi proyek ini di lapangan?</h2>
+          <p>
+            Bantu masyarakat mendapatkan informasi pembangunan yang lebih akurat dengan mengirimkan foto
+            dan laporan kondisi terkini.
+          </p>
+        </div>
+        <div className="proyek-ajakan-aksi">
+          <Link className="btn btn-primary proyek-ajakan-tombol" href={`/lapor?proyek=${project.slug}`}>
+            <IkonKamera ukuran={16} />
+            Laporkan kondisi
+            <IkonPanahKanan ukuran={16} />
+          </Link>
+          <p className="proyek-ajakan-syarat">Tanpa akun &middot; Pelaporan anonim &middot; Bukti foto dan lokasi</p>
+        </div>
       </section>
     </article>
   );
