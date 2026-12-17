@@ -170,3 +170,87 @@ export function IkonUlang({ ukuran = 16 }: SifatIkon) {
     </svg>
   );
 }
+
+/** Foto dengan tanda tambah — menambahkan bukti kondisi lapangan. */
+export function IkonTambahFoto({ ukuran = 19 }: SifatIkon) {
+  return (
+    <svg viewBox="0 0 24 24" width={ukuran} height={ukuran} {...sifatUmum}>
+      <rect x="3" y="5" width="18" height="14" rx="2.4" />
+      <path d="M3.5 16.5l4.3-4a2 2 0 0 1 2.7 0l3.4 3.2" />
+      <path d="M15.5 15.2l1.6-1.5a2 2 0 0 1 2.7 0l1.4 1.3" />
+      <circle cx="9" cy="10" r="1.4" />
+      <path d="M12 2.2v4.6M9.7 4.5h4.6" />
+    </svg>
+  );
+}
+
+/** Tumpukan gambar — memilih dari galeri perangkat. */
+export function IkonGaleri({ ukuran = 19 }: SifatIkon) {
+  return (
+    <svg viewBox="0 0 24 24" width={ukuran} height={ukuran} {...sifatUmum}>
+      <rect x="3" y="6" width="15" height="12" rx="2.2" />
+      <path d="M6 3.4h12.5A2.5 2.5 0 0 1 21 5.9v9.6" />
+      <path d="M3.6 15.6l3.6-3.3a1.8 1.8 0 0 1 2.4 0l3 2.8" />
+      <circle cx="7.6" cy="10.2" r="1.2" />
+    </svg>
+  );
+}
+
+/** Silang tipis — membuang satu butir, berbeda dari IkonTutup yang menutup lapisan. */
+export function IkonSilang({ ukuran = 15 }: SifatIkon) {
+  return (
+    <svg viewBox="0 0 24 24" width={ukuran} height={ukuran} {...sifatUmum}>
+      <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />
+    </svg>
+  );
+}
+
+/** Pin lokasi — mengambil titik pelapor. */
+export function IkonLokasi({ ukuran = 19 }: SifatIkon) {
+  return (
+    <svg viewBox="0 0 24 24" width={ukuran} height={ukuran} {...sifatUmum}>
+      <path d="M12 21.2s6.6-5.4 6.6-10.4a6.6 6.6 0 1 0-13.2 0c0 5 6.6 10.4 6.6 10.4z" />
+      <circle cx="12" cy="10.5" r="2.4" />
+    </svg>
+  );
+}
+
+/** Kaca pembesar — mencari proyek. */
+export function IkonCari({ ukuran = 18 }: SifatIkon) {
+  return (
+    <svg viewBox="0 0 24 24" width={ukuran} height={ukuran} {...sifatUmum}>
+      <circle cx="10.8" cy="10.8" r="6.4" />
+      <path d="M15.6 15.6L20.5 20.5" />
+    </svg>
+  );
+}
+
+/** Centang — menandai langkah ringkasan yang sudah lengkap. */
+export function IkonCentang({ ukuran = 17 }: SifatIkon) {
+  return (
+    <svg viewBox="0 0 24 24" width={ukuran} height={ukuran} {...sifatUmum}>
+      <path d="M5 12.8l4.6 4.4L19 6.6" />
+    </svg>
+  );
+}
+
+/** Perisai bercentang — pemeriksaan keamanan dan peninjauan manusia. */
+export function IkonPerisai({ ukuran = 17 }: SifatIkon) {
+  return (
+    <svg viewBox="0 0 24 24" width={ukuran} height={ukuran} {...sifatUmum}>
+      <path d="M12 3.4l6.8 2.4v5.4c0 4.3-2.8 7.6-6.8 9.2-4-1.6-6.8-4.9-6.8-9.2V5.8z" />
+      <path d="M8.9 11.9l2.2 2.1 4-4.3" />
+    </svg>
+  );
+}
+
+/** Persentase — menandai langkah perkiraan progress di ringkasan. */
+export function IkonPersen({ ukuran = 17 }: SifatIkon) {
+  return (
+    <svg viewBox="0 0 24 24" width={ukuran} height={ukuran} {...sifatUmum}>
+      <path d="M6 18L18 6" />
+      <circle cx="7.4" cy="7.4" r="2.6" />
+      <circle cx="16.6" cy="16.6" r="2.6" />
+    </svg>
+  );
+}

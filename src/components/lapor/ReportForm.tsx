@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 
 import { LocationField, type StatusLokasi } from "@/components/lapor/LocationField";
@@ -8,6 +8,7 @@ import { LocationPreviewMap } from "@/components/lapor/LocationPreviewMap";
 import { PhotoField, type ItemFoto } from "@/components/lapor/PhotoField";
 import { ProgressField } from "@/components/lapor/ProgressField";
 import { ProjectPicker } from "@/components/lapor/ProjectPicker";
+import { RingkasanLaporan, susunButir } from "@/components/lapor/RingkasanLaporan";
 import { Turnstile } from "@/components/lapor/Turnstile";
 import type { ProjectOption, Titik } from "@/components/lapor/types";
 import { BATAS_CATATAN, BATAS_NAMA_TAMPILAN } from "@/reports/validate";
@@ -67,6 +68,12 @@ export function ReportForm({
   const [tokenTurnstile, setTokenTurnstile] = useState("");
   /** Bertambah untuk memaksa tantangan baru setelah kiriman selesai/gagal. */
   const [resetTurnstile, setResetTurnstile] = useState(0);
+  /**
+   * Formulir disimpan di ref supaya tombol kirim di panel ringkasan — yang
+   * berada di luar aliran bagian-bagian formulir — tetap memakai SATU jalur
+   * pengiriman yang sama (`requestSubmit`), bukan penangan terpisah.
+   */
+  const formRef = useRef<HTMLFormElement | null>(null);
 
   function ubahLokasi(baru: Titik | null, status: StatusLokasi, pesan: string | null) {
     setTitik(baru);
@@ -219,10 +226,13 @@ export function ReportForm({
   }
 
   return (
-    <form className="lapor-form" onSubmit={kirim} noValidate>
+    <form className="lapor-form" onSubmit={kirim} noValidate ref={formRef}>
+      <div className="lapor-tata">
+        <div className="lapor-utama">
       {/* ── Bagian 1: Informasi Proyek ─────────────────────────────────── */}
       <section className="lapor-bagian" aria-labelledby="bagian-proyek">
-        <h2 id="bagian-proyek">Informasi Proyek</h2>
+        <p className="lapor-nomor" aria-hidden="true">01</p>
+        <h2 id="bagian-proyek">Informasi proyek</h2>
         <p className="lapor-bagian-lede">
           Pilih proyek yang Anda temui di lapangan. Kalau halaman ini dibuka dari halaman detail
           proyek, pilihannya sudah terisi.
@@ -238,7 +248,8 @@ export function ReportForm({
 
       {/* ── Bagian 2: Bukti Kondisi Lapangan ───────────────────────────── */}
       <section className="lapor-bagian" aria-labelledby="bagian-bukti">
-        <h2 id="bagian-bukti">Bukti Kondisi Lapangan</h2>
+        <p className="lapor-nomor" aria-hidden="true">02</p>
+        <h2 id="bagian-bukti">Bukti kondisi lapangan</h2>
 
         <h3 className="lapor-sub">Foto kondisi</h3>
         <PhotoField
@@ -258,8 +269,8 @@ export function ReportForm({
         />
 
         {proyek !== null && (
-          <>
-            <h3 className="lapor-sub">Jarak ke proyek</h3>
+          <details className="lapor-akordeon">
+            <summary>Peta lokasi proyek dan perkiraan jarak</summary>
             <div className="lapor-map-bingkai">
               <LocationPreviewMap
                 proyek={{ latitude: proyek.latitude, longitude: proyek.longitude }}
@@ -272,12 +283,13 @@ export function ReportForm({
               Titik proyek ditandai warna status pemantauannya; titik Anda muncul setelah lokasi
               diambil. Peta ini hanya untuk membantu Anda memeriksa jarak.
             </p>
-          </>
+          </details>
         )}
       </section>
       {/* ── Bagian 3: Detail Laporan ───────────────────────────────────── */}
       <section className="lapor-bagian" aria-labelledby="bagian-detail">
-        <h2 id="bagian-detail">Detail Laporan</h2>
+        <p className="lapor-nomor" aria-hidden="true">03</p>
+        <h2 id="bagian-detail">Detail laporan</h2>
 
         <h3 className="lapor-sub">Perkiraan progress pembangunan</h3>
         <p className="lapor-bagian-lede">
@@ -301,51 +313,43 @@ export function ReportForm({
         </p>
 
         <h3 className="lapor-sub">Identitas pelapor</h3>
-        <fieldset className="lapor-anonim">
-          <legend className="visually-hidden">Pilihan identitas</legend>
-          <label>
-            <input
-              type="radio"
-              name="identitas"
-              checked={anonim}
-              onChange={() => setAnonim(true)}
-            />
-            <span>
-              <b>Anonim</b> — nama Anda tidak ditampilkan ke publik. Ini pilihan bawaan.
-            </span>
-          </label>
-          <label>
-            <input
-              type="radio"
-              name="identitas"
-              checked={!anonim}
-              onChange={() => setAnonim(false)}
-            />
-            <span>
-              <b>Tampilkan nama panggilan</b> — nama yang Anda tulis bisa muncul bersama bukti di
-              halaman proyek setelah laporan disetujui.
-            </span>
-          </label>
-        </fieldset>
+        <label className="lapor-sakelar">
+          <input
+            type="checkbox"
+            role="switch"
+            checked={anonim}
+            onChange={(event) => setAnonim(event.target.checked)}
+          />
+          <span className="lapor-sakelar-teks">
+            <b>Laporkan secara anonim</b>
+            <span>Identitas Anda tidak ditampilkan ke publik.</span>
+          </span>
+        </label>
 
-        {!anonim && (
-          <label className="lapor-nama">
-            <span>Nama panggilan untuk ditampilkan (opsional)</span>
-            <input
-              type="text"
-              value={namaTampilan}
-              maxLength={BATAS_NAMA_TAMPILAN}
-              placeholder="mis. Warga Canggu"
-              onChange={(event) => setNamaTampilan(event.target.value)}
-            />
-          </label>
-        )}
+        <div className="lapor-nama-wadah" data-terbuka={anonim ? "tidak" : "ya"}>
+          <div>
+            <label className="lapor-nama">
+              <span>Nama panggilan untuk ditampilkan (opsional)</span>
+              <input
+                type="text"
+                value={namaTampilan}
+                maxLength={BATAS_NAMA_TAMPILAN}
+                placeholder="mis. Warga Canggu"
+                disabled={anonim}
+                onChange={(event) => setNamaTampilan(event.target.value)}
+              />
+            </label>
+            <p className="lapor-catatan-bidang">
+              Nama ini bisa muncul bersama bukti di halaman proyek <b>setelah</b> laporan disetujui.
+              Kosongkan kalau tetap ingin tanpa nama.
+            </p>
+          </div>
+        </div>
 
         <p className="lapor-catatan-bidang">
-          Laporan anonim menyembunyikan identitas Anda dari tampilan publik, tetapi mekanisme
-          pencegahan penyalahgunaan teknis tetap berjalan: satu perangkat hanya bisa menyumbang satu
-          laporan per proyek dalam 24 jam, dan jumlah perangkat yang berbeda ikut diperhitungkan saat
-          laporan ditinjau. Kami tidak meminta NIK, nomor telepon, surel, atau pendaftaran akun.
+          Laporan anonim menyembunyikan identitas Anda dari tampilan publik, tetapi pencegahan
+          penyalahgunaan teknis tetap berjalan: satu perangkat hanya bisa menyumbang satu laporan per
+          proyek dalam 24 jam. Kami tidak meminta NIK, nomor telepon, surel, atau pendaftaran akun.
         </p>
 
         <h3 className="lapor-sub">Pernyataan dan privasi</h3>
@@ -361,6 +365,15 @@ export function ReportForm({
           </span>
         </label>
 
+        <ul className="lapor-penting">
+          <li>Lokasi dipakai untuk menghitung jarak ke proyek; koordinat presisi Anda tidak ditampilkan di halaman publik.</li>
+          <li>Bukti foto hanya tayang setelah laporan ditinjau dan disetujui; metadata pribadi di dalam foto dibuang sebelum disimpan.</li>
+          <li>Laporan anonim menyembunyikan identitas Anda dari tampilan publik, tetapi penghitungan perangkat tetap berjalan.</li>
+          <li>Setiap laporan diperiksa manusia dan bisa disetujui, ditolak, atau perlu pemeriksaan lanjutan.</li>
+        </ul>
+
+        <details className="lapor-akordeon">
+          <summary>Bagaimana data saya digunakan?</summary>
         <dl className="lapor-privasi">
           <div>
             <dt>Foto bukti</dt>
@@ -391,13 +404,8 @@ export function ReportForm({
             </dd>
           </div>
         </dl>
+        </details>
       </section>
-
-      {galat !== null && (
-        <p className="lapor-galat lapor-galat-besar" role="alert">
-          {galat}
-        </p>
-      )}
 
       {/*
         Lapisan A — kolom jebakan.
@@ -430,16 +438,27 @@ export function ReportForm({
           deteksi duplikat bukti, serta peninjauan manual setiap laporan.
         </p>
       )}
+        </div>
 
-      <div className="lapor-kirim">
-        <button type="submit" className="btn btn-primary" disabled={mengirim}>
-          {mengirim ? "Mengirim laporan..." : "Kirim Laporan"}
-        </button>
-        <p className="lapor-catatan-bidang" aria-live="polite">
-          {mengirim
-            ? "Menunggu jawaban server. Halaman ini tidak akan dikirim dua kali."
-            : "Tombol ini mengirim foto, lokasi, dan perkiraan progress Anda ke server Telusur."}
-        </p>
+        <RingkasanLaporan
+          butir={susunButir({
+            proyek,
+            foto,
+            statusLokasi,
+            progress,
+            pernyataan,
+            tokenTurnstile,
+            kunciTurnstile,
+            batasFoto: BATAS_FOTO,
+          })}
+          proyek={proyek}
+          identitas={anonim ? "Anonim" : namaTampilan.trim() === "" ? "Nama panggilan (kosong)" : namaTampilan.trim()}
+          kunciTurnstile={kunciTurnstile}
+          mengirim={mengirim}
+          pernyataan={pernyataan}
+          galat={galat}
+          onKirim={() => formRef.current?.requestSubmit()}
+        />
       </div>
     </form>
   );

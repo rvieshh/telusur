@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 
+import { IkonCari } from "@/components/ui/Ikon";
 import type { ProjectOption } from "@/components/lapor/types";
 
 /**
@@ -76,6 +77,9 @@ export function ProjectPicker({
 
       <label className="lapor-cari">
         <span className="visually-hidden">Cari proyek</span>
+        <span className="lapor-cari-ikon" aria-hidden="true">
+          <IkonCari />
+        </span>
         <input
           type="search"
           value={cari}

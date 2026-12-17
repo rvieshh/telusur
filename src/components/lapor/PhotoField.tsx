@@ -2,19 +2,30 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { IkonGaleri, IkonKamera, IkonSilang, IkonTambahFoto } from "@/components/ui/Ikon";
+
 export type ItemFoto = { id: string; file: File; url: string };
 
+/** Apakah perangkat ini menunjuk dengan jari (ponsel/tablet), bukan tetikus. */
+function perangkatSentuh(): boolean {
+  if (typeof window === "undefined") return false;
+  return window.matchMedia("(pointer: coarse)").matches;
+}
+
 /**
- * Bidang foto laporan.
+ * Bidang foto laporan — SATU komponen unggah, bukan dua tombol sumber terpisah.
  *
- * Dua tindakan yang sengaja dipisah dan diberi label berbeda — "Ambil Foto"
- * (membuka kamera di ponsel lewat `capture`) dan "Pilih dari Galeri" — supaya
- * pelapor tahu mana yang sedang ia lakukan. Kalau kamera tidak tersedia,
- * peramban akan membuka pemilih berkas biasa dengan sendirinya.
+ * Di desktop, menekan daerah unggah langsung membuka pemilih berkas dan daerah
+ * itu juga menerima berkas yang digeser ke atasnya. Di perangkat sentuh, pilihan
+ * sumber yang eksplisit memang dibutuhkan, jadi menekan daerah unggah membuka
+ * lembar sumber berisi "Ambil foto" dan "Pilih dari galeri".
  *
- * Peringatan yang ditulis di antarmuka: memilih berkas TIDAK membuktikan kapan
- * atau di mana foto itu diambil. Karena itu waktu pemotretan tidak pernah
- * diklaim sebagai waktu kejadian di basis data.
+ * Kedua input tetap ada di dalam DOM (kamera memakai `capture="environment"`,
+ * galeri memakai `multiple`) supaya perilaku aslinya tidak hilang — yang
+ * berubah hanya cara memicunya.
+ *
+ * Peringatan yang ditulis di antarmuka: memilih atau memotret berkas TIDAK
+ * membuktikan kapan atau di mana foto itu diambil.
  */
 export function PhotoField({
   berkas,
@@ -28,6 +39,8 @@ export function PhotoField({
   batasBytes: number;
 }) {
   const [pesan, setPesan] = useState<string | null>(null);
+  const [seretDiAtas, setSeretDiAtas] = useState(false);
+  const [lembarSumber, setLembarSumber] = useState(false);
   const kameraRef = useRef<HTMLInputElement | null>(null);
   const galeriRef = useRef<HTMLInputElement | null>(null);
 
@@ -42,9 +55,7 @@ export function PhotoField({
   }, [berkas]);
 
   function terimaDaftar(daftar: FileList | null) {
-    if (daftar === null) {
-      return;
-    }
+    if (daftar === null) return;
     const baru: ItemFoto[] = [];
     const galat: string[] = [];
     let total = berkas.length;
@@ -54,8 +65,8 @@ export function PhotoField({
         galat.push(`Maksimal ${batasJumlah} foto per laporan.`);
         break;
       }
-      if (!file.type.startsWith("image/")) {
-        galat.push(`“${file.name}” bukan berkas gambar.`);
+      if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+        galat.push(`“${file.name}” bukan JPEG, PNG, atau WebP.`);
         continue;
       }
       if (file.size > batasBytes) {
@@ -79,45 +90,35 @@ export function PhotoField({
   }
 
   function buang(id: string) {
-    const sisa = berkas.filter((item) => item.id !== id);
     const dibuang = berkas.find((item) => item.id === id);
     if (dibuang !== undefined) {
       URL.revokeObjectURL(dibuang.url);
     }
-    onUbah(sisa);
+    onUbah(berkas.filter((item) => item.id !== id));
     setPesan(null);
   }
 
+  /** Menekan daerah unggah: desktop langsung ke pemilih berkas, sentuh ke lembar sumber. */
+  function pemicuUnggah() {
+    if (perangkatSentuh()) {
+      setLembarSumber(true);
+      return;
+    }
+    galeriRef.current?.click();
+  }
+
+  const penuh = berkas.length >= batasJumlah;
+
   return (
     <div className="lapor-foto">
-      <div className="lapor-foto-aksi">
-        <button
-          type="button"
-          className="btn btn-secondary"
-          onClick={() => kameraRef.current?.click()}
-          disabled={berkas.length >= batasJumlah}
-        >
-          Ambil Foto
-        </button>
-        <button
-          type="button"
-          className="btn btn-secondary"
-          onClick={() => galeriRef.current?.click()}
-          disabled={berkas.length >= batasJumlah}
-        >
-          Pilih dari Galeri
-        </button>
-        <span className="lapor-foto-hitung">
-          {berkas.length} dari {batasJumlah} foto
-        </span>
-      </div>
-
+      {/* Dua input asli tetap ada; hanya cara memicunya yang berubah. */}
       <input
         ref={kameraRef}
         type="file"
         accept="image/*"
         capture="environment"
         className="visually-hidden"
+        tabIndex={-1}
         onChange={(event) => {
           terimaDaftar(event.target.files);
           event.target.value = "";
@@ -129,11 +130,79 @@ export function PhotoField({
         accept="image/jpeg,image/png,image/webp"
         multiple
         className="visually-hidden"
+        tabIndex={-1}
         onChange={(event) => {
           terimaDaftar(event.target.files);
           event.target.value = "";
         }}
       />
+
+      {berkas.length === 0 ? (
+        <button
+          type="button"
+          className={`lapor-unggah${seretDiAtas ? " is-seret" : ""}`}
+          onClick={pemicuUnggah}
+          onDragOver={(event) => {
+            event.preventDefault();
+            setSeretDiAtas(true);
+          }}
+          onDragLeave={() => setSeretDiAtas(false)}
+          onDrop={(event) => {
+            event.preventDefault();
+            setSeretDiAtas(false);
+            terimaDaftar(event.dataTransfer.files);
+          }}
+        >
+          <span className="lapor-unggah-ikon" aria-hidden="true">
+            <IkonTambahFoto />
+          </span>
+          <span className="lapor-unggah-judul">Tambahkan foto</span>
+          <span className="lapor-unggah-cara">
+            Ketuk untuk memilih, atau geser berkas ke sini. Di ponsel Anda bisa memakai kamera.
+          </span>
+          <span className="lapor-unggah-batas">
+            JPEG, PNG, atau WebP · maksimal {batasJumlah} foto · {batasBytes / 1024 / 1024} MB per foto
+          </span>
+        </button>
+      ) : (
+        <div className="lapor-foto-isi">
+          <ul className="lapor-pratinjau">
+            {berkas.map((item, urutan) => (
+              <li key={item.id}>
+                <figure>
+                  <img
+                    src={item.url}
+                    alt={`Pratinjau foto ${urutan + 1} yang akan dikirim`}
+                    width={320}
+                    height={240}
+                  />
+                  <button
+                    type="button"
+                    className="lapor-pratinjau-buang"
+                    onClick={() => buang(item.id)}
+                    aria-label={`Hapus foto ${urutan + 1}`}
+                  >
+                    <IkonSilang />
+                  </button>
+                </figure>
+              </li>
+            ))}
+            {!penuh && (
+              <li>
+                <button type="button" className="lapor-pratinjau-tambah" onClick={pemicuUnggah}>
+                  <span aria-hidden="true">
+                    <IkonTambahFoto />
+                  </span>
+                  Tambah foto
+                </button>
+              </li>
+            )}
+          </ul>
+          <p className="lapor-foto-hitung" aria-live="polite">
+            {berkas.length} dari {batasJumlah} foto
+          </p>
+        </div>
+      )}
 
       {pesan !== null && (
         <p className="lapor-galat" role="alert">
@@ -141,49 +210,56 @@ export function PhotoField({
         </p>
       )}
 
-      {berkas.length === 0 ? (
-        <p className="lapor-catatan-bidang">
-          Wajib minimal satu foto. Format yang diterima: JPEG, PNG, atau WebP.
-        </p>
-      ) : (
-        <ul className="lapor-pratinjau">
-          {berkas.map((item, urutan) => (
-            <li key={item.id}>
-              <figure>
-                <img
-                  src={item.url}
-                  alt={`Pratinjau foto ${urutan + 1} yang akan dikirim`}
-                  width={320}
-                  height={240}
-                />
-                <figcaption>
-                  <span className="lapor-pratinjau-nama">{item.file.name}</span>
-                  <span className="lapor-pratinjau-aksi">
-                    <button type="button" onClick={() => buang(item.id)}>
-                      Hapus
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        buang(item.id);
-                        galeriRef.current?.click();
-                      }}
-                    >
-                      Ganti
-                    </button>
-                  </span>
-                </figcaption>
-              </figure>
-            </li>
-          ))}
-        </ul>
-      )}
-
       <p className="lapor-catatan-bidang">
         Memilih atau memotret berkas tidak membuktikan kapan dan di mana foto diambil. Waktu kirim
         dicatat server; metadata pribadi (termasuk lokasi GPS di dalam foto) dibuang sebelum berkas
         disimpan.
       </p>
+
+      {/* Lembar pilihan sumber untuk perangkat sentuh. */}
+      <dialog
+        className="lapor-sumber"
+        open={lembarSumber}
+        aria-label="Pilih sumber foto"
+        onClick={(event) => {
+          // Klik pada latar menargetkan <dialog> itu sendiri.
+          if (event.target === event.currentTarget) setLembarSumber(false);
+        }}
+        onClose={() => setLembarSumber(false)}
+      >
+        <div className="lapor-sumber-isi">
+          <p className="lapor-sumber-judul">Ambil dari mana?</p>
+          <button
+            type="button"
+            className="lapor-sumber-pilihan"
+            onClick={() => {
+              setLembarSumber(false);
+              kameraRef.current?.click();
+            }}
+          >
+            <span aria-hidden="true">
+              <IkonKamera />
+            </span>
+            Ambil foto
+          </button>
+          <button
+            type="button"
+            className="lapor-sumber-pilihan"
+            onClick={() => {
+              setLembarSumber(false);
+              galeriRef.current?.click();
+            }}
+          >
+            <span aria-hidden="true">
+              <IkonGaleri />
+            </span>
+            Pilih dari galeri
+          </button>
+          <button type="button" className="lapor-sumber-batal" onClick={() => setLembarSumber(false)}>
+            Batal
+          </button>
+        </div>
+      </dialog>
     </div>
   );
 }

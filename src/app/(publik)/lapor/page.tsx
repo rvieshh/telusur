@@ -72,14 +72,11 @@ export default async function LaporPage({
           </ol>
         </nav>
 
-        <h1 className="lapor-judul">Laporkan Kondisi Proyek</h1>
-        <p className="lapor-lede">
-          Bantu masyarakat memantau pembangunan dengan mengirimkan bukti kondisi proyek di lapangan.
-        </p>
+        <h1 className="lapor-judul">Laporkan kondisi proyek</h1>
+        <p className="lapor-lede">Bagikan kondisi pembangunan yang Anda lihat di lapangan.</p>
         <p className="lapor-catatan-awal">
-          Setiap laporan diperiksa lebih dulu. Laporan yang masuk tidak langsung mengubah hasil
-          pemantauan publik — ia menunggu tinjauan, dan bisa perlu pemeriksaan lanjutan. Waktu
-          pengiriman dicatat oleh server, bukan oleh perangkat Anda.
+          Setiap laporan ditinjau manusia sebelum memengaruhi hasil pemantauan publik — jadi tidak ada
+          angka yang berubah begitu Anda menekan kirim. Rincian tiap langkah ada di bagian formulirnya.
         </p>
         <p className="proyek-disclosure">
           Data proyek di halaman ini adalah data simulasi untuk keperluan demonstrasi.

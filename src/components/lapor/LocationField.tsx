@@ -1,23 +1,30 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useId, useState } from "react";
 
+import { IkonLokasi } from "@/components/ui/Ikon";
 import { distanceMeters } from "@/lib/geo";
 import type { Titik } from "@/components/lapor/types";
 
-export type StatusLokasi = "idle" | "mencari" | "dapat" | "galat";
+/**
+ * Keadaan pengambilan lokasi. Dibedakan per sebab, bukan satu "galat" generik:
+ * penolakan izin, lokasi tak tersedia, dan waktu habis menuntut tindakan yang
+ * berbeda dari pelapor.
+ */
+export type StatusLokasi = "idle" | "mencari" | "dapat" | "ditolak" | "tidak-tersedia" | "habis-waktu";
 
 /**
  * Pengambilan lokasi perangkat.
  *
- * Izin lokasi BARU diminta setelah pelapor menekan "Ambil Lokasi Saya" — bukan
- * saat halaman dibuka. Kalau lokasi tidak bisa didapat, formulirnya TIDAK
- * direset dan koordinat proyek TIDAK dipakai sebagai pengganti: lokasi yang
- * dikarang lebih buruk daripada tidak ada laporan sama sekali.
+ * Izin lokasi BARU diminta setelah pelapor menekan tombolnya — bukan saat
+ * halaman dibuka. Kalau lokasi tidak bisa didapat, formulirnya TIDAK direset dan
+ * koordinat proyek TIDAK dipakai sebagai pengganti: lokasi yang dikarang lebih
+ * buruk daripada tidak ada laporan sama sekali.
  *
- * Yang ditulis di antarmuka juga jujur: lokasi dari peramban adalah sinyal yang
- * dilaporkan perangkat, bukan pembuktian mutlak bahwa pelapor memang berdiri
- * di titik itu.
+ * Koordinat presisi pelapor sengaja TIDAK ditampilkan di antarmuka. Yang berguna
+ * bagi pelapor adalah jarak perkiraan dan ketelitiannya; angka lintang/bujur yang
+ * panjang hanya menambah kebisingan — dan mengundang orang mengira ia memverifikasi
+ * sesuatu. Nilainya tetap dikirim ke server untuk pemeriksaan jarak.
  */
 export function LocationField({
   proyek,
@@ -33,10 +40,11 @@ export function LocationField({
   onUbah: (titik: Titik | null, status: StatusLokasi, pesan: string | null) => void;
 }) {
   const [ketelitian, setKetelitian] = useState<number | null>(null);
+  const id = useId();
 
   const minta = useCallback(() => {
     if (typeof navigator === "undefined" || navigator.geolocation === undefined) {
-      onUbah(null, "galat", "Peramban ini tidak mendukung pengambilan lokasi. Coba peramban lain.");
+      onUbah(null, "tidak-tersedia", "Peramban ini tidak mendukung pengambilan lokasi. Coba peramban lain.");
       return;
     }
     onUbah(null, "mencari", null);
@@ -50,13 +58,27 @@ export function LocationField({
         );
       },
       (galat) => {
-        const pesanGalat =
-          galat.code === galat.PERMISSION_DENIED
-            ? "Izin lokasi ditolak. Aktifkan izin lokasi untuk situs ini lewat ikon gembok di bilah alamat, lalu coba lagi."
-            : galat.code === galat.POSITION_UNAVAILABLE
-              ? "Lokasi tidak tersedia saat ini — biasanya karena sinyal lemah atau GPS belum siap. Coba lagi di tempat yang lebih terbuka."
-              : "Permintaan lokasi memakan waktu terlalu lama. Coba lagi, atau mendekat ke jendela.";
-        onUbah(null, "galat", pesanGalat);
+        if (galat.code === galat.PERMISSION_DENIED) {
+          onUbah(
+            null,
+            "ditolak",
+            "Izin lokasi ditolak. Buka ikon gembok di bilah alamat, izinkan lokasi untuk situs ini, lalu coba lagi.",
+          );
+          return;
+        }
+        if (galat.code === galat.POSITION_UNAVAILABLE) {
+          onUbah(
+            null,
+            "tidak-tersedia",
+            "Lokasi tidak tersedia saat ini — biasanya karena sinyal lemah atau GPS belum siap. Coba lagi di tempat lebih terbuka.",
+          );
+          return;
+        }
+        onUbah(
+          null,
+          "habis-waktu",
+          "Permintaan lokasi memakan waktu terlalu lama. Coba lagi, atau mendekat ke jendela.",
+        );
       },
       { enableHighAccuracy: true, timeout: 15_000, maximumAge: 0 },
     );
@@ -64,12 +86,29 @@ export function LocationField({
 
   const jarak = titik === null ? null : Math.round(distanceMeters(titik, proyek));
   const kurangTepat = ketelitian !== null && ketelitian > 100;
+  const sedangMencari = status === "mencari";
+  const gagal = status === "ditolak" || status === "tidak-tersedia" || status === "habis-waktu";
 
   return (
-    <div className="lapor-lokasi">
+    <div className={`lapor-lokasi is-${status}`}>
       <div className="lapor-lokasi-aksi">
-        <button type="button" className="btn btn-secondary" onClick={minta} disabled={status === "mencari"}>
-          {status === "mencari" ? "Mencari lokasi..." : titik === null ? "Ambil Lokasi Saya" : "Perbarui Lokasi"}
+        <button
+          type="button"
+          className={`btn ${titik === null ? "btn-primary" : "btn-secondary"} lapor-lokasi-tombol`}
+          onClick={minta}
+          disabled={sedangMencari}
+          aria-describedby={`${id}-bantuan`}
+        >
+          <span className="lapor-lokasi-ikon" aria-hidden="true">
+            <IkonLokasi />
+          </span>
+          {sedangMencari
+            ? "Mencari lokasi…"
+            : titik === null
+              ? gagal
+                ? "Coba lagi"
+                : "Ambil lokasi saya"
+              : "Perbarui lokasi"}
         </button>
         {titik !== null && (
           <button type="button" className="lapor-batal-pilih" onClick={() => onUbah(null, "idle", null)}>
@@ -78,18 +117,18 @@ export function LocationField({
         )}
       </div>
 
-      <p className="lapor-catatan-bidang">
+      <p className="lapor-catatan-bidang" id={`${id}-bantuan`}>
         Lokasi dipakai untuk memeriksa apakah laporan berasal dari sekitar proyek. Izin diminta hanya
-        saat Anda menekan tombol di atas.
+        saat Anda menekan tombol itu.
       </p>
 
-      {status === "mencari" && (
+      {sedangMencari && (
         <p className="lapor-status-lokasi" role="status">
-          Menunggu lokasi dari perangkat...
+          Menunggu lokasi dari perangkat…
         </p>
       )}
 
-      {status === "galat" && pesan !== null && (
+      {gagal && pesan !== null && (
         <p className="lapor-galat" role="alert">
           {pesan}
         </p>
@@ -98,41 +137,35 @@ export function LocationField({
       {status === "dapat" && titik !== null && (
         <dl className="lapor-lokasi-hasil">
           <div>
-            <dt>Status lokasi</dt>
-            <dd>Didapat dari perangkat</dd>
+            <dt>Status</dt>
+            <dd className="lapor-lokasi-ok">Lokasi didapat dari perangkat</dd>
           </div>
-          {ketelitian !== null && (
-            <div>
-              <dt>Ketelitian dilaporkan</dt>
-              <dd>± {Math.round(ketelitian)} meter</dd>
-            </div>
-          )}
           {jarak !== null && (
             <div>
               <dt>Perkiraan jarak ke proyek</dt>
-              <dd>{jarak.toLocaleString("id-ID")} meter</dd>
+              <dd className="lapor-lokasi-jarak">{jarak.toLocaleString("id-ID")} meter</dd>
             </div>
           )}
-          <div>
-            <dt>Koordinat</dt>
-            <dd className="lapor-koordinat">
-              {titik.latitude.toFixed(5)}, {titik.longitude.toFixed(5)}
-            </dd>
-          </div>
+          {ketelitian !== null && (
+            <div>
+              <dt>Ketelitian</dt>
+              <dd>± {Math.round(ketelitian)} meter</dd>
+            </div>
+          )}
         </dl>
       )}
 
       {kurangTepat && status === "dapat" && (
         <p className="lapor-peringatan">
-          Ketelitian lokasi lebih dari 100 meter, jadi jaraknya hanya perkiraan kasar. Kalau bisa,
-          coba ambil lokasi lagi di tempat terbuka.
+          Ketelitian lebih dari 100 meter, jadi jaraknya hanya perkiraan kasar. Kalau bisa, ambil lokasi
+          lagi di tempat terbuka.
         </p>
       )}
 
       {status === "dapat" && (
         <p className="lapor-catatan-bidang">
           Lokasi peramban adalah sinyal yang dilaporkan perangkat Anda, bukan pembuktian mutlak posisi
-          fisik. Tim peninjau memakainya sebagai salah satu petunjuk, bukan sebagai bukti tunggal.
+          fisik. Tim peninjau memakainya sebagai salah satu petunjuk.
         </p>
       )}
     </div>
