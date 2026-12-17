@@ -150,3 +150,23 @@ export function IkonBanding({ ukuran = 17 }: SifatIkon) {
     </svg>
   );
 }
+
+/** Dua lembar bertumpuk — menyalin jawaban. */
+export function IkonSalin({ ukuran = 16 }: SifatIkon) {
+  return (
+    <svg viewBox="0 0 24 24" width={ukuran} height={ukuran} {...sifatUmum}>
+      <rect x="9" y="9" width="11" height="11" rx="2.2" />
+      <path d="M15 5.5A2.5 2.5 0 0 0 12.5 4h-6A2.5 2.5 0 0 0 4 6.5v6A2.5 2.5 0 0 0 5.5 15" />
+    </svg>
+  );
+}
+
+/** Panah melingkar — meminta jawaban baru. */
+export function IkonUlang({ ukuran = 16 }: SifatIkon) {
+  return (
+    <svg viewBox="0 0 24 24" width={ukuran} height={ukuran} {...sifatUmum}>
+      <path d="M20 11.5a8 8 0 1 0-2.6 6.1" />
+      <path d="M20 5.5v6h-6" />
+    </svg>
+  );
+}

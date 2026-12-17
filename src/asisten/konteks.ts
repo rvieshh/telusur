@@ -1,4 +1,4 @@
-import { desc, eq, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 
 import { db } from "@/db/client";
 import { monitoringSnapshots, projects } from "@/db/schema";
@@ -11,9 +11,13 @@ import { monitoringSnapshots, projects } from "@/db/schema";
  * bukti privat, tanpa catatan moderasi, tanpa koordinat presisi pelapor, tanpa
  * token perangkat, tanpa koordinat internal, dan tanpa apa pun dari tabel admin.
  *
- * Angka dihitung oleh BASIS DATA (count/avg), bukan oleh model bahasa — model
- * hanya membaca hasilnya. Itu yang menjaga jawaban tetap dapat dipertanggung-
- * jawabkan.
+ * Angka dihitung oleh BASIS DATA atau oleh kode di berkas ini (count/sum/max),
+ * bukan oleh model bahasa — model hanya membaca hasilnya. Itu yang menjaga
+ * jawaban tetap dapat dipertanggungjawabkan.
+ *
+ * Proyek yang diarsipkan TIDAK PERNAH ikut: setiap kueri menuntut
+ * `archived_at is null`, sehingga proyek terarsip tidak bisa muncul di jawaban
+ * maupun di hitungan agregat.
  */
 
 export type RingkasProyek = {
@@ -22,11 +26,20 @@ export type RingkasProyek = {
   kategori: string;
   kecamatan: string;
   desa: string;
+  /** Pagu anggaran dalam rupiah penuh. */
+  anggaran: number;
+  /** Realisasi pembayaran dalam rupiah penuh. */
+  realisasi: number;
+  kontraktor: string;
+  sumberDana: string;
+  mulai: string;
+  selesai: string;
   progresResmi: number;
   estimasiWarga: number | null;
   selisih: number | null;
   status: string;
   penjelasan: string;
+  tanda: string[];
   jumlahLaporanLayak: number;
   jumlahPerangkatLayak: number;
 };
@@ -40,6 +53,12 @@ const LABEL_STATUS: Record<string, string> = {
 
 export const labelStatus = (s: string): string => LABEL_STATUS[s] ?? s;
 
+/** Kunci status yang sah, dipakai untuk memvalidasi argumen alat. */
+export const KUNCI_STATUS = ["menunggu", "wajar", "waspada", "anomali"] as const;
+
+const tanggal = (t: Date | null): string =>
+  t === null ? "tidak tercatat" : new Date(t).toISOString().slice(0, 10);
+
 /** Daftar proyek AKTIF beserta status pemantauan terakhirnya. Arsip tidak ikut. */
 export async function ringkasSemuaProyek(): Promise<RingkasProyek[]> {
   const baris = await db
@@ -49,11 +68,18 @@ export async function ringkasSemuaProyek(): Promise<RingkasProyek[]> {
       kategori: projects.category,
       kecamatan: projects.kecamatan,
       desa: projects.desa,
+      anggaran: projects.budgetAllocation,
+      realisasi: projects.paymentRealization,
+      kontraktor: projects.contractor,
+      sumberDana: projects.fundingSource,
+      mulai: projects.startDate,
+      selesai: projects.endDate,
       progresResmi: projects.officialProgress,
       estimasiWarga: monitoringSnapshots.communityProgress,
       selisih: monitoringSnapshots.progressGap,
       status: monitoringSnapshots.status,
       penjelasan: monitoringSnapshots.explanation,
+      tanda: monitoringSnapshots.flags,
       jumlahLaporanLayak: monitoringSnapshots.eligibleReportCount,
       jumlahPerangkatLayak: monitoringSnapshots.eligibleDeviceCount,
     })
@@ -73,21 +99,31 @@ export async function ringkasSemuaProyek(): Promise<RingkasProyek[]> {
     kategori: String(b.kategori),
     kecamatan: b.kecamatan,
     desa: b.desa,
+    anggaran: Number(b.anggaran),
+    realisasi: Number(b.realisasi),
+    kontraktor: b.kontraktor,
+    sumberDana: b.sumberDana,
+    mulai: tanggal(b.mulai),
+    selesai: tanggal(b.selesai),
     progresResmi: Number(b.progresResmi),
     estimasiWarga: b.estimasiWarga === null ? null : Number(b.estimasiWarga),
     selisih: b.selisih === null ? null : Number(b.selisih),
     status: String(b.status),
     penjelasan: b.penjelasan,
+    // `flags` adalah kolom array teks; dinormalkan supaya tipe tetap pasti.
+    tanda: Array.isArray(b.tanda) ? b.tanda.filter((t): t is string => typeof t === "string") : [],
     jumlahLaporanLayak: Number(b.jumlahLaporanLayak),
     jumlahPerangkatLayak: Number(b.jumlahPerangkatLayak),
   }));
 }
 
-/** Statistik ringkas untuk jawaban pertanyaan umum. */
+/** Statistik ringkas. Seluruh angka dihitung dari himpunan aktif yang lengkap. */
 export async function statistikPublik(): Promise<{
   total: number;
   perStatus: Record<string, number>;
   rataSelisihAbsolut: number | null;
+  totalAnggaran: number;
+  totalRealisasi: number;
   palingSelisih: RingkasProyek[];
 }> {
   const semua = await ringkasSemuaProyek();
@@ -105,15 +141,18 @@ export async function statistikPublik(): Promise<{
     total: semua.length,
     perStatus,
     rataSelisihAbsolut: rata,
-    palingSelisih: [...semua]
-      .filter((p) => p.selisih !== null)
+    // Dijumlahkan di sini, bukan oleh model — model tidak boleh menghitung total
+    // dari daftar yang belum tentu lengkap.
+    totalAnggaran: semua.reduce((jml, p) => jml + p.anggaran, 0),
+    totalRealisasi: semua.reduce((jml, p) => jml + p.realisasi, 0),
+    palingSelisih: [...denganSelisih]
       .sort((a, b) => Math.abs(b.selisih ?? 0) - Math.abs(a.selisih ?? 0))
       .slice(0, 3),
   };
 }
 
-/** Pencarian proyek sederhana: nama, kecamatan, desa, atau slug. */
-export async function cariProyek(kata: string, batas = 3): Promise<RingkasProyek[]> {
+/** Pencarian proyek: nama, slug, kecamatan, desa, kategori, atau kontraktor. */
+export async function cariProyek(kata: string, batas = 5): Promise<RingkasProyek[]> {
   const kunci = kata.trim().toLowerCase();
   if (kunci.length < 3) {
     return [];
@@ -124,15 +163,76 @@ export async function cariProyek(kata: string, batas = 3): Promise<RingkasProyek
     if (nama === kunci) return 0;
     if (nama.startsWith(kunci)) return 1;
     if (nama.includes(kunci)) return 2;
-    if (`${p.kecamatan} ${p.desa}`.toLowerCase().includes(kunci)) return 3;
+    if (p.slug.toLowerCase().includes(kunci)) return 3;
+    if (`${p.kecamatan} ${p.desa}`.toLowerCase().includes(kunci)) return 4;
+    if (p.kontraktor.toLowerCase().includes(kunci)) return 5;
+    if (p.kategori.toLowerCase().includes(kunci)) return 6;
     return 99;
   };
   return semua
     .map((p) => ({ p, s: skor(p) }))
     .filter((x) => x.s < 99)
     .sort((a, b) => a.s - b.s || a.p.nama.localeCompare(b.p.nama, "id"))
-    .slice(0, batas)
+    .slice(0, Math.max(1, Math.min(batas, 10)))
     .map((x) => x.p);
+}
+
+export type Saringan = {
+  status?: string;
+  kecamatan?: string;
+  desa?: string;
+  kategori?: string;
+  kontraktor?: string;
+};
+
+/** Menyaring proyek aktif menurut status/kecamatan/desa/kategori/kontraktor. */
+export async function saringProyek(s: Saringan, batas = 8): Promise<RingkasProyek[]> {
+  const cocok = (nilai: string, kunci: string | undefined): boolean =>
+    kunci === undefined || kunci.trim() === "" || nilai.toLowerCase().includes(kunci.trim().toLowerCase());
+
+  const semua = await ringkasSemuaProyek();
+  return semua
+    .filter(
+      (p) =>
+        cocok(labelStatus(p.status), s.status) &&
+        cocok(p.kecamatan, s.kecamatan) &&
+        cocok(p.desa, s.desa) &&
+        cocok(p.kategori, s.kategori) &&
+        cocok(p.kontraktor, s.kontraktor),
+    )
+    .sort((a, b) => Math.abs(b.selisih ?? 0) - Math.abs(a.selisih ?? 0))
+    .slice(0, Math.max(1, Math.min(batas, 20)));
+}
+
+/** Proyek menurut status pemantauan. */
+export async function proyekBerstatus(statusKunci: string, batas = 8): Promise<RingkasProyek[]> {
+  return saringProyek({ status: statusKunci }, batas);
+}
+
+/** Proyek yang punya tanda pemantauan (mis. indikasi duplikat atau klaim mencurigakan). */
+export async function proyekBertanda(batas = 10): Promise<RingkasProyek[]> {
+  const semua = await ringkasSemuaProyek();
+  return semua.filter((p) => p.tanda.length > 0).slice(0, Math.max(1, Math.min(batas, 20)));
+}
+
+/** Urutan proyek menurut anggaran terbesar atau selisih terbesar. */
+export async function urutkanProyek(urut: "anggaran" | "selisih", batas = 5): Promise<RingkasProyek[]> {
+  const semua = await ringkasSemuaProyek();
+  const jml = Math.max(1, Math.min(batas, 20));
+  return urut === "anggaran"
+    ? [...semua].sort((a, b) => b.anggaran - a.anggaran).slice(0, jml)
+    : [...semua]
+        .filter((p) => p.selisih !== null)
+        .sort((a, b) => Math.abs(b.selisih ?? 0) - Math.abs(a.selisih ?? 0))
+        .slice(0, jml);
+}
+
+/** Detail publik beberapa proyek sekaligus, untuk perbandingan. */
+export async function bandingkanProyek(slug: string[]): Promise<RingkasProyek[]> {
+  const diminta = slug.map((s) => s.trim().toLowerCase()).filter((s) => s !== "");
+  if (diminta.length === 0) return [];
+  const semua = await ringkasSemuaProyek();
+  return semua.filter((p) => diminta.includes(p.slug.toLowerCase())).slice(0, 8);
 }
 
 /** Fakta metodologi yang dipakai jawaban — angka yang BENAR-BENAR diterapkan. */
@@ -154,22 +254,28 @@ export async function proyekTerarsip(): Promise<number> {
   const [b] = await db
     .select({ n: sql<number>`count(*)::int` })
     .from(projects)
-    .where(sql`${projects.archivedAt} is not null`)
-    .orderBy(desc(projects.name));
+    .where(sql`${projects.archivedAt} is not null`);
   return b?.n ?? 0;
 }
 
-void eq;
+/** Baris ringkas untuk konteks model: cukup untuk memilih, tanpa detail panjang. */
+export function barisIndeks(p: RingkasProyek): string {
+  const estimasi = p.estimasiWarga === null ? "belum ada" : `${p.estimasiWarga.toFixed(1)}%`;
+  const selisih = p.selisih === null ? "belum ada" : `${Math.abs(p.selisih).toFixed(1)} poin`;
+  return `- [${p.slug}] ${p.nama} — Kecamatan ${p.kecamatan}, ${p.desa} · ${p.kategori} · resmi ${p.progresResmi}% · warga ${estimasi} · selisih ${selisih} · ${labelStatus(p.status)}`;
+}
 
-/**
- * Proyek menurut status pemantauan — dipakai saat pertanyaan menyebut status
- * ("proyek mana yang anomali?"). Tanpa ini, konteks hanya berisi proyek dengan
- * selisih terbesar, yang belum tentu berstatus yang ditanyakan.
- */
-export async function proyekBerstatus(statusKunci: string, batas = 4): Promise<RingkasProyek[]> {
-  const semua = await ringkasSemuaProyek();
-  return semua
-    .filter((p) => p.status.toLowerCase().includes(statusKunci))
-    .sort((a, b) => Math.abs(b.selisih ?? 0) - Math.abs(a.selisih ?? 0))
-    .slice(0, batas);
+/** Rincian panjang satu proyek: dipakai saat model butuh detail atau membandingkan. */
+export function rincianProyek(p: RingkasProyek): string {
+  const estimasi = p.estimasiWarga === null ? "belum ada" : `${p.estimasiWarga.toFixed(1)}%`;
+  const selisih = p.selisih === null ? "belum ada" : `${Math.abs(p.selisih).toFixed(1)} poin`;
+  return [
+    `[${p.slug}] ${p.nama}`,
+    `  kategori: ${p.kategori} · Kecamatan ${p.kecamatan}, ${p.desa}`,
+    `  anggaran: Rp${p.anggaran.toLocaleString("id-ID")} · realisasi: Rp${p.realisasi.toLocaleString("id-ID")} · sumber dana: ${p.sumberDana}`,
+    `  kontraktor: ${p.kontraktor} · jadwal: ${p.mulai} sampai ${p.selesai}`,
+    `  progres resmi: ${p.progresResmi}% · estimasi warga: ${estimasi} · selisih: ${selisih} · status: ${labelStatus(p.status)}`,
+    `  laporan layak: ${p.jumlahLaporanLayak} dari ${p.jumlahPerangkatLayak} perangkat · tanda: ${p.tanda.length === 0 ? "tidak ada" : p.tanda.join(", ")}`,
+    `  catatan mesin: ${p.penjelasan}`,
+  ].join("\n");
 }

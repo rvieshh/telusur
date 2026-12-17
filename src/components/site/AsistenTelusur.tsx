@@ -4,6 +4,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactEl
 
 import { JawabanAsisten } from "@/components/site/FormatJawaban";
 import {
+  IkonSalin,
+  IkonUlang,
   IkonAsisten,
   IkonBanding,
   IkonInfo,
@@ -37,6 +39,7 @@ type Baris = {
   peran: "pengguna" | "asisten";
   teks: string;
   rujukan?: Rujukan[];
+  sumber?: string;
   galat?: boolean;
 };
 
@@ -55,6 +58,10 @@ export function AsistenTelusur() {
   const [baris, setBaris] = useState<Baris[]>([]);
   const [memuat, setMemuat] = useState(false);
   const [belumAktif, setBelumAktif] = useState(false);
+  /** Kunci baris yang baru saja disalin, untuk umpan balik singkat. */
+  const [tersalin, setTersalin] = useState<number | null>(null);
+  /** Kunci baris yang sedang diminta ulang. */
+  const [menuangUlang, setMenuangUlang] = useState<number | null>(null);
 
   const pemicuRef = useRef<HTMLButtonElement | null>(null);
   const panelRef = useRef<HTMLElement | null>(null);
@@ -65,6 +72,10 @@ export function AsistenTelusur() {
   const dibacaManualRef = useRef(false);
   /** Menandai bahwa fokus harus dikembalikan ke pemicu begitu ia muncul lagi. */
   const kembalikanFokusRef = useRef(false);
+  /** Permintaan yang sedang berjalan; yang lama dibatalkan saat ada yang baru. */
+  const permintaanRef = useRef<AbortController | null>(null);
+  /** Nomor urut permintaan, untuk mengabaikan jawaban yang sudah basi. */
+  const permintaanUrutRef = useRef(0);
 
   // Pemicu baru ada di DOM setelah panel ditutup, jadi `pemicuRef.current` masih
   // null saat tombol tutup ditekan. Karena itu fokus dikembalikan lewat efek ini,
@@ -98,26 +109,56 @@ export function AsistenTelusur() {
     [baris],
   );
 
+  /**
+   * Mengirim pertanyaan. `gantiKunci` dipakai saat "minta ulang": jawaban baru
+   * MENGGANTIKAN jawaban lama di posisi yang sama, sehingga tidak ada pesan
+   * pengguna ganda di percakapan.
+   */
   const tanya = useCallback(
-    async (teksMentah: string) => {
+    async (teksMentah: string, gantiKunci?: number) => {
       const teks = teksMentah.trim();
       if (teks === "" || memuat) return;
 
       const riwayat = riwayatUntukServer();
-      kunciRef.current += 1;
-      const kunciPengguna = kunciRef.current;
-      setBaris((b) => [...b, { kunci: kunciPengguna, peran: "pengguna", teks }]);
+      if (gantiKunci !== undefined) {
+        // Buang jawaban lama dan apa pun sesudahnya sebelum bertanya ulang.
+        setBaris((b) => {
+          const pos = b.findIndex((x) => x.kunci === gantiKunci);
+          return pos === -1 ? b : b.slice(0, pos);
+        });
+        setMenuangUlang(gantiKunci);
+      } else {
+        kunciRef.current += 1;
+        const kunciPengguna = kunciRef.current;
+        setBaris((b) => [...b, { kunci: kunciPengguna, peran: "pengguna", teks }]);
+      }
+
       setPesan("");
       dibacaManualRef.current = false;
       setMemuat(true);
+
+      // Permintaan sebelumnya dibatalkan: jawaban basi tidak boleh menyusup.
+      permintaanRef.current?.abort();
+      const pembatal = new AbortController();
+      permintaanRef.current = pembatal;
+      const id = permintaanUrutRef.current + 1;
+      permintaanUrutRef.current = id;
 
       try {
         const jawab = await fetch("/api/asisten", {
           method: "POST",
           headers: { "content-type": "application/json" },
+          signal: pembatal.signal,
           body: JSON.stringify({ pesan: teks, riwayat }),
         });
-        const isi = (await jawab.json()) as { jawaban?: string; tersedia?: boolean; rujukan?: Rujukan[] };
+        const isi = (await jawab.json()) as {
+          jawaban?: string;
+          tersedia?: boolean;
+          rujukan?: Rujukan[];
+          sumber?: string;
+        };
+        if (id !== permintaanUrutRef.current) return;
+
         const balasan =
           typeof isi.jawaban === "string" && isi.jawaban !== "" ? isi.jawaban : "Asisten tidak memberi jawaban.";
         setBelumAktif(isi.tersedia === false);
@@ -129,10 +170,13 @@ export function AsistenTelusur() {
             peran: "asisten",
             teks: balasan,
             rujukan: isi.rujukan,
+            sumber: isi.sumber,
             galat: jawab.ok === false,
           },
         ]);
-      } catch {
+      } catch (galat) {
+        if (galat instanceof DOMException && galat.name === "AbortError") return;
+        if (id !== permintaanUrutRef.current) return;
         kunciRef.current += 1;
         setBaris((b) => [
           ...b,
@@ -144,10 +188,38 @@ export function AsistenTelusur() {
           },
         ]);
       } finally {
-        setMemuat(false);
+        if (id === permintaanUrutRef.current) {
+          setMemuat(false);
+          setMenuangUlang(null);
+        }
       }
     },
     [memuat, riwayatUntukServer],
+  );
+
+  /** Menyalin jawaban apa adanya (termasuk struktur Markdown-nya). */
+  const salinJawaban = useCallback(async (kunci: number, teks: string) => {
+    try {
+      await navigator.clipboard.writeText(teks);
+      setTersalin(kunci);
+      setTimeout(() => setTersalin((k) => (k === kunci ? null : k)), 1600);
+    } catch {
+      // Clipboard bisa ditolak (izin atau halaman tidak fokus): diam saja,
+      // jangan tampilkan galat yang membingungkan.
+    }
+  }, []);
+
+  /** Menanyakan ulang pertanyaan yang menghasilkan jawaban tertentu. */
+  const ulangJawaban = useCallback(
+    (kunciAsisten: number) => {
+      const pos = baris.findIndex((b) => b.kunci === kunciAsisten);
+      if (pos < 1) return;
+      // Pertanyaan pengguna tepat sebelum jawaban ini.
+      const sebelumnya = baris[pos - 1];
+      if (sebelumnya === undefined || sebelumnya.peran !== "pengguna") return;
+      void tanya(sebelumnya.teks, kunciAsisten);
+    },
+    [baris, tanya],
   );
 
   // Gulir setelah pesan baru, kecuali pengguna sedang membaca bagian atas.
@@ -301,15 +373,40 @@ export function AsistenTelusur() {
                   ) : (
                     <JawabanAsisten teks={b.teks} />
                   )}
-                  {b.rujukan !== undefined && b.rujukan.length > 0 && (
-                    <div className="asisten-rujukan">
-                      {b.rujukan.map((r) => (
-                        <a key={r.slug} href={`/proyek/${r.slug}`}>
-                          {r.nama}
-                        </a>
-                      ))}
+                  {b.galat !== true && (
+                    <div className="asisten-aksi-jawaban">
+                      <button
+                        type="button"
+                        onClick={() => void salinJawaban(b.kunci, b.teks)}
+                        aria-label="Salin jawaban"
+                        title={tersalin === b.kunci ? "Tersalin" : "Salin jawaban"}
+                      >
+                        <IkonSalin />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => ulangJawaban(b.kunci)}
+                        disabled={memuat}
+                        aria-label="Minta jawaban baru"
+                        title="Minta jawaban baru"
+                      >
+                        <IkonUlang />
+                      </button>
+                      {menuangUlang === b.kunci && <span className="asisten-bawah">menyusun ulang…</span>}
+                      {tersalin === b.kunci && <span className="asisten-bawah">tersalin</span>}
                     </div>
                   )}
+                  {(b.rujukan !== undefined && b.rujukan.length > 0) || b.sumber !== undefined ? (
+                    <p className="asisten-sumber">
+                      {b.sumber !== undefined && <span>{b.sumber}</span>}
+                      {b.rujukan !== undefined &&
+                        b.rujukan.map((r) => (
+                          <a key={r.slug} href={`/proyek/${r.slug}`}>
+                            {r.nama === "" ? r.slug : r.nama}
+                          </a>
+                        ))}
+                    </p>
+                  ) : null}
                 </div>
               ),
             )}

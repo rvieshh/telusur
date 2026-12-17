@@ -6745,7 +6745,123 @@ html[data-tema-siap="true"] .menu-bars span {
   overflow-wrap: anywhere;
 }
 .asisten-baris-asisten { align-items: stretch; }
-.asisten-baris-asisten .asisten-format { font-size: 14px; line-height: 1.72; color: var(--color-body); }
+/* Tipografi jawaban: editorial dan rapat, tanpa kartu untuk tiap paragraf. */
+.asisten-format { overflow-wrap: anywhere; font-size: 14px; line-height: 1.72; color: var(--color-body); }
+.asisten-format > :last-child { margin-bottom: 0; }
+.asisten-format > :first-child { margin-top: 0; }
+.asisten-format p { margin: 0 0 10px; }
+.asisten-format h1,
+.asisten-format h2,
+.asisten-format h3,
+.asisten-format h4 {
+  margin: 16px 0 8px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--color-ink);
+}
+.asisten-format h1 { font-size: 17px; }
+.asisten-format h2 { font-size: 16px; }
+.asisten-format h3,
+.asisten-format h4 { font-size: 14.5px; }
+.asisten-format ul,
+.asisten-format ol { margin: 0 0 10px; padding-inline-start: 22px; }
+.asisten-format ul { list-style: disc; }
+.asisten-format ul ul { list-style: circle; }
+.asisten-format ol { list-style: decimal; }
+.asisten-format li { margin: 0 0 5px; }
+.asisten-format li::marker { color: var(--color-muted); }
+.asisten-format li > ul,
+.asisten-format li > ol { margin-top: 5px; margin-bottom: 0; }
+.asisten-format strong { font-weight: 600; color: var(--color-ink); }
+.asisten-format em { font-style: italic; }
+.asisten-format a { color: var(--color-link); text-decoration: underline; text-underline-offset: 2px; }
+.asisten-format a:hover { color: var(--color-ink); }
+.asisten-format a:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; border-radius: 3px; }
+.asisten-format code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--color-surface-hover);
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", monospace;
+  font-size: 0.92em;
+}
+.asisten-format pre {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-control);
+  background: var(--color-canvas);
+  overflow-x: auto;
+}
+.asisten-format pre code { padding: 0; background: none; font-size: 12.5px; }
+.asisten-format blockquote {
+  margin: 0 0 10px;
+  padding: 2px 0 2px 12px;
+  border-inline-start: 2px solid var(--color-hairline);
+  color: var(--color-muted);
+}
+.asisten-format blockquote p { margin: 0 0 6px; }
+.asisten-format hr { margin: 14px 0; border: 0; border-top: 1px solid var(--color-hairline-subtle); }
+
+/* Tabel jawaban: menggulir sendiri di dalam panel, tidak pernah melebarkan
+   halaman. */
+.asisten-tabel-bungkus {
+  margin: 0 0 10px;
+  overflow-x: auto;
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-control);
+  scrollbar-width: thin;
+}
+.asisten-tabel-bungkus::-webkit-scrollbar { height: 8px; }
+.asisten-tabel-bungkus::-webkit-scrollbar-thumb { background: var(--color-hairline); border-radius: 4px; }
+.asisten-tabel-bungkus:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.asisten-format table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.asisten-format th,
+.asisten-format td {
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--color-hairline-subtle);
+  text-align: start;
+  vertical-align: top;
+}
+.asisten-format th { font-weight: 600; color: var(--color-ink); background: var(--color-surface-raised); white-space: nowrap; }
+.asisten-format td { white-space: nowrap; }
+.asisten-format td:first-child { white-space: normal; }
+.asisten-format tbody tr:last-child td { border-bottom: 0; }
+
+/* Baris sumber dan aksi jawaban */
+.asisten-sumber {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-hairline-subtle);
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--color-muted);
+}
+.asisten-sumber a { color: var(--color-link); text-decoration: none; }
+.asisten-sumber a:hover { text-decoration: underline; }
+.asisten-aksi-jawaban { display: flex; gap: 2px; margin-top: 6px; }
+.asisten-aksi-jawaban button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--color-muted);
+  cursor: pointer;
+  transition:
+    color 0.14s ease,
+    background 0.14s ease;
+}
+.asisten-aksi-jawaban button:hover { color: var(--color-ink); background: var(--color-surface-hover); }
+.asisten-aksi-jawaban button:focus-visible { outline: none; color: var(--color-ink); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--color-accent) 60%, transparent); }
+.asisten-aksi-jawaban button:disabled { opacity: 0.45; cursor: default; }
 .asisten-galat {
   margin: 0;
   padding: 10px 12px;
@@ -6756,28 +6872,8 @@ html[data-tema-siap="true"] .menu-bars span {
   line-height: 1.55;
   color: var(--color-ink);
 }
-.asisten-rujukan { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 /* Tautan proyek harus terbaca sebagai tautan, bukan teks biasa: dipakai warna
    aksen yang sama dengan tautan di halaman publik, ditambah panah kecil. */
-.asisten-rujukan a {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
-  border: 1px solid color-mix(in srgb, var(--color-accent) 35%, transparent);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--color-accent) 7%, transparent);
-  font-size: 12px;
-  color: var(--color-accent-text);
-  text-decoration: none;
-  transition:
-    background 0.14s ease,
-    border-color 0.14s ease,
-    color 0.14s ease;
-}
-.asisten-rujukan a::after { content: "\2192"; font-size: 11px; opacity: 0.75; }
-.asisten-rujukan a:hover { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 14%, transparent); color: var(--color-ink); }
-.asisten-rujukan a:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 
 /* Penunjuk jawaban sedang disusun. */
 .asisten-menunggu { display: flex; align-items: center; gap: 4px; margin: 0; padding: 6px 2px; }
