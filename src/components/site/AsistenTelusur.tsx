@@ -4,16 +4,16 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactEl
 
 import { JawabanAsisten } from "@/components/site/FormatJawaban";
 import {
-  IkonSalin,
-  IkonUlang,
   IkonAsisten,
   IkonBanding,
   IkonInfo,
   IkonKamera,
-  IkonKirim,
+  IkonPanahAtas,
   IkonPanahKanan,
   IkonPercakapanBaru,
   IkonPeringatan,
+  IkonSalin,
+  IkonUlang,
   IkonTutup,
 } from "@/components/ui/Ikon";
 
@@ -469,7 +469,7 @@ export function AsistenTelusur() {
                 aria-label="Kirim pertanyaan"
                 title="Kirim"
               >
-                <IkonKirim />
+                <IkonPanahAtas />
               </button>
             </form>
             <p className="asisten-bawah">

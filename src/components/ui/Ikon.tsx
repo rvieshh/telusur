@@ -254,3 +254,13 @@ export function IkonPersen({ ukuran = 17 }: SifatIkon) {
     </svg>
   );
 }
+
+/** Panah ke atas — mengirim pesan dari komposer asisten. */
+export function IkonPanahAtas({ ukuran = 17 }: SifatIkon) {
+  return (
+    <svg viewBox="0 0 24 24" width={ukuran} height={ukuran} {...sifatUmum}>
+      <path d="M12 19.5V5.2" />
+      <path d="M6.2 11l5.8-5.8 5.8 5.8" />
+    </svg>
+  );
+}

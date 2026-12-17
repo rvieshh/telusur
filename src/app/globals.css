@@ -8360,3 +8360,625 @@ html[data-bukti-terbuka="true"] .asisten { display: none; }
     transition: none !important;
   }
 }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Penyempurnaan kontrol formulir menyeluruh (18 Des 2026)
+
+   Bahasa kontrolnya: permukaan isian lembut TANPA garis saat diam, satu radius
+   8px, satu perlakuan fokus (garis aksen tipis + cincin lembut), dan ikon
+   sebagai bagian di dalam wadah kontrol — bukan elemen yang bisa jatuh ke
+   barisnya sendiri.
+
+   Pemakaian kelas umum di bawah DIBATASI pada kelas .bidang / .bidang-cari yang
+   memang dipasang di komponennya masing-masing. ⛔ Tidak ada selektor yang
+   mengenai semua input, table, kartu, dialog, peta, atau template Turnstile.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/* ── Bahasa dasar kontrol isian ─────────────────────────────────────────── */
+
+.bidang {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding-inline: 12px;
+  border-radius: 8px;
+  background: var(--color-surface);
+  transition: background-color 160ms ease-out, box-shadow 160ms ease-out;
+}
+
+.bidang:hover {
+  background: color-mix(in srgb, var(--color-ink) 5%, var(--color-surface));
+}
+
+.bidang:focus-within {
+  background: var(--color-surface);
+  box-shadow: 0 0 0 1.5px var(--color-accent), 0 0 0 4px color-mix(in srgb, var(--color-accent) 16%, transparent);
+}
+
+.bidang > input,
+.bidang > textarea {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 15px;
+  outline: none;
+  padding: 0;
+}
+
+.bidang > input::placeholder,
+.bidang > textarea::placeholder {
+  color: var(--color-muted);
+}
+
+/* Ikon dan tombol di dalam kontrol: satu baris, tak pernah jadi baris sendiri. */
+.bidang-ikon {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  color: var(--color-muted);
+}
+
+.bidang-aksi {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+  transition: color 160ms ease-out, background-color 160ms ease-out;
+}
+
+.bidang-aksi:hover {
+  color: var(--color-ink);
+  background: color-mix(in srgb, var(--color-ink) 8%, transparent);
+}
+
+.bidang-aksi:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+/* ── Kotak cari proyek di halaman lapor ─────────────────────────────────── */
+
+.lapor .lapor-cari {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 46px;
+  padding-inline: 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--color-surface);
+  transition: background-color 160ms ease-out, box-shadow 160ms ease-out;
+}
+
+.lapor .lapor-cari:hover {
+  background: color-mix(in srgb, var(--color-ink) 5%, var(--color-surface));
+}
+
+.lapor .lapor-cari.is-terbuka,
+.lapor .lapor-cari:focus-within {
+  background: var(--color-surface);
+  box-shadow: 0 0 0 1.5px var(--color-accent), 0 0 0 4px color-mix(in srgb, var(--color-accent) 16%, transparent);
+}
+
+.lapor .lapor-cari input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 15px;
+  outline: none;
+}
+
+.lapor .lapor-cari input::placeholder {
+  color: var(--color-muted);
+}
+
+.lapor .lapor-cari input::-webkit-search-cancel-button {
+  display: none;
+}
+
+/* ⛔ Ikon ditahan di dalam baris flex; kalau ia jadi elemen sebaris biasa, ia
+   jatuh ke barisnya sendiri di atas input — bug yang pernah terukur di sini. */
+.lapor .lapor-cari-ikon {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  color: var(--color-muted);
+}
+
+.lapor .lapor-cari.is-terbuka .lapor-cari-ikon,
+.lapor .lapor-cari:focus-within .lapor-cari-ikon {
+  color: var(--color-accent-text);
+}
+
+.lapor .lapor-cari-aksi {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+  transition: color 160ms ease-out, background-color 160ms ease-out;
+}
+
+.lapor .lapor-cari-aksi:hover {
+  color: var(--color-ink);
+  background: color-mix(in srgb, var(--color-ink) 8%, transparent);
+}
+
+.lapor .lapor-cari-aksi:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+.lapor .lapor-cari-panah {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  margin-inline-start: 2px;
+  border-right: 1.6px solid currentColor;
+  border-bottom: 1.6px solid currentColor;
+  color: var(--color-muted);
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform 180ms ease-out;
+}
+
+.lapor .lapor-cari-panah.is-terbuka {
+  transform: rotate(-135deg) translateY(-2px);
+}
+
+/* ── Daftar hasil: satu kolom daftar, bukan kumpulan kartu ──────────────── */
+
+.lapor .lapor-hasil-wadah {
+  margin-top: 8px;
+  border: 1px solid var(--color-hairline);
+  border-radius: 10px;
+  background: var(--color-surface-raised, var(--color-surface));
+  box-shadow: 0 10px 24px rgb(0 0 0 / 0.22);
+  overflow: hidden;
+}
+
+.lapor .lapor-hasil-hitung {
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--color-hairline);
+  font-size: 12.5px;
+  color: var(--color-muted);
+}
+
+.lapor .lapor-hasil {
+  max-height: min(340px, 42vh);
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.lapor .lapor-hasil li {
+  border-radius: 8px;
+}
+
+.lapor .lapor-hasil li.is-sorot {
+  background: color-mix(in srgb, var(--color-ink) 7%, transparent);
+}
+
+.lapor .lapor-hasil-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 14px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  text-align: start;
+  cursor: pointer;
+}
+
+.lapor .lapor-hasil-teks {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.lapor .lapor-hasil-nama {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+}
+
+.lapor .lapor-hasil-meta {
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--color-muted);
+  overflow-wrap: anywhere;
+}
+
+/* Status pemantauan: blok tersendiri, tak pernah menempel nama atau lokasi. */
+.lapor .lapor-hasil-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  margin-top: 1px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-ink) 6%, transparent);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.lapor .lapor-hasil-kosong {
+  padding: 18px 14px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--color-muted);
+}
+
+/* ── Kartu proyek terpilih ──────────────────────────────────────────────── */
+
+.lapor .lapor-proyek-terpilih {
+  padding: 18px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--color-surface);
+}
+
+.lapor .lapor-proyek-kepala {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.lapor .lapor-proyek-identitas {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.lapor .lapor-proyek-nama {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+}
+
+.lapor .lapor-proyek-meta {
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
+.lapor .lapor-ganti {
+  flex: 0 0 auto;
+  padding: 6px 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-accent-text);
+  font-size: 13.5px;
+  cursor: pointer;
+  transition: color 160ms ease-out;
+}
+
+.lapor .lapor-ganti:hover {
+  color: var(--color-ink);
+}
+
+.lapor .lapor-ganti:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* Angka proyek: dipisah jarak, bukan garis kotak per nilai. */
+.lapor .lapor-proyek-angka {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin: 18px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-hairline);
+}
+
+.lapor .lapor-proyek-angka > div {
+  display: grid;
+  gap: 3px;
+}
+
+.lapor .lapor-proyek-angka dt {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+.lapor .lapor-proyek-angka dd {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+@media (max-width: 700px) {
+  .lapor .lapor-proyek-angka {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  /* Di layar sempit status pindah ke baris sendiri di bawah lokasi, dengan
+     susunan yang tetap sama di setiap baris hasil. */
+  .lapor .lapor-hasil-item {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 7px;
+  }
+
+  .lapor .lapor-hasil-status {
+    justify-self: start;
+  }
+}
+
+/* ── Kontrol lain: pencarian global, penjelajah proyek, admin, lapor ─────── */
+
+/* Pemicu pencarian global di header. */
+.search-trigger {
+  border: 0;
+  background: var(--color-surface);
+  box-shadow: none;
+  transition: background-color 160ms ease-out, box-shadow 160ms ease-out;
+}
+
+.search-trigger:hover {
+  background: color-mix(in srgb, var(--color-ink) 6%, var(--color-surface));
+}
+
+.search-trigger:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 1.5px var(--color-accent), 0 0 0 4px color-mix(in srgb, var(--color-accent) 16%, transparent);
+}
+
+/* Kotak cari di bilah saring penjelajah proyek: ikon di dalam kontrol. */
+.filter-search {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding-inline: 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--color-surface);
+  transition: background-color 160ms ease-out, box-shadow 160ms ease-out;
+}
+
+.filter-search:hover {
+  background: color-mix(in srgb, var(--color-ink) 5%, var(--color-surface));
+}
+
+.filter-search:focus-within {
+  background: var(--color-surface);
+  box-shadow: 0 0 0 1.5px var(--color-accent), 0 0 0 4px color-mix(in srgb, var(--color-accent) 16%, transparent);
+}
+
+.filter-search > svg {
+  flex: 0 0 auto;
+  color: var(--color-muted);
+}
+
+.filter-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--color-ink);
+  outline: none;
+}
+
+.filter-search input::placeholder {
+  color: var(--color-muted);
+}
+
+/* Pemicu saringan (bukan <select> bawaan) — bahasa yang sama. */
+.filter-selects button,
+.filter-selects summary {
+  border: 0;
+  background: var(--color-surface);
+  transition: background-color 160ms ease-out, box-shadow 160ms ease-out;
+}
+
+.filter-selects button:hover,
+.filter-selects summary:hover {
+  background: color-mix(in srgb, var(--color-ink) 6%, var(--color-surface));
+}
+
+.filter-selects button:focus-visible,
+.filter-selects summary:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 1.5px var(--color-accent);
+}
+
+/* Isian panel admin (termasuk halaman masuk). Ikon mata tetap di dalam kontrol. */
+.admin-bidang input,
+.admin-bidang textarea,
+.admin-bidang select {
+  border: 0;
+  background: var(--color-surface);
+  box-shadow: none;
+  transition: background-color 160ms ease-out, box-shadow 160ms ease-out;
+}
+
+.admin-bidang input:hover,
+.admin-bidang textarea:hover {
+  background: color-mix(in srgb, var(--color-ink) 5%, var(--color-surface));
+}
+
+.admin-bidang input:focus-visible,
+.admin-bidang textarea:focus-visible,
+.admin-bidang select:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 1.5px var(--color-accent), 0 0 0 4px color-mix(in srgb, var(--color-accent) 16%, transparent);
+}
+
+/* Isian di halaman lapor: nama pelapor, catatan, dan angka progress. */
+.lapor .lapor-nama input,
+.lapor .lapor-catatan textarea {
+  border: 0;
+  border-radius: 8px;
+  background: var(--color-surface);
+  transition: background-color 160ms ease-out, box-shadow 160ms ease-out;
+}
+
+.lapor .lapor-nama input:hover,
+.lapor .lapor-catatan textarea:hover {
+  background: color-mix(in srgb, var(--color-ink) 5%, var(--color-surface));
+}
+
+.lapor .lapor-nama input:focus-visible,
+.lapor .lapor-catatan textarea:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 1.5px var(--color-accent), 0 0 0 4px color-mix(in srgb, var(--color-accent) 16%, transparent);
+}
+
+.lapor .lapor-nama input:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.lapor .lapor-progress-kotak {
+  border: 0;
+}
+
+.lapor .lapor-progress-kotak:focus-within {
+  outline: none;
+  box-shadow: 0 0 0 1.5px var(--color-accent), 0 0 0 4px color-mix(in srgb, var(--color-accent) 16%, transparent);
+}
+
+/* Catatan: tinggi mengikuti isi dalam batas wajar. */
+.lapor .lapor-catatan textarea {
+  max-height: 260px;
+  resize: vertical;
+}
+
+/* Peringatan galat tetap terlihat sebagai peringatan, bukan garis merah di
+   dalam kontrol: cincin aksen yang sama tidak dipakai ulang di sini. */
+.lapor .lapor-galat {
+  color: var(--color-status-anomali, #ff6b6b);
+}
+
+/* ── Komposer Asisten: satu wadah, bukan kotak di dalam kotak ───────────── */
+
+.asisten-kotak {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 6px 6px 6px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--color-surface);
+  transition: background-color 160ms ease-out, box-shadow 160ms ease-out;
+}
+
+.asisten-kotak:hover {
+  background: color-mix(in srgb, var(--color-ink) 5%, var(--color-surface));
+}
+
+.asisten-kotak:focus-within {
+  background: var(--color-surface);
+  box-shadow: 0 0 0 1.5px var(--color-accent), 0 0 0 4px color-mix(in srgb, var(--color-accent) 16%, transparent);
+}
+
+.asisten-kotak textarea {
+  flex: 1;
+  min-width: 0;
+  max-height: 132px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 14.5px;
+  line-height: 1.55;
+  outline: none;
+  resize: none;
+  padding: 8px 0;
+}
+
+.asisten-kotak textarea::placeholder {
+  color: var(--color-muted);
+}
+
+/* Tombol kirim: di dalam komposer, rata bawah kanan, tanpa garis sendiri. */
+.asisten-kirim {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  margin-bottom: 2px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--color-accent);
+  color: var(--color-accent-contrast, #03080a);
+  cursor: pointer;
+  transition: background-color 160ms ease-out, opacity 160ms ease-out, transform 140ms ease-out;
+}
+
+.asisten-kirim:hover:not(:disabled) {
+  background: var(--color-accent-hover, var(--color-accent));
+  transform: translateY(-1px);
+}
+
+.asisten-kirim:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.asisten-kirim:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bidang,
+  .bidang-aksi,
+  .lapor .lapor-cari,
+  .lapor .lapor-cari-aksi,
+  .lapor .lapor-cari-panah,
+  .lapor .lapor-nama input,
+  .lapor .lapor-catatan textarea,
+  .search-trigger,
+  .filter-search,
+  .admin-bidang input,
+  .admin-bidang textarea,
+  .admin-bidang select,
+  .asisten-kotak,
+  .asisten-kirim {
+    transition: none !important;
+    animation: none !important;
+  }
+}
