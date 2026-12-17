@@ -6216,58 +6216,121 @@ html[data-tema-siap="true"] .menu-bars span {
 .admin-aksi-cepat { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
 
 /* Halaman masuk */
-.admin-masuk { display: grid; place-items: center; min-height: 100vh; padding: 24px; }
-.admin-masuk-kotak {
-  width: min(420px, 100%);
-  padding: 28px;
-  border: 1px solid var(--color-hairline);
-  border-radius: var(--radius-panel);
-  background: var(--color-surface);
+/* Halaman masuk administrator: formulir berdiri langsung di atas latar halaman,
+   tanpa kartu. Semua gaya di bawah ini dilingkupi `.admin-masuk` supaya dasbor
+   admin tidak ikut berubah. */
+.admin-masuk {
+  display: grid;
+  place-items: center;
+  /* `safe center` bercabang ke rata-atas ketika isinya tidak muat — inilah yang
+     menjaga formulir tetap terjangkau saat papan tik ponsel menyusutkan layar.
+     `svh` dipakai lebih dulu agar tinggi tidak mengikuti bilah alamat yang
+     muncul-hilang; `vh` tetap ada sebagai cadangan peramban lama. */
+  align-content: safe center;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 32px 20px calc(32px + env(safe-area-inset-bottom));
 }
-.admin-masuk-merek {
-  margin: 0 0 18px;
+.admin-masuk-isi { width: min(384px, 100%); }
+.admin-masuk-merek { display: flex; align-items: center; gap: 9px; margin: 0 0 26px; }
+.admin-masuk-merek-nama {
   font-family: var(--font-display);
   font-size: 15px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  color: var(--color-accent-text);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--color-ink);
 }
 .admin-masuk h1 {
   margin: 0 0 8px;
   font-family: var(--font-display);
-  font-size: 22px;
-  font-weight: 700;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   color: var(--color-ink);
 }
-.admin-masuk-lede { margin: 0 0 20px; font-size: 14px; line-height: 1.6; color: var(--color-muted); }
-.admin-masuk-form { display: grid; gap: 14px; }
-.admin-sandi { position: relative; display: block; }
-.admin-sandi input { width: 100%; }
-.admin-sandi-tombol {
-  position: absolute;
-  inset-inline-end: 4px;
-  top: 4px;
-  padding: 5px 9px;
+.admin-masuk-lede { margin: 0 0 26px; font-size: 14px; line-height: 1.6; color: var(--color-muted); }
+.admin-masuk-form { display: grid; gap: 16px; }
+
+/* Bidang formulir masuk. Tinggi kendali diseragamkan 45px supaya nyaman disentuh
+   di ponsel dan sejajar dengan tombol masuk. */
+.admin-masuk .admin-bidang { gap: 7px; font-size: 13px; }
+.admin-masuk .admin-bidang > label { font-weight: 500; color: var(--color-body); }
+.admin-masuk .admin-bidang input {
+  height: 45px;
+  padding: 0 13px;
   border: 1px solid var(--color-control-border);
   border-radius: var(--radius-control);
-  background: transparent;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: 14px;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.admin-masuk .admin-bidang input:hover { border-color: var(--color-muted); }
+.admin-masuk .admin-bidang input:focus-visible {
+  outline: none;
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 22%, transparent);
+}
+.admin-masuk .admin-bidang input[aria-invalid="true"] { border-color: var(--color-status-anomali); }
+.admin-masuk .admin-bidang input[aria-invalid="true"]:focus-visible {
+  border-color: var(--color-status-anomali);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-status-anomali) 20%, transparent);
+}
+
+/* Tombol lihat-sandi: di dalam kendali, tanpa bingkai dan tanpa latar sendiri.
+   Lebarnya 44px sehingga area sentuhnya tetap memadai, dan karena diposisikan
+   absolut ia tidak menggeser tata letak saat ikonnya berganti. */
+.admin-sandi { position: relative; display: block; }
+.admin-sandi input { width: 100%; padding-inline-end: 46px; }
+.admin-sandi-tombol {
+  position: absolute;
+  inset-inline-end: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 45px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
   color: var(--color-muted);
-  font-size: 12px;
   cursor: pointer;
+  transition: color 0.15s ease;
+}
+.admin-sandi-tombol:hover { color: var(--color-ink); }
+.admin-sandi-tombol:focus-visible {
+  outline: none;
+  color: var(--color-ink);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--color-accent) 60%, transparent);
 }
 .admin-galat {
   margin: 0;
   padding: 10px 12px;
-  border: 1px solid var(--color-status-anomali);
+  border: 1px solid color-mix(in srgb, var(--color-status-anomali) 55%, transparent);
   border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--color-status-anomali) 8%, transparent);
   font-size: 13px;
-  line-height: 1.6;
+  line-height: 1.55;
   color: var(--color-ink);
 }
-.admin-tombol-masuk { width: 100%; }
-.admin-masuk-kaki { margin: 20px 0 0; font-size: 13px; }
-.admin-masuk-kaki a { color: var(--color-muted); text-decoration: none; }
+.admin-tombol-masuk { width: 100%; height: 45px; font-weight: 500; }
+.admin-masuk-kaki { margin: 22px 0 0; font-size: 13px; }
+.admin-masuk-kaki a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-muted);
+  text-decoration: none;
+}
 .admin-masuk-kaki a:hover { color: var(--color-accent-text); }
+.admin-masuk-kaki a:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
 
 /* Responsif: sidebar menjadi laci */
 @media (max-width: 900px) {

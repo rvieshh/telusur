@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useFormStatus } from "react-dom";
 
 import { masukAction } from "@/app/admin/login/actions";
+import { IkonMata, IkonMataTertutup } from "@/components/ui/Ikon";
 
 /**
  * Formulir masuk administrator.
@@ -11,10 +12,16 @@ import { masukAction } from "@/app/admin/login/actions";
  * Bidikan yang ditampilkan hanyalah bantuan tulis: keputusan masuk sepenuhnya
  * di server. Pesan galat dari server ditampilkan apa adanya, dan pesannya sama
  * untuk email yang terdaftar maupun yang tidak.
+ *
+ * Label dipisah dari kendalinya (`htmlFor` + `id`) dan tidak membungkus keduanya:
+ * tombol lihat-sandi berada di dalam pembungkus kendali, dan kendali interaktif
+ * di dalam label membuat satu klik bisa memicu dua aksi sekaligus.
  */
 export function LoginForm({ pesanAwal }: { pesanAwal: string | null }) {
   const [pesan, setPesan] = useState<string | null>(pesanAwal);
   const [lihatSandi, setLihatSandi] = useState(false);
+
+  const adaGalat = pesan !== null;
 
   return (
     <form
@@ -26,37 +33,47 @@ export function LoginForm({ pesanAwal }: { pesanAwal: string | null }) {
         }
       }}
     >
-      <label className="admin-bidang">
-        <span>Email</span>
+      <div className="admin-bidang">
+        <label htmlFor="email-admin">Email</label>
         <input
+          id="email-admin"
           type="email"
           name="email"
           autoComplete="username"
+          inputMode="email"
+          autoCapitalize="none"
+          spellCheck={false}
+          enterKeyHint="next"
           required
-          aria-describedby={pesan !== null ? "galat-masuk" : undefined}
+          aria-invalid={adaGalat || undefined}
+          aria-describedby={adaGalat ? "galat-masuk" : undefined}
         />
-      </label>
+      </div>
 
-      <label className="admin-bidang">
-        <span>Kata sandi</span>
+      <div className="admin-bidang">
+        <label htmlFor="sandi-admin">Kata sandi</label>
         <span className="admin-sandi">
           <input
+            id="sandi-admin"
             type={lihatSandi ? "text" : "password"}
             name="sandi"
             autoComplete="current-password"
+            enterKeyHint="go"
             required
-            aria-describedby={pesan !== null ? "galat-masuk" : undefined}
+            aria-invalid={adaGalat || undefined}
+            aria-describedby={adaGalat ? "galat-masuk" : undefined}
           />
           <button
             type="button"
             className="admin-sandi-tombol"
             onClick={() => setLihatSandi((v) => !v)}
+            aria-label={lihatSandi ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
             aria-pressed={lihatSandi}
           >
-            {lihatSandi ? "Sembunyikan" : "Lihat"}
+            {lihatSandi ? <IkonMataTertutup /> : <IkonMata />}
           </button>
         </span>
-      </label>
+      </div>
 
       {pesan !== null && (
         <p className="admin-galat" id="galat-masuk" role="alert">
@@ -73,7 +90,12 @@ export function LoginForm({ pesanAwal }: { pesanAwal: string | null }) {
 function TombolMasuk() {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" className="btn btn-primary admin-tombol-masuk" disabled={pending}>
+    <button
+      type="submit"
+      className="btn btn-primary admin-tombol-masuk"
+      disabled={pending}
+      aria-busy={pending}
+    >
       {pending ? "Memeriksa..." : "Masuk"}
     </button>
   );
