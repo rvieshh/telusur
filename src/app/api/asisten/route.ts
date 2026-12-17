@@ -31,7 +31,7 @@ const PANJANG_ISI_RIWAYAT_MAKS = 800;
 const BATAS_PER_MENIT = 10;
 const JENDELA_MS = 60_000;
 const BATAS_WAKTU_TOTAL_MS = 45_000;
-const PANJANG_JAWABAN_MAKS = 2_400;
+const PANJANG_JAWABAN_MAKS = 4_000;
 const RONDE_ALAT_MAKS = 3;
 const PANJANG_HASIL_ALAT_MAKS = 2_000;
 
@@ -95,7 +95,27 @@ CARA MENJAWAB (harus Markdown yang sah):
 - Tautan proyek ditulis sebagai tautan Markdown sebaris memakai slug dari indeks, misalnya [Nama Proyek](/proyek/slug-nya). Jangan mengarang slug.
 - Jangan mengulang informasi yang sama dalam dua format berbeda. Tanpa emoji.
 - Panjang menyesuaikan pertanyaan: pertanyaan singkat dijawab singkat; yang meminta penjelasan boleh lebih panjang.
+- Kalau mencantumkan LEBIH DARI 8 PROYEK: pakai tabel dengan kolom penting saja (nama, kecamatan, progres resmi, estimasi warga, selisih, status) supaya tabelnya tidak terpotong, dan tulis ringkasan status sebagai daftar butir ("- Wajar: 7 proyek"). Jangan mengulang daftar yang sama dua kali.
 - Jangan pernah menyebut nama model, penyedia AI, atau rincian teknis internal.`;
+
+/**
+ * Memotong jawaban pada batas BARIS, bukan pada karakter ke-N.
+ *
+ * Memotong di tengah baris merusak tabel Markdown: baris terakhir kehilangan
+ * kolom, dan baris sesudahnya (mis. keterangan sumber) menempel pada sel yang
+ * rusak. Kalau memang harus dipotong, potong di akhir baris dan beri keterangan.
+ */
+function potongPadaBaris(teks: string, maks: number): string {
+  const baris = teks.split("\n");
+  const keluar: string[] = [];
+  let panjang = 0;
+  for (const b of baris) {
+    if (panjang + b.length + 1 > maks) break;
+    keluar.push(b);
+    panjang += b.length + 1;
+  }
+  return keluar.join("\n").trimEnd();
+}
 
 function pesanGagalProvider(status: number): string {
   if (status === 429) return "Asisten sedang sibuk. Coba lagi sebentar lagi.";
@@ -118,7 +138,10 @@ async function panggilProvider(
     body: JSON.stringify({
       model,
       temperature: 0.2,
-      max_tokens: 900,
+      // 900 token tidak cukup untuk tabel perbandingan yang panjang: jawaban
+      // terpotong di tengah tabel dan barisnya jadi rusak. 2000 masih terbatas
+      // tetapi cukup untuk tabel 18 baris.
+      max_tokens: 2000,
       messages: pesan,
       tools: DAFTAR_ALAT,
       tool_choice: "auto",
@@ -288,7 +311,11 @@ ${FAKTA_METODOLOGI.map((f) => `- ${f}`).join("\n")}`,
       jawaban = penutup.teks;
     }
 
-    const teks = jawaban.trim().slice(0, PANJANG_JAWABAN_MAKS);
+    const utuh = jawaban.trim();
+    const teks =
+      utuh.length <= PANJANG_JAWABAN_MAKS
+        ? utuh
+        : `${potongPadaBaris(utuh, PANJANG_JAWABAN_MAKS)}\n\n_(Jawaban dipotong karena terlalu panjang — tanyakan lebih spesifik untuk bagian lain.)_`;
     if (teks === "") {
       return NextResponse.json(
         { tersedia: true, jawaban: "Asisten tidak memberi jawaban. Coba tanyakan dengan cara lain." },
