@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
@@ -30,10 +31,16 @@ import { bukaLapisan } from "@/components/ui/overlayHistory";
  * angka tetap (dulu 100px) akan salah: jangkar jadi tertutup header, dan
  * potongan lengket berhenti di tempat yang keliru.
  */
+/*
+ * ⛔ Bagian ini HANYA ada di beranda, jadi tautannya wajib berbentuk "/#bagian",
+ * bukan "#bagian". Header dipasang di semua halaman: dengan fragmen lokal,
+ * tautan ini mati di halaman lapor, detail proyek, /proyek, dan /metodologi —
+ * diklik pun tidak terjadi apa pun.
+ */
 const NAV_ITEMS: { href: string; label: string }[] = [
-  { href: "#peta", label: "Peta Proyek" },
-  { href: "#ringkasan", label: "Ringkasan" },
-  { href: "#cara-kerja", label: "Cara Kerja" },
+  { href: "/#peta", label: "Peta Proyek" },
+  { href: "/#ringkasan", label: "Ringkasan" },
+  { href: "/#cara-kerja", label: "Cara Kerja" },
   { href: "/proyek", label: "Jelajahi Proyek" },
   { href: "/metodologi", label: "Metodologi" },
 ];
@@ -151,10 +158,10 @@ export function SiteHeader() {
        ditutupi — jadi komponennya tidak perlu tahu tinggi header. */
     <header className="site-header" data-sticky-overlay>
       <div className="shell site-header-inner">
-        <a href="#atas" className="brand brand-group" aria-label="Telusur, ke atas halaman">
+        <Link href="/" className="brand brand-group" aria-label="Telusur, ke beranda">
           <LogoMark />
           <span className="brand-name">Telusur</span>
-        </a>
+        </Link>
 
         <div className="header-actions">
           {/* Pemicu pencarian: di layar lebar berbentuk kolom kecil berisi
@@ -169,9 +176,9 @@ export function SiteHeader() {
             ))}
           </nav>
 
-          <a href="#peta" className="btn btn-primary header-cta">
+          <Link href="/#peta" className="btn btn-primary header-cta">
             Jelajahi Peta
-          </a>
+          </Link>
 
           {/* Anak terakhir kelompok kanan: dialah yang paling kanan. */}
           <button
@@ -209,9 +216,9 @@ export function SiteHeader() {
               {item.label}
             </a>
           ))}
-          <a href="#peta" className="btn btn-primary mobile-menu-cta" onClick={() => setMenuOpen(false)}>
+          <Link href="/#peta" className="btn btn-primary mobile-menu-cta" onClick={() => setMenuOpen(false)}>
             Jelajahi Peta
-          </a>
+          </Link>
         </nav>
       )}
     </header>
@@ -219,10 +226,13 @@ export function SiteHeader() {
 }
 
 function NavLink({ href, children }: { href: string; children: ReactNode }) {
+  // <Link> milik next/link, bukan <a>: Next menolak elemen <a> untuk navigasi ke
+  // rute internal (aturan no-html-link-for-pages) dan memakainya membuat
+  // perpindahan halaman menjadi navigasi sisi klien.
   return (
-    <a href={href} className="nav-link">
+    <Link href={href} className="nav-link">
       {children}
-    </a>
+    </Link>
   );
 }
 

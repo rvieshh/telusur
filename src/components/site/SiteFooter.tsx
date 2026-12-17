@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { LogoMark } from "@/components/site/SiteHeader";
 import { ThemeToggle } from "@/components/site/ThemeToggle";
 
@@ -16,15 +17,22 @@ import { ThemeToggle } from "@/components/site/ThemeToggle";
  * Pengalih tema di sini memakai komponen yang sama dengan header, jadi
  * keadaannya satu: mengubah dari footer ikut mengubah header.
  */
+/*
+ * ⛔ Enam dari delapan tautan di bawah menunjuk bagian yang HANYA ada di beranda,
+ * jadi wajib berbentuk "/#bagian". Footer dipasang di semua halaman: dengan
+ * fragmen lokal, semua tautan itu mati di halaman lapor, detail proyek, /proyek,
+ * dan /metodologi — diklik pun tidak terjadi apa pun. Hanya /metodologi dan
+ * /proyek yang memang halaman tersendiri.
+ */
 const JELAJAHI: { href: string; label: string }[] = [
-  { href: "#peta", label: "Peta proyek" },
-  { href: "#ringkasan", label: "Ringkasan" },
-  { href: "#cara-kerja", label: "Cara kerja" },
-  { href: "#transparansi", label: "Transparansi" },
+  { href: "/#peta", label: "Peta proyek" },
+  { href: "/#ringkasan", label: "Ringkasan" },
+  { href: "/#cara-kerja", label: "Cara kerja" },
+  { href: "/#transparansi", label: "Transparansi" },
   { href: "/metodologi", label: "Metodologi" },
   { href: "/proyek", label: "Jelajahi Proyek" },
-  { href: "#batasan", label: "Batasan sistem" },
-  { href: "#sumber-data", label: "Sumber data" },
+  { href: "/#batasan", label: "Batasan sistem" },
+  { href: "/#sumber-data", label: "Sumber data" },
 ];
 
 export function SiteFooter() {
@@ -32,10 +40,10 @@ export function SiteFooter() {
     <footer className="site-footer">
       <div className="layout footer-atas">
         <div className="footer-merek">
-          <a href="#atas" className="brand" aria-label="Telusur, ke atas halaman">
+          <Link href="/" className="brand" aria-label="Telusur, ke beranda">
             <LogoMark />
             <span className="brand-name">Telusur</span>
-          </a>
+          </Link>
           <p className="footer-teks">
             Mendorong transparansi pembangunan melalui data publik dan bukti lapangan warga.
           </p>
@@ -49,7 +57,7 @@ export function SiteFooter() {
           <ul className="footer-daftar">
             {JELAJAHI.map((item) => (
               <li key={item.href}>
-                <a href={item.href}>{item.label}</a>
+                <Link href={item.href}>{item.label}</Link>
               </li>
             ))}
           </ul>
@@ -71,8 +79,8 @@ export function SiteFooter() {
         <p className="footer-pengungkapan">
           Angka di halaman ini adalah indikator pemantauan, bukan kesimpulan hukum, dan tidak ada
           proyek pemerintah yang asli di dalamnya. Foto bukti tidak membuktikan keaslian lokasi atau
-          waktu. Rinciannya ada di <a href="#batasan">batasan sistem</a> dan{" "}
-          <a href="#metodologi">metodologi</a>.
+          waktu. Rinciannya ada di <Link href="/#batasan">batasan sistem</Link> dan{" "}
+          <Link href="/#metodologi">metodologi</Link>.
         </p>
       </div>
     </footer>
