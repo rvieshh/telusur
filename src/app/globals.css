@@ -6605,6 +6605,25 @@ html[data-tema-siap="true"] .menu-bars span {
 .asisten-isi { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; }
 .asisten-gelembung { max-width: 92%; padding: 10px 12px; border-radius: var(--radius-control); font-size: 14px; line-height: 1.65; }
 .asisten-gelembung p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Jawaban asisten memakai penanda Markdown sederhana; dirender oleh
+   FormatJawaban.tsx sebagai elemen (bukan HTML mentah). */
+.asisten-format { overflow-wrap: anywhere; }
+.asisten-format > :last-child { margin-bottom: 0; }
+.asisten-format p { margin: 0 0 8px; white-space: normal; }
+.asisten-format ul,
+.asisten-format ol { margin: 0 0 8px; padding-inline-start: 20px; }
+.asisten-format li { margin: 0 0 4px; }
+.asisten-format li:last-child { margin-bottom: 0; }
+.asisten-format strong { font-weight: 600; color: var(--color-ink); }
+.asisten-format em { font-style: italic; }
+.asisten-format code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--color-surface-hover);
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", monospace;
+  font-size: 0.92em;
+}
 .asisten-asisten { align-self: flex-start; background: var(--color-surface-raised); color: var(--color-body); }
 .asisten-pengguna { align-self: flex-end; background: var(--color-accent); color: var(--color-accent-ink); }
 .asisten-gelembung.is-galat { border: 1px solid var(--color-status-anomali); }

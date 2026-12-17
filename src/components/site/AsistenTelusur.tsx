@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { JawabanAsisten } from "@/components/site/FormatJawaban";
+
 /**
  * Asisten Telusur — panel percakapan ringkas.
  *
@@ -113,7 +115,7 @@ export function AsistenTelusur() {
           <div className="asisten-isi">
             {gelembung.map((g, i) => (
               <div key={i} className={`asisten-gelembung asisten-${g.peran}${g.galat === true ? " is-galat" : ""}`}>
-                <p>{g.teks}</p>
+                <JawabanAsisten teks={g.teks} />
                 {g.rujukan !== undefined && g.rujukan.length > 0 && (
                   <p className="asisten-rujukan">
                     {g.rujukan.map((r) => (
