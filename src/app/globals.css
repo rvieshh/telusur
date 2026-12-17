@@ -6823,9 +6823,19 @@ html[data-tema-siap="true"] .menu-bars span {
   text-align: start;
   vertical-align: top;
 }
-.asisten-format th { font-weight: 600; color: var(--color-ink); background: var(--color-surface-raised); white-space: nowrap; }
-.asisten-format td { white-space: nowrap; }
-.asisten-format td:first-child { white-space: normal; }
+/* Sel dibiarkan membungkus: memaksa `nowrap` membuat tabel perbandingan selalu
+   lebih lebar dari panel sehingga isinya terpotong tanpa disadari. Wadah gulir
+   tetap ada untuk tabel yang benar-benar lebar. */
+.asisten-format th {
+  font-weight: 600;
+  color: var(--color-ink);
+  background: var(--color-surface-raised);
+  white-space: normal;
+  min-width: 72px;
+}
+.asisten-format td { white-space: normal; }
+.asisten-format th:first-child,
+.asisten-format td:first-child { min-width: 120px; }
 .asisten-format tbody tr:last-child td { border-bottom: 0; }
 
 /* Baris sumber dan aksi jawaban */
