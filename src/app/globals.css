@@ -4901,6 +4901,26 @@ html[data-tema-siap="true"] .menu-bars span {
 }
 .proyek-header,
 .proyek-isi,
+/* Wadah halaman detail proyek.
+ *
+ * ⛔ JANGAN memisahkan salah satu selektor dari daftar ini. Aturan ini sempat
+ * terhapus tidak sengaja: satu baris `.proyek-ajakan {` ikut terbuang bersama
+ * aturan lain, padahal selektornya satu daftar dengan `.proyek-header` dan
+ * `.proyek-isi`. Akibatnya seluruh isi halaman kehilangan batas lebar, jarak
+ * tepi, dan penengahan — konten menempel ke tepi viewport.
+ *
+ * `--layout-gutter` inilah yang memberi jarak tepi yang terlihat; `--layout-max`
+ * (1920px) baru berpengaruh di layar sangat lebar.
+ */
+.proyek-header,
+.proyek-isi,
+.proyek-ajakan {
+  width: 100%;
+  max-width: var(--layout-max);
+  margin-inline: auto;
+  padding-inline: var(--layout-gutter);
+}
+
 /* ── Ajakan melapor di akhir halaman proyek ──────────────────────────────
    Tanpa kartu dan tanpa latar dekoratif: hanya susunan teks dan satu aksi,
    dipisahkan jarak yang lapang. */
