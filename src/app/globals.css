@@ -526,82 +526,163 @@
  * menyentuh transform yang dipakai Leaflet untuk memindahkan penanda.
 
 
-/*
- * Aksi popup: tautan teks, bukan tombol selebar popup.
- *
- * Sebelumnya kotak selebar isi popup dengan latar dan garis — terlalu berat
- * untuk satu tindakan, dan membuat popupnya terlihat seperti kartu penuh.
- * Sekarang hanya teks beraksen dengan tanda panah, seperti tautan lain di
- * aplikasi ini.
- */
-.map-popup-action {
-  margin-top: 8px;
-  padding: 0;
+/* ============================================================
+   Popup penanda proyek di peta.
+   Semua gaya dikunci pada .map-popup dan pembungkus bawaan Leaflet
+   (.leaflet-popup*), jadi tidak ada elemen peta lain yang ikut berubah.
+   Warna hanya dari token tema; satu-satunya warna tetap adalah warna status,
+   karena status tidak boleh berubah antar tema.
+   ============================================================ */
+/* Aturan permukaan popup ada di blok kanonik .map-canvas.leaflet-container
+   di bawah, supaya hanya ada satu sumber kebenaran. */
+
+/* Tombol tutup bawaan Leaflet: tanpa bingkai, tanpa latar, ikon SVG lewat mask
+   (jadi tetap satu kendali asli Leaflet yang bisa ditutup papan tik), area
+   sentuh 30x30px, dan tidak menimpa label status karena isi popup memberi
+   ruang di kanan atas. */
+.leaflet-popup-close-button {
+  display: grid !important;
+  place-items: center;
+  width: 30px !important;
+  height: 30px !important;
+  top: 7px !important;
+  right: 7px !important;
+  padding: 0 !important;
   border: 0;
+  border-radius: var(--radius-control);
   background: none;
-  color: var(--color-accent-text);
-  font-family: var(--font-sans);
-  font-size: 12.5px;
-  font-weight: 500;
-  text-align: left;
-  cursor: pointer;
-  transition: color 120ms ease-out;
+  color: var(--color-muted) !important;
+  font-size: 0 !important;
+  transition:
+    color 120ms ease-out,
+    background 120ms ease-out;
 }
-
-.map-popup-action:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.leaflet-popup-close-button::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  background-color: currentColor;
+  -webkit-mask: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12'/%3E%3Cpath d='M18 6L6 18'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12'/%3E%3Cpath d='M18 6L6 18'/%3E%3C/svg%3E") center / contain no-repeat;
 }
+.leaflet-popup-close-button:hover { color: var(--color-ink) !important; background: var(--color-surface-hover); }
+.leaflet-popup-close-button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
 
-
-
-
-
-
-/* Isi popup peta. Warnanya dari token tema; satu-satunya warna tetap adalah
-   warna status, karena status tidak boleh berubah antar tema. */
+/* --- Isi popup --- */
+.map-popup { padding: 13px 14px 12px; }
 .map-popup-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding-right: 38px; /* tombol tutup 30px + jarak kanan 7px */
   font-size: 11.5px;
-  /* Bobot sedang, tanpa huruf besar semua: label status cukup jadi keterangan
-     kecil, bukan judul. */
   font-weight: 500;
-  text-transform: none;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
 }
-
+.map-popup-titik { flex: none; width: 7px; height: 7px; border-radius: 50%; }
 .map-popup-title {
-  margin-top: 2px;
-  font-size: 14px;
-  font-weight: 500;
+  margin: 6px 0 0;
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.35;
   color: var(--color-ink);
+  overflow-wrap: anywhere;
 }
+.map-popup-meta { margin: 3px 0 0; font-size: 12px; color: var(--color-muted); }
 
-.map-popup-meta {
-  font-size: 12px;
-  color: var(--color-muted);
-}
-
-.map-popup-figures {
-  margin-top: 8px;
+/* Dua kolom progres yang seimbang, masing-masing dengan batang tipis. */
+.map-popup-banding {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 4px;
-  font-size: 12px;
+  gap: 12px;
+  margin-top: 11px;
+  padding-top: 11px;
+  border-top: 1px solid var(--color-hairline-subtle);
 }
-
-.map-popup-figures dt {
-  color: var(--color-muted);
+.map-popup-kolom { display: grid; gap: 3px; min-width: 0; }
+.map-popup-label { font-size: 11px; color: var(--color-muted); }
+.map-popup-nilai { font-size: 15px; font-weight: 600; color: var(--color-ink); }
+.map-popup-nilai-menunggu { font-size: 11.5px; font-weight: 500; color: var(--color-muted); }
+.map-popup-rel {
+  display: block;
+  height: 3px;
+  margin-top: 2px;
+  border-radius: 999px;
+  background: var(--color-hairline);
+  overflow: hidden;
 }
+.map-popup-rel > span { display: block; height: 100%; border-radius: 999px; background: var(--color-body); }
+.map-popup-rel-warga > span { background: var(--color-accent); }
+.map-popup-rel-kosong > span { background: var(--color-hairline); }
+.map-popup-pagu { margin: 11px 0 0; font-size: 12px; color: var(--color-muted); }
+.map-popup-pagu strong { font-weight: 600; color: var(--color-body); }
 
-.map-popup-figures dd {
+/* --- Aksi: selalu bertumpuk, tidak pernah berdampingan --- */
+.map-popup-aksi {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-hairline-subtle);
+}
+.map-popup-ikon { flex: none; }
+.map-popup-tombol {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 36px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 130ms ease-out;
+}
+.map-popup-tombol:hover { background: var(--color-accent-strong); }
+.map-popup-tombol:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+.map-popup-tombol-sekunder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 34px;
+  padding: 7px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--color-body);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background 130ms ease-out,
+    color 130ms ease-out,
+    border-color 130ms ease-out;
+}
+.map-popup-tombol-sekunder:hover {
+  border-color: var(--color-hairline);
+  background: var(--color-surface-hover);
   color: var(--color-ink);
 }
+.map-popup-tombol-sekunder:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 
-.map-popup-budget {
-  margin-top: 8px;
-  font-size: 12px;
-  color: var(--color-body);
-}
+/* Tautan di dalam popup tidak boleh memakai biru bawaan peramban/Leaflet. */
+.map-popup a { color: inherit; }
+
 
 
 /*
@@ -4395,38 +4476,48 @@ html[data-tema-siap="true"] .notes-tautan {
   color: var(--color-ink);
 }
 
+/*
+ * Popup penanda proyek: permukaan bersih dari token tema.
+ *
+ * Sebelumnya memakai latar kaca (glass) dengan `backdrop-filter` dan latar
+ * semi-transparan, sehingga warnanya bergantung pada peta di belakangnya dan
+ * teksnya sulit dibaca. Sekarang permukaan penuh dari token, tanpa kaca.
+ * Blok ini yang berlaku (kekhususannya lebih tinggi daripada blok dasar di atas).
+ */
 .map-canvas.leaflet-container .leaflet-popup-content-wrapper,
 .map-canvas .leaflet-popup-tip {
-  background: var(--glass-dropdown-bg);
-  color: var(--color-ink);
-  border: 1px solid var(--glass-dropdown-border);
-  box-shadow: var(--glass-dropdown-shadow);
-  -webkit-backdrop-filter: blur(var(--glass-dropdown-blur)) saturate(var(--glass-dropdown-saturate));
-  backdrop-filter: blur(var(--glass-dropdown-blur)) saturate(var(--glass-dropdown-saturate));
+  background: var(--color-surface);
+  color: var(--color-body);
+  border: 1px solid var(--color-hairline);
+  box-shadow: 0 8px 22px rgb(0 0 0 / 0.20);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 .map-canvas.leaflet-container .leaflet-popup-content-wrapper {
-  border-radius: var(--radius-card);
+  padding: 0;
+  border-radius: 12px;
 }
 
+/* Isi mengurus paddingnya sendiri (`.map-popup`), jadi bantalan bawaan
+   Leaflet dihapus supaya tidak ada jarak ganda. */
 .map-canvas.leaflet-container .leaflet-popup-content {
-  margin: 12px 14px;
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 13px;
   line-height: 1.5;
 }
 
+/* Ujung penunjuk memakai permukaan yang sama dengan popupnya. */
+.map-canvas .leaflet-popup-tip { box-shadow: none; }
+
+/* Tombol tutup: warna dasar di sini, bentuk dan ikonnya diatur blok di atas. */
 .map-canvas.leaflet-container .leaflet-popup-close-button {
   color: var(--color-muted);
 }
 
 .map-canvas.leaflet-container .leaflet-interactive {
   transition: stroke-opacity 120ms ease-out;
-}
-
-@supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
-  .map-canvas.leaflet-container .leaflet-popup-content-wrapper,
-  .map-canvas .leaflet-popup-tip {
-    background: var(--color-surface-raised);
-  }
 }
 
 /* ─────────────────────────────────────────────────────────────────────────

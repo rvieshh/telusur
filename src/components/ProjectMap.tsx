@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import L from "leaflet";
 
+import { buildPopupHtml } from "@/projects/popup";
 import { categoryLabel, statusPresentation } from "@/projects/presentation";
 import { formatBudgetShort, formatPercent } from "@/projects/format";
 import { useTheme } from "@/theme/ThemeProvider";
@@ -173,6 +174,24 @@ export function ProjectMap({
      * dibuka di tab baru, bisa dibagikan, dan tombol Back peramban berperilaku
      * wajar — tiga hal yang tidak didapat dari tombol ber-JavaScript.
      */
+
+    /*
+     * Popup baru dibuka: beri label Bahasa Indonesia pada tombol tutup bawaan
+     * Leaflet (bawaannya berbahasa Inggris), dan hentikan penyebaran klik serta
+     * gulir di dalam popup. Tanpa ini, menekan tautan aksi di dalam popup bisa
+     * sekaligus memicu interaksi peta di bawahnya.
+     */
+    map.on("popupopen", (peristiwa) => {
+      const pembungkus = peristiwa as unknown as { popup?: { getElement?: () => HTMLElement | null } };
+      const elemen = pembungkus.popup?.getElement?.();
+      if (elemen === undefined || elemen === null) return;
+      const tombolTutup = elemen.querySelector<HTMLAnchorElement>(".leaflet-popup-close-button");
+      if (tombolTutup !== null) {
+        tombolTutup.setAttribute("aria-label", "Tutup keterangan proyek");
+      }
+      L.DomEvent.disableClickPropagation(elemen);
+      L.DomEvent.disableScrollPropagation(elemen);
+    });
 
     /*
      * Pengguna menutup popup sendiri. Yang penting di sini: identitas proyeknya
@@ -397,8 +416,8 @@ export function ProjectMap({
     popup.options.maxHeight = Math.min(420, Math.max(150, ukuranPeta.y - 2 * CAMERA_MARGIN - 8));
     /*
      * Lebar pembungkus popup = lebar isi + bantalan kiri-kanan + garis tepi
-     * (12+14+1) sesuai aturan .leaflet-popup-content-wrapper. Dipakai nanti untuk
-     * menghitung ruang aman, jadi angkanya harus pasti.
+     * (14+14+1) sesuai aturan `.map-popup` (pembungkus Leaflet-nya berpadding 0).
+     * Dipakai nanti untuk menghitung ruang aman, jadi angkanya harus pasti.
      */
     popup.setLatLng([entry.project.latitude, entry.project.longitude]).setContent(buildPopupHtml(entry.project));
 
@@ -666,44 +685,4 @@ function ShowAllIcon() {
   );
 }
 
-/**
- * Isi popup.
- *
- * Warnanya dari kelas, bukan dari atribut style bertuliskan kode warna: versi
- * sebelumnya menulis warna gelap langsung di dalam HTML, dan di tema gelap teks
- * gelap di atas permukaan gelap nyaris tidak terbaca.
- */
-function buildPopupHtml(project: MapProject): string {
-  const presentation = statusPresentation[project.status];
 
-  return `
-    <div class="map-popup">
-      <p class="map-popup-status" style="color:${presentation.markerColor}">
-        ${escapeHtml(presentation.label)}
-      </p>
-      <p class="map-popup-title">${escapeHtml(project.name)}</p>
-      <p class="map-popup-meta">
-        ${escapeHtml(categoryLabel[project.category])} &middot; ${escapeHtml(project.kecamatan)}
-      </p>
-      <dl class="map-popup-figures">
-        <div><dt>Progress resmi</dt><dd>${project.officialProgress}%</dd></div>
-        <div><dt>Estimasi warga</dt><dd>${escapeHtml(formatPercent(project.communityProgress))}</dd></div>
-      </dl>
-      <p class="map-popup-budget">Pagu ${escapeHtml(formatBudgetShort(project.budgetAllocation))}</p>
-      <a class="map-popup-action" href="/proyek/${escapeHtml(project.slug)}">
-        Lihat detail proyek &rarr;
-      </a>
-      <a class="map-popup-report" href="/lapor?proyek=${escapeHtml(project.slug)}">
-        Laporkan kondisi proyek ini
-      </a>
-    </div>
-  `;
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
