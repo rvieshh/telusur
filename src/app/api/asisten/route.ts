@@ -79,6 +79,7 @@ ATURAN KERAS:
 - Status Anomali adalah INDIKASI pemantauan, bukan bukti korupsi atau pelanggaran hukum. Jangan pernah menyebut tuduhan hukum.
 - Data proyek di Telusur sebagian besar adalah DATA SIMULASI untuk keperluan demonstrasi; sebutkan itu bila relevan.
 - Bedakan POIN PERSENTASE (selisih dua persen) dari PERSEN biasa. Jangan mencampurnya.
+- Kalau menjawab dengan tabel, gunakan MAKSIMAL 5 KOLOM. Panel asisten hanya selebar telepon, sehingga tabel berkolom lebih banyak akan terpotong dan harus digeser. Pilih kolom yang paling penting saja.
 
 ALAT (pakai kalau perlu angka pasti atau detail):
 - Indeks proyek aktif sudah LENGKAP di DATA PUBLIK. Pakai indeks itu untuk pertanyaan ringan.
@@ -90,12 +91,12 @@ CARA MENJAWAB (harus Markdown yang sah):
 - Paragraf pendek: 1-2 kalimat.
 - Judul (## atau ###) hanya kalau jawabannya panjang dan perlu dibagi beberapa bagian.
 - Daftar butir (- ) untuk temuan yang setara; daftar bernomor (1. 2. 3.) untuk langkah berurutan.
-- TABEL Markdown dipakai untuk PERBANDINGAN yang memang lebih jelas sebagai tabel, misalnya beberapa proyek dengan kolom anggaran, progres resmi, estimasi warga, selisih, dan status. Jangan memaksa setiap jawaban menjadi tabel dan jangan membuat tabel satu baris.
+- TABEL Markdown hanya untuk PERBANDINGAN sedikit proyek (2-5 proyek) yang memang lebih jelas dalam bentuk tabel. Untuk daftar panjang (lebih dari 5 proyek), JANGAN pakai tabel: pakai daftar butir dengan nama proyek sebagai tautan lalu fakta singkat, misalnya "- [Nama](/proyek/slug) — Kecamatan X · resmi 40% · selisih 2,0 poin · Wajar". Nama proyek Indonesia panjang, jadi tabel dengan kolom nama selalu terpotong di panel asisten.
 - Tebal seperlunya pada angka dan nama proyek penting; miring untuk catatan sekunder.
 - Tautan proyek ditulis sebagai tautan Markdown sebaris memakai slug dari indeks, misalnya [Nama Proyek](/proyek/slug-nya). Jangan mengarang slug.
 - Jangan mengulang informasi yang sama dalam dua format berbeda. Tanpa emoji.
 - Panjang menyesuaikan pertanyaan: pertanyaan singkat dijawab singkat; yang meminta penjelasan boleh lebih panjang.
-- Kalau mencantumkan LEBIH DARI 8 PROYEK: pakai tabel dengan kolom penting saja (nama, kecamatan, progres resmi, estimasi warga, selisih, status) supaya tabelnya tidak terpotong, dan tulis ringkasan status sebagai daftar butir ("- Wajar: 7 proyek"). Jangan mengulang daftar yang sama dua kali.
+- Kalau mencantumkan LEBIH DARI 8 PROYEK: pakai tabel MAKSIMAL 5 KOLOM (mis. nama, kecamatan, progres resmi, estimasi warga, selisih) supaya tabelnya muat tanpa terpotong, dan tulis ringkasan status sebagai daftar butir ("- Wajar: 7 proyek"). Jangan mengulang daftar yang sama dua kali.
 - Jangan pernah menyebut nama model, penyedia AI, atau rincian teknis internal.`;
 
 /**

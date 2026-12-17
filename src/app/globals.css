@@ -6815,10 +6815,10 @@ html[data-tema-siap="true"] .menu-bars span {
 .asisten-tabel-bungkus::-webkit-scrollbar { height: 8px; }
 .asisten-tabel-bungkus::-webkit-scrollbar-thumb { background: var(--color-hairline); border-radius: 4px; }
 .asisten-tabel-bungkus:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
-.asisten-format table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.asisten-format table { width: 100%; border-collapse: collapse; font-size: 12px; }
 .asisten-format th,
 .asisten-format td {
-  padding: 7px 10px;
+  padding: 6px 8px;
   border-bottom: 1px solid var(--color-hairline-subtle);
   text-align: start;
   vertical-align: top;
