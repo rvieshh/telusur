@@ -5,6 +5,7 @@ import {
   FAKTA_METODOLOGI,
   cariProyek,
   labelStatus,
+  proyekBerstatus,
   statistikPublik,
   type RingkasProyek,
 } from "@/asisten/konteks";
@@ -83,9 +84,17 @@ async function susunKonteks(pesan: string): Promise<{ teks: string; rujukan: Rin
     }
     if (ditemukan.length >= 3) break;
   }
-  // Kalau tidak ada kata yang cocok, sertakan proyek paling menyimpang supaya
-  // jawaban tentang "proyek mana yang anomali" tetap berdasar data.
-  const rujukan = ditemukan.length > 0 ? ditemukan.slice(0, 3) : stat.palingSelisih.slice(0, 3);
+  // Pertanyaan tentang STATUS (mis. "proyek mana yang anomali?") harus menarik
+  // proyek berstatus itu, bukan sekadar yang selisihnya terbesar.
+  const sebutStatus = ["anomali", "waspada", "wajar", "menunggu"].find((s) => pesan.toLowerCase().includes(s));
+  if (sebutStatus !== undefined) {
+    const perStatus = await proyekBerstatus(sebutStatus, 4);
+    for (const p of perStatus) {
+      if (!ditemukan.some((d) => d.slug === p.slug)) ditemukan.unshift(p);
+    }
+  }
+
+  const rujukan = ditemukan.length > 0 ? ditemukan.slice(0, 4) : stat.palingSelisih.slice(0, 3);
 
   const bagian = [
     `RINGKASAN PEMANTAUAN (data publik saat ini):

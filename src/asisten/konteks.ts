@@ -160,3 +160,16 @@ export async function proyekTerarsip(): Promise<number> {
 }
 
 void eq;
+
+/**
+ * Proyek menurut status pemantauan — dipakai saat pertanyaan menyebut status
+ * ("proyek mana yang anomali?"). Tanpa ini, konteks hanya berisi proyek dengan
+ * selisih terbesar, yang belum tentu berstatus yang ditanyakan.
+ */
+export async function proyekBerstatus(statusKunci: string, batas = 4): Promise<RingkasProyek[]> {
+  const semua = await ringkasSemuaProyek();
+  return semua
+    .filter((p) => p.status.toLowerCase().includes(statusKunci))
+    .sort((a, b) => Math.abs(b.selisih ?? 0) - Math.abs(a.selisih ?? 0))
+    .slice(0, batas);
+}
