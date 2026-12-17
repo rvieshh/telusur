@@ -16,22 +16,76 @@ import { hashSandi } from "@/admin/auth";
 
 const PANJANG_MINIMUM = 12;
 
+/**
+ * Menanyakan satu baris. Bila `rahasia`, masukan TIDAK digemakan ke layar.
+ *
+ * Versi sebelumnya menambal `output.write` readline supaya ketikan tidak
+ * tercetak — itu menyembunyikan sandinya, tetapi juga menyedot SELURUH keluaran
+ * berikutnya (pesan sukses pun hilang), sehingga pengguna tidak pernah tahu
+ * hasilnya. Sekarang dipakai mode mentah yang baku: ketikan tidak digemakan,
+ * Enter mengakhiri, Backspace bekerja, dan keluaran lain tetap utuh.
+ */
 function tanya(pertanyaan: string, { rahasia = false }: { rahasia?: boolean } = {}): Promise<string> {
-  const rl = createInterface({ input: process.stdin, output: process.stdout, terminal: process.stdin.isTTY });
-  return new Promise((selesai) => {
-    if (rahasia && process.stdin.isTTY) {
-      // Sembunyikan ketikan: minta readline tidak menggemakan masukan.
-      const keluaran = (rl as unknown as { output: NodeJS.WriteStream }).output;
-      const tulis = keluaran.write.bind(keluaran);
-      (keluaran as unknown as { write: typeof tulis }).write = (potongan: string | Uint8Array) => {
-        const teks = String(potongan);
-        return teks.includes(pertanyaan) ? tulis(potongan) : true;
-      };
-    }
-    rl.question(pertanyaan, (jawaban) => {
-      rl.close();
-      selesai(jawaban);
+  const masuk = process.stdin;
+  const keluar = process.stdout;
+
+  if (masuk.isTTY !== true) {
+    const rl = createInterface({ input: masuk, output: keluar });
+    return new Promise((selesai) => {
+      rl.question(pertanyaan, (jawaban) => {
+        rl.close();
+        selesai(jawaban);
+      });
     });
+  }
+
+  if (!rahasia) {
+    const rl = createInterface({ input: masuk, output: keluar, terminal: true });
+    return new Promise((selesai) => {
+      rl.question(pertanyaan, (jawaban) => {
+        rl.close();
+        selesai(jawaban);
+      });
+    });
+  }
+
+  return new Promise((selesai) => {
+    keluar.write(pertanyaan);
+    masuk.setRawMode(true);
+    masuk.resume();
+    masuk.setEncoding("utf8");
+    let teks = "";
+
+    const bersih = () => {
+      masuk.setRawMode(false);
+      masuk.pause();
+      masuk.removeListener("data", padaData);
+      keluar.write("\n");
+    };
+
+    const padaData = (potongan: string) => {
+      for (const huruf of potongan) {
+        if (huruf === "\r" || huruf === "\n") {
+          bersih();
+          selesai(teks);
+          return;
+        }
+        if (huruf === "\u0003" || huruf === "\u0004") {
+          // Ctrl+C / Ctrl+D: batalkan tanpa mencetak apa pun dari isian.
+          bersih();
+          process.exit(130);
+        }
+        if (huruf === "\u007f" || huruf === "\b") {
+          teks = teks.slice(0, -1);
+          continue;
+        }
+        if (huruf >= " ") {
+          teks += huruf;
+        }
+      }
+    };
+
+    masuk.on("data", padaData);
   });
 }
 
@@ -89,8 +143,12 @@ async function bacaStdin(): Promise<string[]> {
 
   if (baris.length < 2) {
     throw new Error(
-      "Masukan tidak lengkap. Kirim email dan kata sandi lewat masukan standar, misalnya:\n" +
-        "  printf '%s\\n%s\\n' 'admin@contoh.id' 'kata-sandi-panjang' | npm run admin:buat",
+      "Masukan tidak lengkap. Jalankan langsung di terminal supaya kata sandi diketik tanpa terlihat " +
+        "(cara yang disarankan):\n" +
+        "  bash scripts/buat-admin.sh\n" +
+        "Bila harus lewat pipa, bacakan dari BERKAS yang sudah dibatasi izinnya — jangan pernah menuliskan " +
+        "kata sandi di baris perintah, karena baris perintah tercatat di riwayat shell dan jurnal systemd:\n" +
+        "  npm run admin:buat < berkas-berisi-email-dan-sandi",
     );
   }
   return baris;
