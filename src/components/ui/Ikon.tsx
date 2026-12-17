@@ -56,3 +56,97 @@ export function IkonPanahKiri({ ukuran = 16 }: SifatIkon) {
     </svg>
   );
 }
+
+/** Panah ke kanan — penanda bahwa baris saran bisa diklik. */
+export function IkonPanahKanan({ ukuran = 16 }: SifatIkon) {
+  return (
+    <svg viewBox="0 0 24 24" width={ukuran} height={ukuran} {...sifatUmum}>
+      <path d="M9 6l6 6-6 6" />
+    </svg>
+  );
+}
+
+/** Percikan — penanda identitas asisten. */
+export function IkonAsisten({ ukuran = 20 }: SifatIkon) {
+  return (
+    <svg viewBox="0 0 24 24" width={ukuran} height={ukuran} {...sifatUmum}>
+      <path d="M12 3.4l1.9 5.1 5.1 1.9-5.1 1.9L12 17.4l-1.9-5.1L5 10.4l5.1-1.9L12 3.4Z" />
+      <path d="M18.4 15.6l.75 2 2 .75-2 .75-.75 2-.75-2-2-.75 2-.75.75-2Z" />
+    </svg>
+  );
+}
+
+/** Silang — menutup panel. */
+export function IkonTutup({ ukuran = 18 }: SifatIkon) {
+  return (
+    <svg viewBox="0 0 24 24" width={ukuran} height={ukuran} {...sifatUmum}>
+      <path d="M6 6l12 12" />
+      <path d="M18 6L6 18" />
+    </svg>
+  );
+}
+
+/** Percakapan baru — gelembung dengan tanda tambah. */
+export function IkonPercakapanBaru({ ukuran = 18 }: SifatIkon) {
+  return (
+    <svg viewBox="0 0 24 24" width={ukuran} height={ukuran} {...sifatUmum}>
+      <path d="M20 13.5a2.5 2.5 0 0 1-2.5 2.5H9l-4 3.2V6.5A2.5 2.5 0 0 1 7.5 4h10A2.5 2.5 0 0 1 20 6.5v7Z" />
+      <path d="M12 8.2v5.2" />
+      <path d="M9.4 10.8h5.2" />
+    </svg>
+  );
+}
+
+/** Panah ke atas — mengirim pesan. */
+export function IkonKirim({ ukuran = 17 }: SifatIkon) {
+  return (
+    <svg viewBox="0 0 24 24" width={ukuran} height={ukuran} {...sifatUmum} strokeWidth={2}>
+      <path d="M12 19V5" />
+      <path d="M6 11l6-6 6 6" />
+    </svg>
+  );
+}
+
+/** Segitiga peringatan — saran tentang proyek berstatus anomali. */
+export function IkonPeringatan({ ukuran = 17 }: SifatIkon) {
+  return (
+    <svg viewBox="0 0 24 24" width={ukuran} height={ukuran} {...sifatUmum}>
+      <path d="M10.6 4.3 3.4 17a1.6 1.6 0 0 0 1.4 2.4h14.4a1.6 1.6 0 0 0 1.4-2.4L13.4 4.3a1.6 1.6 0 0 0-2.8 0Z" />
+      <path d="M12 9.4v4" />
+      <path d="M12 16.4h.01" />
+    </svg>
+  );
+}
+
+/** Lingkaran informasi — saran tentang arti status. */
+export function IkonInfo({ ukuran = 17 }: SifatIkon) {
+  return (
+    <svg viewBox="0 0 24 24" width={ukuran} height={ukuran} {...sifatUmum}>
+      <circle cx="12" cy="12" r="8.4" />
+      <path d="M12 11.2v5" />
+      <path d="M12 8.1h.01" />
+    </svg>
+  );
+}
+
+/** Kamera — saran tentang cara melaporkan kondisi. */
+export function IkonKamera({ ukuran = 17 }: SifatIkon) {
+  return (
+    <svg viewBox="0 0 24 24" width={ukuran} height={ukuran} {...sifatUmum}>
+      <path d="M4 8.6A2.4 2.4 0 0 1 6.4 6.2h1.3l1-1.6a1.2 1.2 0 0 1 1-.6h4.6a1.2 1.2 0 0 1 1 .6l1 1.6h1.3A2.4 2.4 0 0 1 20 8.6v8.2a2.4 2.4 0 0 1-2.4 2.4H6.4A2.4 2.4 0 0 1 4 16.8V8.6Z" />
+      <circle cx="12" cy="12.6" r="3" />
+    </svg>
+  );
+}
+
+/** Diagram batang — saran tentang perbandingan progres. */
+export function IkonBanding({ ukuran = 17 }: SifatIkon) {
+  return (
+    <svg viewBox="0 0 24 24" width={ukuran} height={ukuran} {...sifatUmum}>
+      <path d="M4 20h16" />
+      <path d="M8 20V11.5" />
+      <path d="M12 20V7" />
+      <path d="M16 20v-6" />
+    </svg>
+  );
+}
