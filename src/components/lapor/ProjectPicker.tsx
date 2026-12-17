@@ -85,6 +85,7 @@ export function ProjectPicker({
             setTerbuka(true);
           }}
           onFocus={() => setTerbuka(true)}
+          role="combobox"
           aria-expanded={terbuka}
           aria-controls="daftar-proyek"
           autoComplete="off"

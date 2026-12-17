@@ -107,7 +107,6 @@ export function EvidenceGallery({ items }: { items: EvidenceItem[] }) {
               }}
               aria-label={`Buka bukti: ${formatDateShort(item.takenAt ?? item.submittedAt)}, dilaporkan ${formatPercentPlain(item.reportedProgress)}`}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={`/api/evidence/${item.storageKey}`}
                 alt={`Bukti lapangan proyek, dilaporkan pada ${formatDateShort(item.takenAt ?? item.submittedAt)} dengan estimasi progres ${formatPercentPlain(item.reportedProgress)}`}
@@ -137,7 +136,6 @@ export function EvidenceGallery({ items }: { items: EvidenceItem[] }) {
         {aktif !== null && (
           <div className="bukti-viewer-isi">
             <figure>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={`/api/evidence/${aktif.storageKey}`}
                 alt={`Bukti lapangan proyek, dilaporkan pada ${formatDateShort(aktif.takenAt ?? aktif.submittedAt)} dengan estimasi progres ${formatPercentPlain(aktif.reportedProgress)}`}

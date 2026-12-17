@@ -137,6 +137,11 @@ export function ProjectMap({
       return;
     }
 
+    // Rujukan lapisan penanda disalin ke variabel lokal: `markersRef.current`
+    // bisa berubah saat fungsi pembersihan dijalankan, dan aturan react-hooks
+    // menuntut nilai yang stabil di titik itu.
+    const penandaSaatIni = markersRef.current;
+
     const map = L.map(container, {
       center: DEMO_CENTER,
       zoom: 12,
@@ -218,7 +223,7 @@ export function ProjectMap({
       tileLayerRef.current = null;
       popupRef.current = null;
       openPopupProjectRef.current = null;
-      markersRef.current.clear();
+      penandaSaatIni.clear();
     };
     // Peta dibuat sekali saja. Gaya ubinnya diganti oleh efek di bawah, bukan
     // dengan membongkar dan memasang ulang peta — itu akan menghapus posisi,

@@ -169,7 +169,6 @@ export default async function AdminTinjauLaporanPage({
                   {laporan.foto.map((foto, urutan) => (
                     <li key={foto.storageKey}>
                       <a href={`/admin/bukti/${foto.storageKey}`} target="_blank" rel="noreferrer">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={`/admin/bukti/${foto.storageKey}`}
                           alt={`Bukti foto ${urutan + 1} pada laporan ${laporan.publicRef ?? ""}`}

@@ -150,7 +150,6 @@ export function PhotoField({
           {berkas.map((item, urutan) => (
             <li key={item.id}>
               <figure>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={item.url}
                   alt={`Pratinjau foto ${urutan + 1} yang akan dikirim`}

@@ -301,7 +301,7 @@ export default async function ProjectDetailPage({ params }: Params) {
         </Link>
         <p className="proyek-aksi-catatan">
           Anda akan diminta memilih proyek ini kembali di formulir, mengirim foto, mengambil lokasi,
-          dan menandai tab "progress". Semuanya dalam satu halaman.
+          dan menandai tab “progress”. Semuanya dalam satu halaman.
         </p>
         <p className="proyek-ajakan-pagu">
           Pagu proyek ini {formatBudgetShort(project.budgetAllocation)} · status pemantauan{" "}
