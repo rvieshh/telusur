@@ -141,9 +141,29 @@ export function ReportForm({
     setMengirim(true);
     try {
       const respons = await fetch("/api/reports", { method: "POST", body: data });
-      const isi = (await respons.json()) as Partial<Sukses> & { pesan?: string };
+      /*
+       * ⛔ Jawaban non-JSON HARUS dibedakan dari jaringan yang putus.
+       *
+       * Sebelumnya keduanya jatuh ke satu pesan "koneksi terputus", padahal
+       * penyebabnya bisa sama sekali lain: server perantara (nginx) membalas
+       * halaman HTML — 413 badan terlalu besar, 502 aplikasi mati, 504
+       * kehabisan waktu — dan `respons.json()` melempar untuk itu. Pengguna
+       * lalu disuruh memeriksa koneksinya, padahal koneksinya sehat, dan captcha
+       * direset sehingga ia mengulang dari awal tanpa tahu masalah sebenarnya.
+       */
+      let isi: Partial<Sukses> & { pesan?: string };
+      try {
+        isi = (await respons.json()) as Partial<Sukses> & { pesan?: string };
+      } catch {
+        setGalat(
+          respons.status >= 500
+            ? `Server menolak laporan dengan kode ${respons.status}. Data Anda masih ada — coba lagi sebentar lagi; kalau tetap gagal, hubungi pengelola situs.`
+            : `Permintaan tidak sampai ke server Telusur (kode ${respons.status}). Data Anda masih ada. Coba kurangi ukuran foto lalu kirim ulang.`,
+        );
+        return;
+      }
       if (!respons.ok) {
-        setGalat(isi.pesan ?? "Laporan gagal dikirim. Data yang Anda isi masih ada — silakan coba lagi.");
+        setGalat(isi.pesan ?? `Laporan gagal dikirim (kode ${respons.status}). Data yang Anda isi masih ada — silakan coba lagi.`);
         return;
       }
       setSukses({
@@ -152,9 +172,12 @@ export function ReportForm({
         statusLabel: isi.statusLabel ?? "Menunggu tinjauan",
         proyek: isi.proyek ?? { nama: proyek.name, slug: proyek.slug },
       });
-    } catch {
+    } catch (galatJaringan) {
+      // Sampai di sini artinya permintaannya memang tidak terkirim sama sekali.
       setGalat(
-        "Koneksi ke server terputus. Data yang Anda isi masih ada — periksa koneksi lalu kirim ulang.",
+        galatJaringan instanceof Error && galatJaringan.message !== ""
+          ? `Permintaan gagal terkirim: ${galatJaringan.message}. Data yang Anda isi masih ada — periksa koneksi lalu kirim ulang.`
+          : "Koneksi ke server terputus. Data yang Anda isi masih ada — periksa koneksi lalu kirim ulang.",
       );
     } finally {
       setMengirim(false);
