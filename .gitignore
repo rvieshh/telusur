@@ -20,3 +20,6 @@ next-env.d.ts
 *.log
 .DS_Store
 tsconfig.tsbuildinfo
+
+# Dokumen internal (DESIGN.md, roadmap, audit) — jangan ikut ke repo publik.
+docs/
