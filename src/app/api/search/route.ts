@@ -117,6 +117,9 @@ function toSearchItem(project: ProjectListItem): SearchItem {
     statusLabel: presentation.label,
     statusTone: presentation.textClass,
     projectId: project.id,
+    // Rute detail proyek yang sebenarnya. Tanpa ini, memilih hasil pencarian
+    // hanya menggulir ke peta dan pengguna tidak pernah sampai ke proyeknya.
+    href: `/proyek/${project.slug}`,
   };
 }
 

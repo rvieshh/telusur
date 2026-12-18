@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 
 import { bukaLapisan } from "@/components/ui/overlayHistory";
 import { createPortal } from "react-dom";
@@ -46,6 +47,10 @@ function shortcutLabel(): string {
 
 export function GlobalSearch() {
   const [isOpen, setOpen] = useState(false);
+  // Dipakai untuk membuka halaman detail proyek dari hasil pencarian, dan untuk
+  // mengetahui apakah jangkar `#...` sedang hidup (hanya di beranda).
+  const router = useRouter();
+  const pathname = usePathname();
 
   /*
    * Pembukaan palet diumumkan lewat peristiwa di jendela, bukan pemanggilan
@@ -197,26 +202,65 @@ export function GlobalSearch() {
   }
 
   function activate(item: SearchItem) {
-    if (item.kind === "proyek" && item.projectId !== undefined) {
+    /*
+     * ⛔ DAHULU: memilih hasil proyek hanya menggulir ke `#peta` dan memilih
+     * proyeknya di peta. Komentarnya waktu itu benar — halaman detail proyek
+     * memang belum ada — tetapi setelah halaman itu dibangun, perilakunya jadi
+     * salah: dari halaman mana pun selain beranda, `#peta` tidak ada, sehingga
+     * menekan Enter tidak membawa pengguna ke mana pun.
+     *
+     * SEKARANG: hasil proyek membuka halaman detailnya. Gulir ke peta hanya
+     * dipakai untuk jangkar di beranda, dan dari halaman lain jangkarnya
+     * menuju beranda lebih dulu.
+     */
+    const tujuan = item.href;
+    if (tujuan !== undefined && tujuan.startsWith("/")) {
+      close();
       /*
-       * Halaman detail proyek belum dibangun. Sampai itu ada, memilih proyek
-       * membuka peta di halaman ini dan memilih proyeknya — perlakuan yang sama
-       * dengan tautan dari popover peta hero, bukan tautan mati.
+       * ⛔ Di sini TIDAK boleh memakai router.push.
+       *
+       * Selama palet terbuka, `bukuLapisan` (lihat efek di bawah) menahan satu
+       * entri riwayat sementara supaya tombol Back menutup palet. Saat palet
+       * ditutup, pelepasan entri itu memanggil `history.back()` — dan pemanggilan
+       * itu ASINKRON: popstate-nya baru diproses setelah baris ini selesai.
+       * Akibatnya router.push sempat jalan, lalu dibalikkan oleh popstate, dan
+       * pengguna berakhir kembali di halaman asalnya — persis keluhan "dienter
+       * kok tidak diarahkan ke proyeknya".
+       *
+       * Navigasi penuh membatalkan popstate yang tertunda dan tidak ikut bermain
+       * dengan riwayat, jadi tujuannya pasti sampai.
        */
+      window.location.assign(tujuan);
+      return;
+    }
+
+    if (item.kind === "proyek" && item.projectId !== undefined) {
+      // Cadangan bila suatu saat proyek tidak membawa rutenya.
       window.dispatchEvent(
         new CustomEvent("telusur:select-project", { detail: { projectId: item.projectId } }),
       );
+      lompatKeBerandaKalauPerlu();
       scrollToTarget("#peta");
     } else if (item.kind === "lokasi" && item.locationId !== undefined) {
       // Memakai penyaring geografis yang sudah ada, bukan penyaring kedua.
       window.dispatchEvent(
         new CustomEvent("telusur:filter-location", { detail: { locationId: item.locationId } }),
       );
+      lompatKeBerandaKalauPerlu();
       scrollToTarget("#peta");
-    } else if (item.href !== undefined) {
-      scrollToTarget(item.href);
+    } else if (tujuan !== undefined) {
+      scrollToTarget(tujuan);
     }
     close();
+  }
+
+  /** Jangkar `#...` hanya hidup di beranda; dari halaman lain pindah dulu. */
+  function lompatKeBerandaKalauPerlu() {
+    if (pathname !== "/") {
+      router.push("/#peta");
+      return true;
+    }
+    return false;
   }
 
   function handleInputKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
