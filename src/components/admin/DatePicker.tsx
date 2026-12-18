@@ -69,17 +69,15 @@ export function tanggalIndonesia(nilai: string): string | null {
   return `${p.d} ${BULAN[p.m]} ${p.y}`;
 }
 
-/** Timestamp -> "YYYY-MM-DD" menurut zona kalender proyek.
- *  ⛔ Jangan memakai toISOString().slice(0,10): nilai `T00:00+08:00` menjadi
- *  pukul 16:00Z hari SEBELUMNYA, jadi tanggalnya meleset sehari. */
-export function tanggalKeStringJakarta(waktu: Date) {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Jakarta",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(waktu);
-}
+/*
+ * ⛔ Bantu tanggal yang dipakai bersama komponen server dan klien tinggal di
+ * src/util/tanggal.ts — modul TANPA "use client". Fungsi seperti
+ * tanggalKeStringJakarta() tidak boleh didefinisikan di berkas ber-"use client"
+ * seperti ini: halaman admin proyek adalah komponen SERVER dan memanggilnya
+ * saat merender, sehingga seluruh halaman gagal dengan "Application error: a
+ * server-side exception has occurred". Impor fungsi semacam itu dari
+ * "@/util/tanggal", bukan dari sini.
+ */
 
 export function DatePicker({
   name,

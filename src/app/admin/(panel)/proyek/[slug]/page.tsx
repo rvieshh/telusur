@@ -2,7 +2,8 @@ import Link from "next/link";
 
 import { notFound } from "next/navigation";
 
-import { DatePicker, tanggalKeStringJakarta } from "@/components/admin/DatePicker";
+import { DatePicker } from "@/components/admin/DatePicker";
+import { tanggalKeStringJakarta } from "@/util/tanggal";
 
 import { wajibAdmin } from "@/admin/auth";
 import { formatDateShort, formatPercentPlain, formatRupiah } from "@/projects/format";
