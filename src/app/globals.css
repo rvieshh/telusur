@@ -9552,3 +9552,110 @@ html[data-bukti-terbuka="true"] .asisten { display: none; }
     transition: none !important;
   }
 }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Permukaan kontrol formulir — hierarki yang terlihat (18 Des 2026)
+
+   AKAR REGRESI (terukur): penyempurnaan borderless sebelumnya memberi kontrol
+   formulir `background: var(--color-surface)`. Di halaman publik wadahnya
+   memakai --color-bg sehingga bedanya terlihat; tetapi di panel admin wadah
+   bagiannya JUSTRU --color-surface juga, jadi input dan wadahnya berbagi warna
+   yang SAMA PERSIS. Terukur di halaman Tambah Proyek: 12 dari 12 kontrol punya
+   latar identik dengan wadah terdekatnya, di tema gelap maupun terang — kolomnya
+   jadi tak terlihat sampai kursor masuk.
+
+   Perbaikan: token permukaan KHUSUS kontrol, sengaja berbeda dari permukaan
+   wadah:
+     gelap  — kontrol lebih TERANG dari wadah (wadah #0D1113)
+     terang — kontrol lebih GELAP dari wadah (wadah #F4F5F4)
+   Token --color-surface dan seluruh token lain TIDAK diubah, jadi kartu, panel,
+   tabel, dialog, dan latar halaman tetap apa adanya.
+
+   Garis rambut tipis ikut dipasang: kontras latar saja cukup di sebagian layar,
+   tetapi garis membuat batas kontrol tetap terbaca di layar berkontras rendah.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+:root {
+  --bidang-bg: #1e2426;
+  --bidang-bg-hover: #282f31;
+  --bidang-garis: rgb(255 255 255 / 0.09);
+  --bidang-warna-skema: dark;
+}
+
+[data-theme="light"] {
+  --bidang-bg: #e9ebe9;
+  --bidang-bg-hover: #e0e3e0;
+  --bidang-garis: rgb(0 0 0 / 0.08);
+  --bidang-warna-skema: light;
+}
+
+/* Terapkan ke SELURUH kontrol yang sudah dilingkupi komponennya masing-masing.
+   Daftar ini sengaja eksplisit: tidak ada selektor yang mengenai semua input
+   di seluruh situs. */
+.admin-bidang input,
+.admin-bidang textarea,
+.admin-bidang select,
+.bidang,
+.lapor .lapor-cari,
+.lapor .lapor-nama input,
+.lapor .lapor-catatan textarea,
+.lapor .lapor-progress-kotak,
+.filter-search,
+.search-trigger,
+.asisten-kotak {
+  background: var(--bidang-bg);
+  border-color: var(--bidang-garis);
+  /* Membuat kendali bawaan peramban (ikon kalender pada input tanggal, pemilih
+     berkas) ikut tema, bukan selalu terang. */
+  color-scheme: var(--bidang-warna-skema);
+}
+
+.admin-bidang input:hover,
+.admin-bidang textarea:hover,
+.admin-bidang select:hover,
+.bidang:hover,
+.lapor .lapor-cari:hover,
+.lapor .lapor-nama input:hover,
+.lapor .lapor-catatan textarea:hover,
+.lapor .lapor-progress-kotak:hover,
+.filter-search:hover,
+.search-trigger:hover,
+.asisten-kotak:hover {
+  background: var(--bidang-bg-hover);
+}
+
+/* Saat fokus, permukaan kembali ke dasar dan cincin aksen yang sudah ada
+   (1,5px + 4px lembut) yang mengambil alih penanda. */
+.admin-bidang input:focus-visible,
+.admin-bidang textarea:focus-visible,
+.admin-bidang select:focus-visible,
+.bidang:focus-within,
+.lapor .lapor-cari:focus-within,
+.lapor .lapor-nama input:focus-visible,
+.lapor .lapor-catatan textarea:focus-visible,
+.lapor .lapor-progress-kotak:focus-within,
+.filter-search:focus-within,
+.search-trigger:focus-visible,
+.asisten-kotak:focus-within {
+  background: var(--bidang-bg);
+}
+
+/* Kontrol yang memang perlu kotak garis (dipilih/belum dipilih harus terbaca
+   sebelum interaksi): radio dan kotak centang. */
+.admin-bidang input[type="radio"],
+.admin-bidang input[type="checkbox"],
+.lapor .lapor-pernyataan input {
+  border: 1px solid var(--bidang-garis);
+  background: var(--bidang-bg);
+}
+
+.lapor .lapor-pernyataan input:checked {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+}
+
+/* Warna garis isian bawaan peramban juga ikut tema. */
+.admin-bidang input::placeholder,
+.admin-bidang textarea::placeholder {
+  color: var(--color-muted);
+}
