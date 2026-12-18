@@ -129,7 +129,10 @@ export default async function AdminRingkasanPage() {
                     <span className="admin-sel-kecil">Bukti: {baris.kelas.toLowerCase().replace("_", " ")}</span>
                   </td>
                   <td data-label="Aksi">
-                    <Link className="admin-aksi" href={`/admin/laporan/${baris.id}`}>
+                    <Link
+                      className={`admin-aksi${baris.status === "MENUNGGU_TINJAUAN" ? " is-utama" : ""}`}
+                      href={`/admin/laporan/${baris.id}`}
+                    >
                       {baris.status === "MENUNGGU_TINJAUAN" ? "Tinjau" : "Lihat"}
                     </Link>
                   </td>

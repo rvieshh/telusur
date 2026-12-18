@@ -156,7 +156,10 @@ export default async function AdminLaporanPage({
                   <span className="admin-lencana-status">{labelStatus[laporan.status] ?? laporan.status}</span>
                 </td>
                 <td data-label="Aksi">
-                  <Link className="admin-aksi" href={`/admin/laporan/${laporan.id}`}>
+                  <Link
+                    className={`admin-aksi${laporan.status === "MENUNGGU_TINJAUAN" ? " is-utama" : ""}`}
+                    href={`/admin/laporan/${laporan.id}`}
+                  >
                     {laporan.status === "MENUNGGU_TINJAUAN" ? "Tinjau" : "Lihat"}
                   </Link>
                 </td>

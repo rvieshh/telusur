@@ -9475,3 +9475,80 @@ html[data-bukti-terbuka="true"] .asisten { display: none; }
     animation: none !important;
   }
 }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Tombol aksi di tabel admin (18 Des 2026)
+
+   Sebelumnya `.admin-aksi` hanyalah teks beraksen dengan garis bawah saat
+   hover — di tabel ia terbaca sebagai tautan, bukan tindakan. Sekarang ia
+   tombol sungguhan: permukaan sendiri, tinggi yang bisa ditekan, dan cincin
+   fokus. Varian `.is-utama` dipakai untuk laporan yang memang menunggu
+   tinjauan, jadi aksi yang paling mendesak terlihat berbeda dari yang sekadar
+   "lihat".
+
+   Ditulis di AKHIR berkas supaya menang urutan atas aturan teks di atas.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+.admin-aksi {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 0 13px;
+  border: 1px solid var(--color-hairline);
+  border-radius: 8px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out;
+}
+
+.admin-aksi:hover {
+  background: color-mix(in srgb, var(--color-ink) 7%, var(--color-surface));
+  border-color: color-mix(in srgb, var(--color-ink) 22%, var(--color-hairline));
+  color: var(--color-ink);
+  text-decoration: none;
+}
+
+.admin-aksi:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* Aksi yang paling mendesak: isian limau, teks gelap. */
+.admin-aksi.is-utama {
+  border-color: transparent;
+  background: var(--color-accent);
+  color: var(--color-accent-contrast, #03080a);
+}
+
+.admin-aksi.is-utama:hover {
+  background: var(--color-accent-hover, var(--color-accent));
+  border-color: transparent;
+  color: var(--color-accent-contrast, #03080a);
+}
+
+/* Di dalam sel tabel, tombol tidak boleh melebar mengikuti kolom. */
+.admin-tabel td[data-label="Aksi"] {
+  white-space: nowrap;
+}
+
+@media (max-width: 700px) {
+  /* Di ponsel tabelnya bertumpuk: tombolnya dibuat selebar sel supaya nyaman
+     disentuh, bukan tombol kecil di tengah baris. */
+  .admin-tabel td[data-label="Aksi"] .admin-aksi {
+    min-height: 40px;
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-aksi {
+    transition: none !important;
+  }
+}
