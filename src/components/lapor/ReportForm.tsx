@@ -139,6 +139,16 @@ export function ReportForm({
     }
 
     setMengirim(true);
+    /*
+     * Token Turnstile sekali pakai: kalau permintaan benar-benar sampai ke
+     * server, tokennya habis dan widget harus direset. Tetapi kalau fetch-nya
+     * sendiri yang gagal (koneksi putus di tengah unggahan besar), permintaan
+     * tidak pernah diterima — tokennya masih sah. Mereset di situ memaksa
+     * pengguna menyelesaikan pemeriksaan keamanan yang sebenarnya tidak perlu,
+     * dan itulah yang terasa sebagai "pemeriksaan keamanannya mengulang terus":
+     * satu kegagalan koneksi berubah jadi lingkaran centang-ulang.
+     */
+    let tokenTerpakai = true;
     try {
       const respons = await fetch("/api/reports", { method: "POST", body: data });
       /*
@@ -174,6 +184,7 @@ export function ReportForm({
       });
     } catch (galatJaringan) {
       // Sampai di sini artinya permintaannya memang tidak terkirim sama sekali.
+      tokenTerpakai = false;
       setGalat(
         galatJaringan instanceof Error && galatJaringan.message !== ""
           ? `Permintaan gagal terkirim: ${galatJaringan.message}. Data yang Anda isi masih ada — periksa koneksi lalu kirim ulang.`
@@ -181,9 +192,14 @@ export function ReportForm({
       );
     } finally {
       setMengirim(false);
-      // Tantangan baru setelah setiap percobaan: token Turnstile sekali pakai,
-      // jadi yang lama memang tidak boleh dikirim ulang.
-      setResetTurnstile((naik) => naik + 1);
+      // Tantangan baru hanya kalau tokennya benar-benar terpakai: token Turnstile
+      // sekali pakai, jadi yang lama tidak boleh dikirim ulang. Kalau fetch-nya
+      // sendiri gagal, tokennya belum terpakai dan widget dibiarkan seperti apa
+      // adanya supaya pengguna bisa langsung mengirim ulang tanpa mengulang
+      // pemeriksaan keamanan.
+      if (tokenTerpakai) {
+        setResetTurnstile((naik) => naik + 1);
+      }
     }
   }
 
