@@ -9013,3 +9013,465 @@ html[data-bukti-terbuka="true"] .asisten { display: none; }
     padding-inline: max(var(--layout-gutter), env(safe-area-inset-left));
   }
 }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Shell panel admin — sidebar, topbar, menu akun (18 Des 2026)
+
+   Ditulis di AKHIR globals.css dengan sengaja: aturan lama di bagian atas
+   berkas masih berlaku, dan yang ini harus menang urutan. Semua selektor
+   dilingkupi .admin-*, jadi tidak ada satu pun aturan situs publik yang
+   terpengaruh.
+
+   Penanda aktif memakai ISIAN halus, bukan garis limau di sisi kiri seperti
+   sebelumnya — limau tetap dipakai, tapi hemat: ikon butir aktif dan tombol
+   aksi utama.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+.admin-shell {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+  min-height: 100vh;
+  background: var(--color-bg);
+}
+
+.admin-shell:has(.admin-sidebar.is-ciut) {
+  grid-template-columns: 68px minmax(0, 1fr);
+}
+
+/* ── Topbar ─────────────────────────────────────────────────────────────── */
+
+.admin-topbar {
+  display: none;
+}
+
+/* ── Sidebar ────────────────────────────────────────────────────────────── */
+
+.admin-sidebar {
+  position: sticky;
+  inset-block-start: 0;
+  align-self: start;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 18px;
+  height: 100vh;
+  padding: 18px 14px;
+  border-inline-end: 1px solid var(--color-hairline);
+  background: var(--color-bg);
+}
+
+.admin-merek {
+  padding-inline: 6px;
+}
+
+.admin-merek-taut {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: var(--color-ink);
+}
+
+.admin-merek-logo {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  color: var(--color-accent);
+}
+
+.admin-merek-teks {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.admin-merek-nama {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--color-ink);
+}
+
+.admin-merek-ruang {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+/* Butir navigasi: isian halus saat aktif, bukan garis kiri limau. */
+.admin-nav {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-nav a {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 40px;
+  padding-inline: 10px;
+  border-radius: 8px;
+  color: var(--color-body);
+  font-size: 14.5px;
+  transition: background-color 150ms ease-out, color 150ms ease-out;
+}
+
+.admin-nav a:hover {
+  background: color-mix(in srgb, var(--color-ink) 6%, transparent);
+  color: var(--color-ink);
+}
+
+.admin-nav a.is-aktif {
+  background: color-mix(in srgb, var(--color-ink) 9%, transparent);
+  color: var(--color-ink);
+  font-weight: 500;
+}
+
+.admin-nav a.is-aktif .admin-nav-ikon {
+  color: var(--color-accent);
+}
+
+.admin-nav a:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.admin-nav-ikon {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  color: var(--color-muted);
+}
+
+.admin-nav-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Lencana laporan menunggu: netral, bukan limau — limau disimpan untuk aksi. */
+.admin-lencana {
+  flex: 0 0 auto;
+  min-width: 22px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-ink) 10%, transparent);
+  color: var(--color-ink);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* ── Kaki sidebar: tautan publik + menu akun ────────────────────────────── */
+
+.admin-sidebar-kaki {
+  display: grid;
+  gap: 6px;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-hairline);
+}
+
+.admin-publik {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding-inline: 10px;
+  border-radius: 8px;
+  color: var(--color-muted);
+  font-size: 13.5px;
+  transition: background-color 150ms ease-out, color 150ms ease-out;
+}
+
+.admin-publik:hover {
+  background: color-mix(in srgb, var(--color-ink) 6%, transparent);
+  color: var(--color-ink);
+}
+
+.admin-publik:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.admin-publik-panah {
+  display: inline-grid;
+  place-items: center;
+  color: currentColor;
+}
+
+.admin-akun {
+  position: relative;
+}
+
+.admin-akun-tombol {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-body);
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 150ms ease-out;
+}
+
+.admin-akun-tombol:hover,
+.admin-akun-tombol[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--color-ink) 7%, transparent);
+}
+
+.admin-akun-tombol:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.admin-avatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--color-accent) 18%, transparent);
+  color: var(--color-accent-text);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.admin-akun-teks {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.admin-akun-nama {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--color-ink);
+}
+
+/* Surel panjang tidak boleh melebarkan sidebar: dipotong dengan elipsis. */
+.admin-akun-email {
+  font-size: 12px;
+  color: var(--color-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.admin-akun-menu {
+  position: absolute;
+  inset-inline: 4px;
+  inset-block-end: calc(100% + 8px);
+  z-index: 60;
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--color-hairline);
+  border-radius: 10px;
+  background: var(--color-surface);
+  box-shadow: 0 12px 28px rgb(0 0 0 / 0.28);
+}
+
+.admin-akun-kepala {
+  display: grid;
+  gap: 2px;
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+.admin-akun-kepala strong {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+}
+
+.admin-akun-tema {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-block: 8px;
+  border-block: 1px solid var(--color-hairline);
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
+.admin-akun-keluar {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 36px;
+  padding-inline: 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-body);
+  font-size: 13.5px;
+  cursor: pointer;
+  transition: background-color 150ms ease-out, color 150ms ease-out;
+}
+
+.admin-akun-keluar:hover {
+  background: color-mix(in srgb, var(--color-ink) 7%, transparent);
+  color: var(--color-ink);
+}
+
+.admin-akun-keluar:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* ── Mode sempit (ikon saja) ────────────────────────────────────────────── */
+
+.admin-sidebar.is-ciut {
+  padding-inline: 12px;
+}
+
+.admin-sidebar.is-ciut .admin-merek-teks,
+.admin-sidebar.is-ciut .admin-nav-label,
+.admin-sidebar.is-ciut .admin-akun-teks,
+.admin-sidebar.is-ciut .admin-lencana {
+  display: none;
+}
+
+.admin-sidebar.is-ciut .admin-merek-taut,
+.admin-sidebar.is-ciut .admin-nav a,
+.admin-sidebar.is-ciut .admin-publik,
+.admin-sidebar.is-ciut .admin-akun-tombol {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+/* ── Layar sempit: sidebar jadi laci ────────────────────────────────────── */
+
+@media (max-width: 1024px) {
+  .admin-shell,
+  .admin-shell:has(.admin-sidebar.is-ciut) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-topbar {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 56px;
+    padding-inline: 16px;
+    border-block-end: 1px solid var(--color-hairline);
+    background: color-mix(in srgb, var(--color-bg) 92%, transparent);
+    backdrop-filter: blur(8px);
+  }
+
+  .admin-topbar-tombol {
+    display: inline-grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--color-body);
+    cursor: pointer;
+    transition: background-color 150ms ease-out, color 150ms ease-out;
+  }
+
+  .admin-topbar-tombol:hover {
+    background: color-mix(in srgb, var(--color-ink) 7%, transparent);
+    color: var(--color-ink);
+  }
+
+  .admin-topbar-tombol:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  .admin-topbar-ciut {
+    display: none;
+  }
+
+  .admin-remah {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    font-size: 13.5px;
+    color: var(--color-muted);
+  }
+
+  .admin-remah a {
+    color: var(--color-muted);
+    transition: color 150ms ease-out;
+  }
+
+  .admin-remah a:hover {
+    color: var(--color-accent-text);
+  }
+
+  .admin-remah span[aria-current="page"] {
+    color: var(--color-ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .admin-sidebar {
+    position: fixed;
+    inset-block: 0;
+    inset-inline-start: 0;
+    z-index: 70;
+    width: 272px;
+    transform: translateX(-100%);
+    transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    box-shadow: none;
+  }
+
+  .admin-sidebar.is-terbuka {
+    transform: translateX(0);
+    box-shadow: 0 20px 50px rgb(0 0 0 / 0.4);
+  }
+
+  .admin-tirai {
+    position: fixed;
+    inset: 0;
+    z-index: 65;
+    border: 0;
+    background: rgb(0 0 0 / 0.5);
+    cursor: pointer;
+  }
+}
+
+/* Topbar dan remah hanya perlu tampil di layar sempit. */
+@media (min-width: 1025px) {
+  .admin-topbar-laci {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-sidebar,
+  .admin-nav a,
+  .admin-publik,
+  .admin-akun-tombol,
+  .admin-akun-keluar,
+  .admin-topbar-tombol {
+    transition: none !important;
+    animation: none !important;
+  }
+}

@@ -255,6 +255,79 @@ export function IkonPersen({ ukuran = 17 }: SifatIkon) {
   );
 }
 
+/** Kotak-kotak ringkasan — butir pertama navigasi panel. */
+export function IkonRingkasan({ ukuran = 18 }: SifatIkon) {
+  return (
+    <svg viewBox="0 0 24 24" width={ukuran} height={ukuran} {...sifatUmum}>
+      <rect x="3.5" y="3.5" width="7" height="7" rx="2" />
+      <rect x="13.5" y="3.5" width="7" height="7" rx="2" />
+      <rect x="3.5" y="13.5" width="7" height="7" rx="2" />
+      <rect x="13.5" y="13.5" width="7" height="7" rx="2" />
+    </svg>
+  );
+}
+
+/** Map lipat — kelola proyek. */
+export function IkonProyek({ ukuran = 18 }: SifatIkon) {
+  return (
+    <svg viewBox="0 0 24 24" width={ukuran} height={ukuran} {...sifatUmum}>
+      <path d="M3.5 7.2A2 2 0 0 1 5.5 5.2h3.3l2 2.2h7.7a2 2 0 0 1 2 2v7.4a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2z" />
+    </svg>
+  );
+}
+
+/** Lembar dengan tanda centang — laporan warga. */
+export function IkonLaporan({ ukuran = 18 }: SifatIkon) {
+  return (
+    <svg viewBox="0 0 24 24" width={ukuran} height={ukuran} {...sifatUmum}>
+      <path d="M6.5 3.5h7.2L19 9v10.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19.5v-14A1.5 1.5 0 0 1 6.5 3.5z" />
+      <path d="M13.5 3.6V9H19" />
+      <path d="M8.8 15.2l2 2 3.6-3.9" />
+    </svg>
+  );
+}
+
+/** Jam dengan panah balik — riwayat aktivitas. */
+export function IkonRiwayat({ ukuran = 18 }: SifatIkon) {
+  return (
+    <svg viewBox="0 0 24 24" width={ukuran} height={ukuran} {...sifatUmum}>
+      <path d="M3.6 12a8.4 8.4 0 1 0 2.6-6.1" />
+      <path d="M3.4 4.4v5h5" />
+      <path d="M12 8.2V12l2.8 1.7" />
+    </svg>
+  );
+}
+
+/** Tiga garis — membuka laci navigasi di layar sempit. */
+export function IkonMenu({ ukuran = 18 }: SifatIkon) {
+  return (
+    <svg viewBox="0 0 24 24" width={ukuran} height={ukuran} {...sifatUmum}>
+      <path d="M4 7h16M4 12h16M4 17h16" />
+    </svg>
+  );
+}
+
+/** Pintu dengan panah keluar — keluar dari panel. */
+export function IkonKeluar({ ukuran = 17 }: SifatIkon) {
+  return (
+    <svg viewBox="0 0 24 24" width={ukuran} height={ukuran} {...sifatUmum}>
+      <path d="M14.5 4.5h3A1.5 1.5 0 0 1 19 6v12a1.5 1.5 0 0 1-1.5 1.5h-3" />
+      <path d="M10 8.2L6.2 12l3.8 3.8" />
+      <path d="M6.4 12H15" />
+    </svg>
+  );
+}
+
+/** Bidang dengan garis — menutup sisi panel agar isi lebih lega. */
+export function IkonSisi({ ukuran = 17 }: SifatIkon) {
+  return (
+    <svg viewBox="0 0 24 24" width={ukuran} height={ukuran} {...sifatUmum}>
+      <rect x="3.5" y="4.5" width="17" height="15" rx="2.4" />
+      <path d="M9.5 4.6v14.8" />
+    </svg>
+  );
+}
+
 /** Panah ke atas — mengirim pesan dari komposer asisten. */
 export function IkonPanahAtas({ ukuran = 17 }: SifatIkon) {
   return (
