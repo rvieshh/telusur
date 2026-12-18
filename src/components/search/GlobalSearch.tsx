@@ -208,29 +208,27 @@ export function GlobalSearch() {
      * memang belum ada — tetapi setelah halaman itu dibangun, perilakunya jadi
      * salah: dari halaman mana pun selain beranda, `#peta` tidak ada, sehingga
      * menekan Enter tidak membawa pengguna ke mana pun.
-     *
-     * SEKARANG: hasil proyek membuka halaman detailnya. Gulir ke peta hanya
-     * dipakai untuk jangkar di beranda, dan dari halaman lain jangkarnya
-     * menuju beranda lebih dulu.
      */
     const tujuan = item.href;
     if (tujuan !== undefined && tujuan.startsWith("/")) {
-      close();
       /*
-       * ⛔ Di sini TIDAK boleh memakai router.push.
+       * ⛔ JANGAN memanggil close() di sini, dan jangan memakai router.push.
        *
-       * Selama palet terbuka, `bukuLapisan` (lihat efek di bawah) menahan satu
-       * entri riwayat sementara supaya tombol Back menutup palet. Saat palet
-       * ditutup, pelepasan entri itu memanggil `history.back()` — dan pemanggilan
-       * itu ASINKRON: popstate-nya baru diproses setelah baris ini selesai.
-       * Akibatnya router.push sempat jalan, lalu dibalikkan oleh popstate, dan
-       * pengguna berakhir kembali di halaman asalnya — persis keluhan "dienter
-       * kok tidak diarahkan ke proyeknya".
+       * Selama palet terbuka, satu entri riwayat sementara ditahan supaya tombol
+       * Back menutup palet. Menutup palet melepas entri itu — dan pelepasan itu
+       * memanggil history.back(). Pemanggilan tersebut ASINKRON: popstate-nya
+       * diproses belakangan, dan saat itu terjadi ia membatalkan navigasi yang
+       * sedang berjalan. Akibatnya router.push maupun location.assign sama-sama
+       * tidak pernah sampai, dan pengguna tetap di halaman asalnya.
        *
-       * Navigasi penuh membatalkan popstate yang tertunda dan tidak ikut bermain
-       * dengan riwayat, jadi tujuannya pasti sampai.
+       * replace() menukar entri sementara palet — yang memang sedang berlaku
+       * saat ini — langsung dengan halaman proyek, tanpa menutup palet sehingga
+       * tidak ada history.back() yang bisa membatalkannya. Riwayat pun bersih:
+       * Back dari halaman proyek kembali ke halaman sebelum palet dibuka, bukan
+       * ke entri palsu. Palet tidak perlu ditutup karena pemuatan halaman penuh
+       * membongkar seluruh komponennya.
        */
-      window.location.assign(tujuan);
+      window.location.replace(tujuan);
       return;
     }
 
