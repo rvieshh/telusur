@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 
+import { Select } from "@/components/ui/Select";
 import { IkonKalender, IkonPanahKiri, IkonPanahKanan, IkonSilang } from "@/components/ui/Ikon";
 
 /**
@@ -139,13 +140,24 @@ export function DatePicker({
       const sasaran = kejadian.target as Node;
       if (kotakRef.current?.contains(sasaran) === true) return;
       if (panelRef.current?.contains(sasaran) === true) return;
+      // ⛔ Daftar Select dirender lewat PORTAL ke <body>, jadi secara DOM ia ada
+      // di LUAR panel kalender. Tanpa penjagaan ini, memilih bulan atau tahun
+      // dianggap klik di luar dan menutup seluruh kalender — persis yang tidak
+      // boleh terjadi: pilihan bulan/tahun harus memperbarui grid tanpa menutup
+      // pemilih tanggalnya.
+      if (sasaran instanceof Element && sasaran.closest(".select-list") !== null) return;
       setBuka(false);
     }
     // Escape didengar di tingkat dokumen, bukan hanya di panel: fokus sering
     // berada di tombol pemicu (di LUAR panel), sehingga penangan di panel tidak
     // pernah menerima tombolnya dan panel tidak pernah tertutup.
+    //
+    // ⛔ Tapi kalau daftar Select sedang terbuka DI DALAM kalender, Escape harus
+    // menutup daftar itu lebih dulu — bukan seluruh kalender. Daftar Select
+    // adalah lapisan teratas, jadi dialah yang berhak menerima Escape.
     function tombol(kejadian: KeyboardEvent) {
       if (kejadian.key !== "Escape") return;
+      if (document.querySelector(".select-list") !== null) return;
       kejadian.preventDefault();
       setBuka(false);
       tombolRef.current?.focus();
@@ -205,7 +217,7 @@ export function DatePicker({
   const totalHari = jumlahHari(lihat.y, lihat.m);
   const geser = geserAwal(lihat.y, lihat.m);
   const tahunSekarang = Number(hariIni.slice(0, 4));
-  const daftarTahun = Array.from({ length: 16 }, (_, i) => tahunSekarang - 5 + i);
+  const daftarTahun = Array.from({ length: 24 }, (_, i) => tahunSekarang - 8 + i);
 
   return (
     <div className="tanggal" ref={kotakRef}>
@@ -251,28 +263,27 @@ export function DatePicker({
               <IkonPanahKiri ukuran={16} />
             </button>
             <div className="tanggal-pilih">
-              <label className="visually-hidden" htmlFor={`${id}-bulan`}>Bulan</label>
-              <select
-                id={`${id}-bulan`}
-                className="tanggal-pilih-kotak"
-                value={lihat.m}
-                onChange={(e) => setLihat({ ...lihat, m: Number(e.target.value) })}
-              >
-                {BULAN.map((nama, nomor) => (
-                  <option key={nama} value={nomor}>{nama}</option>
-                ))}
-              </select>
-              <label className="visually-hidden" htmlFor={`${id}-tahun`}>Tahun</label>
-              <select
-                id={`${id}-tahun`}
-                className="tanggal-pilih-kotak"
-                value={lihat.y}
-                onChange={(e) => setLihat({ ...lihat, y: Number(e.target.value) })}
-              >
-                {daftarTahun.map((t) => (
-                  <option key={t} value={t}>{t}</option>
-                ))}
-              </select>
+              {/* Pemilih bulan dan tahun memakai Select kustom yang sama dengan
+                  seluruh aplikasi — bukan <select> bawaan, yang menunya
+                  ditentukan sistem operasi dan sorotannya biru bawaan. */}
+              <Select
+                label="Bulan"
+                compact
+                hideLabel
+                layer="kalender"
+                value={String(lihat.m)}
+                onChange={(nilai) => setLihat({ ...lihat, m: Number(nilai) })}
+                options={BULAN.map((nama, nomor) => ({ value: String(nomor), label: nama }))}
+              />
+              <Select
+                label="Tahun"
+                compact
+                hideLabel
+                layer="kalender"
+                value={String(lihat.y)}
+                onChange={(nilai) => setLihat({ ...lihat, y: Number(nilai) })}
+                options={daftarTahun.map((t) => ({ value: String(t), label: String(t) }))}
+              />
             </div>
             <button type="button" className="tanggal-nav" onClick={() => pindahBulan(1)} aria-label="Bulan berikutnya">
               <IkonPanahKanan ukuran={16} />

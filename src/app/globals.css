@@ -9765,43 +9765,6 @@ html[data-bukti-terbuka="true"] .asisten { display: none; }
   min-width: 0;
 }
 
-/* Pemilih bulan/tahun: kendali sendiri, bukan <select> bawaan apa adanya.
-   Selektor sengaja dua kelas: `.admin-bidang select` (satu kelas + elemen)
-   memakai shorthand `background` yang me-reset background-image, jadi aturan
-   panah ini harus lebih spesifik daripadanya — kalau tidak, panahnya hilang. */
-.tanggal-panel .tanggal-pilih-kotak {
-  width: 100%;
-  min-width: 0;
-  height: 32px;
-  padding-inline: 8px;
-  border: 0;
-  border-radius: 7px;
-  background: var(--bidang-bg);
-  color: var(--color-ink);
-  font: inherit;
-  font-size: 13px;
-  cursor: pointer;
-  appearance: none;
-  -webkit-appearance: none;
-  /* ⛔ currentColor TIDAK sah di dalam linear-gradient — seluruh deklarasinya
-     ditolak peramban dan panahnya hilang tanpa peringatan. Pakai warna nyata. */
-  background-image: linear-gradient(45deg, transparent 50%, var(--color-muted) 50%),
-    linear-gradient(135deg, var(--color-muted) 50%, transparent 50%);
-  background-position: calc(100% - 13px) 14px, calc(100% - 9px) 14px;
-  background-size: 4px 4px, 4px 4px;
-  background-repeat: no-repeat;
-  padding-inline-end: 22px;
-}
-
-.tanggal-pilih-kotak:hover {
-  background-color: var(--bidang-bg-hover);
-}
-
-.tanggal-pilih-kotak:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 1px;
-}
-
 .tanggal-nav {
   display: inline-grid;
   place-items: center;
@@ -9940,6 +9903,68 @@ html[data-bukti-terbuka="true"] .asisten { display: none; }
   .tanggal-sel,
   .tanggal-aksi-tombol {
     animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ── Varian ringkas Select: dipakai di kepala kalender ──────────────────── */
+.select-trigger.is-compact {
+  height: 32px;
+  min-height: 32px;
+  padding-inline: 9px;
+  border-radius: 7px;
+  font-size: 13px;
+  gap: 6px;
+}
+
+.select-trigger.is-compact .select-value {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.select-trigger.is-compact .select-chevron {
+  width: 15px;
+  height: 15px;
+}
+
+/* Pemilih bulan dan tahun duduk berdampingan di kepala kalender. */
+.tanggal-panel .tanggal-pilih {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+
+.tanggal-panel .select {
+  min-width: 0;
+}
+
+.tanggal-panel .select-trigger {
+  width: 100%;
+  background: var(--bidang-bg);
+  border-color: transparent;
+}
+
+.tanggal-panel .select-trigger:hover {
+  background: var(--bidang-bg-hover);
+}
+
+.tanggal-panel .select-trigger:focus-visible,
+.tanggal-panel .select-trigger[aria-expanded="true"] {
+  border-color: transparent;
+  box-shadow: 0 0 0 1.5px var(--color-accent);
+}
+
+/* Daftar bulan/tahun harus berada DI ATAS panel kalender (z-index 90), kalau
+   tidak daftarnya tertimbun panelnya sendiri — Select merender lewat portal,
+   jadi nilainya harus lebih tinggi daripada panel kalender. */
+.select-list[data-lapis="kalender"] {
+  z-index: 95;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .select-trigger.is-compact {
     transition: none !important;
   }
 }

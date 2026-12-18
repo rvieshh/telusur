@@ -59,13 +59,21 @@ export function Select<T extends string>({
    * harus berada di atas isi modalnya sendiri.
    */
   layer = "halaman",
+  /**
+   * Varian ringkas: pemicu lebih pendek, tanpa baris label, dan daftar yang
+   * lebih rapat. Dipakai untuk pemilih bulan/tahun di dalam kalender, tempat
+   * tinggi dan lebar sangat terbatas. Perilaku, semantik, dan aksesibilitasnya
+   * sama persis dengan Select biasa.
+   */
+  compact = false,
 }: {
   label: string;
   value: T;
   options: SelectOption<T>[];
   onChange: (value: T) => void;
   hideLabel?: boolean;
-  layer?: "halaman" | "modal";
+  layer?: "halaman" | "modal" | "kalender";
+  compact?: boolean;
 }) {
   const [fase, setFase] = useState<Fase>("tutup");
   const [activeIndex, setActiveIndex] = useState(0);
@@ -366,7 +374,7 @@ export function Select<T extends string>({
       <button
         ref={triggerRef}
         type="button"
-        className="select-trigger"
+        className={`select-trigger${compact ? " is-compact" : ""}`}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
         aria-label={hideLabel ? `${label}: ${selected?.label ?? ""}` : undefined}
