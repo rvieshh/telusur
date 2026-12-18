@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { DatePicker } from "@/components/admin/DatePicker";
 import { wajibAdmin } from "@/admin/auth";
 import { categoryLabel, categoryDisplayOrder } from "@/projects/presentation";
 
@@ -106,14 +107,14 @@ export default async function AdminProyekBaruPage({
               <span>Bujur (longitude)</span>
               <input type="number" name="bujur" step="0.000001" min={-180} max={180} required />
             </label>
-            <label className="admin-bidang">
+            <div className="admin-bidang">
               <span>Tanggal mulai</span>
-              <input type="date" name="mulai" required />
-            </label>
-            <label className="admin-bidang">
+              <DatePicker name="mulai" required label="Tanggal mulai" />
+            </div>
+            <div className="admin-bidang">
               <span>Target selesai</span>
-              <input type="date" name="selesai" required />
-            </label>
+              <DatePicker name="selesai" required label="Target selesai" />
+            </div>
           </div>
         </section>
 

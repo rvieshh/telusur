@@ -9659,3 +9659,282 @@ html[data-bukti-terbuka="true"] .asisten { display: none; }
 .admin-bidang textarea::placeholder {
   color: var(--color-muted);
 }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Pemilih tanggal Telusur (18 Des 2026)
+
+   Panel kalender memakai position: FIXED dan koordinatnya dihitung dari tombol
+   pemicunya. Itu disengaja: panel di dalam wadah ber-overflow (panel admin,
+   bagian formulir) akan terpotong kalau memakai posisi absolut, dan menaikkan
+   z-index bukan jalan keluar. Dengan fixed ia juga tidak ikut tergulir saat
+   halaman digulir — koordinatnya diperbarui lewat pendengar scroll.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+.tanggal {
+  position: relative;
+  width: 100%;
+}
+
+.tanggal-kotak {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 46px;
+  padding-inline: 12px;
+  border: 1px solid var(--bidang-garis);
+  border-radius: 8px;
+  background: var(--bidang-bg);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 15px;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 150ms ease-out, border-color 150ms ease-out;
+}
+
+.tanggal-kotak:hover {
+  background: var(--bidang-bg-hover);
+}
+
+.tanggal-kotak:focus-visible,
+.tanggal-kotak.is-terbuka {
+  outline: none;
+  border-color: transparent;
+  box-shadow: 0 0 0 1.5px var(--color-accent), 0 0 0 4px color-mix(in srgb, var(--color-accent) 16%, transparent);
+}
+
+.tanggal-teks.is-kosong {
+  color: var(--color-muted);
+}
+
+.tanggal-ikon {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  color: var(--color-muted);
+}
+
+.tanggal-kotak:hover .tanggal-ikon,
+.tanggal-kotak.is-terbuka .tanggal-ikon {
+  color: var(--color-accent-text);
+}
+
+/* ── Panel kalender ─────────────────────────────────────────────────────── */
+
+.tanggal-panel {
+  position: fixed;
+  z-index: 90;
+  width: 316px;
+  max-width: calc(100vw - 16px);
+  padding: 10px;
+  border: 1px solid var(--color-hairline);
+  border-radius: 10px;
+  background: var(--color-surface);
+  box-shadow: 0 14px 34px rgb(0 0 0 / 0.28);
+  animation: tanggal-muncul 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes tanggal-muncul {
+  from { opacity: 0; transform: translateY(-4px) scale(0.99); }
+  to { opacity: 1; transform: none; }
+}
+
+.tanggal-panel.is-naik {
+  animation-name: tanggal-muncul-naik;
+}
+
+@keyframes tanggal-muncul-naik {
+  from { opacity: 0; transform: translateY(4px) scale(0.99); }
+  to { opacity: 1; transform: none; }
+}
+
+.tanggal-kepala {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.tanggal-pilih {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+
+/* Pemilih bulan/tahun: kendali sendiri, bukan <select> bawaan apa adanya. */
+.tanggal-pilih-kotak {
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  padding-inline: 8px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--bidang-bg);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: calc(100% - 13px) 14px, calc(100% - 9px) 14px;
+  background-size: 4px 4px, 4px 4px;
+  background-repeat: no-repeat;
+  padding-inline-end: 22px;
+}
+
+.tanggal-pilih-kotak:hover {
+  background-color: var(--bidang-bg-hover);
+}
+
+.tanggal-pilih-kotak:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+.tanggal-nav {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--bidang-bg);
+  color: var(--color-body);
+  cursor: pointer;
+  transition: background-color 150ms ease-out, color 150ms ease-out;
+}
+
+.tanggal-nav:hover {
+  background: var(--bidang-bg-hover);
+  color: var(--color-ink);
+}
+
+.tanggal-nav:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+.tanggal-hari,
+.tanggal-kisi {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.tanggal-hari {
+  margin-bottom: 4px;
+}
+
+.tanggal-hari span {
+  padding-block: 4px;
+  color: var(--color-muted);
+  font-size: 11.5px;
+  text-align: center;
+}
+
+.tanggal-sel,
+.tanggal-luar {
+  display: grid;
+  place-items: center;
+  height: 36px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-body);
+  font: inherit;
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tanggal-sel {
+  cursor: pointer;
+  transition: background-color 130ms ease-out, color 130ms ease-out;
+}
+
+.tanggal-sel:hover {
+  background: color-mix(in srgb, var(--color-ink) 8%, transparent);
+  color: var(--color-ink);
+}
+
+/* Hari ini: penanda halus, bukan pilihan. */
+.tanggal-sel.is-hari-ini {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 55%, transparent);
+}
+
+/* Terpilih: isian limau dengan teks gelap — bukan biru bawaan peramban. */
+.tanggal-sel.is-terpilih,
+.tanggal-sel.is-terpilih:hover {
+  background: var(--color-accent);
+  color: var(--color-accent-contrast, #03080a);
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.tanggal-sel:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+.tanggal-luar {
+  color: color-mix(in srgb, var(--color-muted) 55%, transparent);
+}
+
+.tanggal-aksi {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-hairline);
+}
+
+.tanggal-aksi-tombol {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding-inline: 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: background-color 150ms ease-out, color 150ms ease-out;
+}
+
+.tanggal-aksi-tombol:hover {
+  background: color-mix(in srgb, var(--color-ink) 7%, transparent);
+  color: var(--color-ink);
+}
+
+.tanggal-aksi-tombol:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+@media (max-width: 420px) {
+  .tanggal-panel {
+    width: calc(100vw - 16px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tanggal-panel,
+  .tanggal-kotak,
+  .tanggal-nav,
+  .tanggal-sel,
+  .tanggal-aksi-tombol {
+    animation: none !important;
+    transition: none !important;
+  }
+}

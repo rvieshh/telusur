@@ -318,6 +318,17 @@ export function IkonKeluar({ ukuran = 17 }: SifatIkon) {
   );
 }
 
+/** Kalender — memicu pemilih tanggal. */
+export function IkonKalender({ ukuran = 17 }: SifatIkon) {
+  return (
+    <svg viewBox="0 0 24 24" width={ukuran} height={ukuran} {...sifatUmum}>
+      <rect x="3.5" y="5" width="17" height="15" rx="2.4" />
+      <path d="M3.6 9.6h16.8M8 3.6v3M16 3.6v3" />
+      <path d="M7.6 13.4h2M11 13.4h2M14.4 13.4h2M7.6 16.8h2M11 16.8h2" />
+    </svg>
+  );
+}
+
 /** Bidang dengan garis — menutup sisi panel agar isi lebih lega. */
 export function IkonSisi({ ukuran = 17 }: SifatIkon) {
   return (

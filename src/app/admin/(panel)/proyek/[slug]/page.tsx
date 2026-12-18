@@ -1,5 +1,8 @@
 import Link from "next/link";
+
 import { notFound } from "next/navigation";
+
+import { DatePicker, tanggalKeStringJakarta } from "@/components/admin/DatePicker";
 
 import { wajibAdmin } from "@/admin/auth";
 import { formatDateShort, formatPercentPlain, formatRupiah } from "@/projects/format";
@@ -153,15 +156,18 @@ export default async function AdminProyekDetailPage({
                   <span>Realisasi pembayaran (rupiah)</span>
                   <input type="number" name="realisasi" defaultValue={proyek.paymentRealization} min={0} step={1} required />
                 </label>
-                <label className="admin-bidang">
+                <div className="admin-bidang">
                   <span>Target selesai</span>
-                  <input
-                    type="date"
+                  {/* Dulu memakai toISOString().slice(0,10) — untuk nilai
+                      T00:00+08:00 itu hari SEBELUMNYA, jadi tanggalnya meleset
+                      sehari tiap kali form disimpan tanpa diubah. */}
+                  <DatePicker
                     name="selesai"
-                    defaultValue={proyek.endDate.toISOString().slice(0, 10)}
+                    defaultValue={tanggalKeStringJakarta(proyek.endDate)}
                     required
+                    label="Target selesai"
                   />
-                </label>
+                </div>
                 <label className="admin-bidang admin-bidang-lebar">
                   <span>Deskripsi</span>
                   <textarea name="deskripsi" rows={4} defaultValue={proyek.description} required minLength={20} maxLength={1200} />
